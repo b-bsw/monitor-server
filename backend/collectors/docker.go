@@ -2,6 +2,7 @@ package collectors
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/docker/docker/api/types/container"
@@ -9,13 +10,21 @@ import (
 	"github.com/docker/docker/client"
 )
 
+type PortBinding struct {
+	HostIP   string `json:"host_ip"`
+	HostPort string `json:"host_port"`
+	Proto    string `json:"proto"`
+	Internal string `json:"internal"`
+}
+
 type ContainerInfo struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Image   string `json:"image"`
-	Status  string `json:"status"`
-	Running bool   `json:"running"`
-	Created int64  `json:"created"`
+	ID      string        `json:"id"`
+	Name    string        `json:"name"`
+	Image   string        `json:"image"`
+	Status  string        `json:"status"`
+	Running bool          `json:"running"`
+	Created int64         `json:"created"`
+	Ports   []PortBinding `json:"ports"`
 }
 
 func GetDockerContainers() ([]ContainerInfo, error) {
@@ -40,7 +49,25 @@ func GetDockerContainers() ([]ContainerInfo, error) {
 	for _, c := range containers {
 		name := ""
 		if len(c.Names) > 0 {
-			name = c.Names[0][1:] // strip leading /
+			name = c.Names[0][1:]
+		}
+		var ports []PortBinding
+		seen := map[string]bool{}
+		for _, p := range c.Ports {
+			if p.PublicPort == 0 {
+				continue
+			}
+			key := fmt.Sprintf("%s:%d->%d/%s", p.IP, p.PublicPort, p.PrivatePort, p.Type)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			ports = append(ports, PortBinding{
+				HostIP:   p.IP,
+				HostPort: fmt.Sprintf("%d", p.PublicPort),
+				Proto:    p.Type,
+				Internal: fmt.Sprintf("%d", p.PrivatePort),
+			})
 		}
 		result = append(result, ContainerInfo{
 			ID:      c.ID[:12],
@@ -49,6 +76,7 @@ func GetDockerContainers() ([]ContainerInfo, error) {
 			Status:  c.Status,
 			Running: c.State == "running",
 			Created: c.Created,
+			Ports:   ports,
 		})
 	}
 	return result, nil

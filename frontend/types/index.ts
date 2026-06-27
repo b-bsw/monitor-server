@@ -42,6 +42,13 @@ export interface MetricsResponse {
   errors: Record<string, string>
 }
 
+export interface PortBinding {
+  host_ip: string
+  host_port: string
+  proto: string
+  internal: string
+}
+
 export interface ContainerInfo {
   id: string
   name: string
@@ -49,6 +56,7 @@ export interface ContainerInfo {
   status: string
   running: boolean
   created: number
+  ports: PortBinding[]
 }
 
 export interface SystemdUnit {

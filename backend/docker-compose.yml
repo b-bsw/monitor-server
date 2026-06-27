@@ -11,6 +11,6 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./config.yaml:/app/config.yaml:ro
-      - /run/systemd:/run/systemd:ro
-      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket:ro
     pid: "host"
+    cap_add:
+      - SYS_PTRACE
