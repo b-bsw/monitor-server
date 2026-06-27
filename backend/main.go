@@ -29,13 +29,8 @@ func main() {
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())
 
-	frontendOrigin := os.Getenv("FRONTEND_ORIGIN")
 	corsConfig := cors.DefaultConfig()
-	if frontendOrigin != "" {
-		corsConfig.AllowOrigins = []string{frontendOrigin}
-	} else {
-		corsConfig.AllowAllOrigins = true
-	}
+	corsConfig.AllowAllOrigins = true
 	corsConfig.AllowHeaders = []string{"Origin", "Content-Type", "Authorization"}
 	r.Use(cors.New(corsConfig))
 
@@ -43,12 +38,14 @@ func main() {
 	r.GET("/ping", handlers.Pong)
 	r.POST("/auth/login", handlers.Login)
 
+	api := r.Group("/api")
+	api.GET("/metrics", handlers.GetMetrics)
+	api.GET("/services", handlers.GetServices)
+
 	protected := r.Group("/api")
 	protected.Use(middleware.Auth())
 	{
 		protected.POST("/auth/refresh", handlers.Refresh)
-		protected.GET("/metrics", handlers.GetMetrics)
-		protected.GET("/services", handlers.GetServices)
 		protected.POST("/ping", handlers.PingHost)
 	}
 
