@@ -3,14 +3,16 @@ services:
     build: ./backend
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "${BACKEND_PORT:-8080}:8080"
     environment:
       - PASSCODE=${PASSCODE}
       - JWT_SECRET=${JWT_SECRET}
-      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:3000}
+      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:${FRONTEND_PORT:-3000}}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./backend/config.yaml:/app/config.yaml:ro
+      - /run/systemd:/run/systemd:ro
+      - /run/dbus/system_bus_socket:/run/dbus/system_bus_socket:ro
     pid: "host"
 
   frontend:
@@ -19,9 +21,9 @@ services:
       dockerfile: Dockerfile.dev
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${FRONTEND_PORT:-3000}:3000"
     environment:
-      - NEXT_PUBLIC_API_URL=http://localhost:8080
+      - NEXT_PUBLIC_API_URL=http://backend:8080
     volumes:
       - ./frontend:/app
       - /app/node_modules

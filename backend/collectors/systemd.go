@@ -19,15 +19,17 @@ func GetSystemdUnits() ([]SystemdUnit, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	// list all loaded units that are services
-	out, err := exec.CommandContext(ctx,
+	cmd := exec.CommandContext(ctx,
 		"systemctl", "list-units",
 		"--type=service",
 		"--all",
 		"--no-pager",
 		"--no-legend",
 		"--plain",
-	).Output()
+	)
+	// ensure systemctl can reach the host D-Bus when running inside a container
+	cmd.Env = append(cmd.Environ(), "DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket")
+	out, err := cmd.Output()
 	if err != nil {
 		return nil, err
 	}
