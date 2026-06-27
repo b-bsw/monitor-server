@@ -38,14 +38,12 @@ func main() {
 	r.GET("/ping", handlers.Pong)
 	r.POST("/auth/login", handlers.Login)
 
-	api := r.Group("/api")
-	api.GET("/metrics", handlers.GetMetrics)
-	api.GET("/services", handlers.GetServices)
-
 	protected := r.Group("/api")
 	protected.Use(middleware.Auth())
 	{
 		protected.POST("/auth/refresh", handlers.Refresh)
+		protected.GET("/metrics", handlers.GetMetrics)
+		protected.GET("/services", handlers.GetServices)
 		protected.POST("/ping", handlers.PingHost)
 	}
 
