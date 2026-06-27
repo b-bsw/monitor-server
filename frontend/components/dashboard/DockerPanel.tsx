@@ -24,9 +24,9 @@ export function DockerPanel({ containers }: { containers: ContainerInfo[] }) {
               </div>
               {c.ports?.length > 0 && (
                 <div className="ml-3.5 mt-0.5 flex flex-wrap gap-1">
-                  {c.ports.map((p) => (
+                  {c.ports.map((p, i) => (
                     <span
-                      key={`${p.host_port}-${p.internal}`}
+                      key={`${p.host_port}-${p.internal}-${i}`}
                       className="text-[10px] text-zinc-600 bg-white/4 rounded px-1.5 py-0.5"
                     >
                       {p.host_port}→{p.internal}/{p.proto}

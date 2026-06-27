@@ -23,7 +23,8 @@ services:
     ports:
       - "${FRONTEND_PORT:-3000}:3000"
     environment:
-      - NEXT_PUBLIC_API_URL=http://backend:8080
+      - NEXT_PUBLIC_API_URL=
+      - BACKEND_URL=http://backend:8080
     volumes:
       - ./frontend:/app
       - /app/node_modules

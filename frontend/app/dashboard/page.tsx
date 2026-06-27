@@ -1,5 +1,5 @@
 "use client"
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { getToken, isTokenExpired, clearToken, refreshToken } from "@/lib/auth"
 import { useMetrics } from "@/hooks/useMetrics"
@@ -24,8 +24,11 @@ function Card({ children, className = "" }: { children: React.ReactNode; classNa
 export default function DashboardPage() {
   const router = useRouter()
   const { metrics, services, error, lastUpdated } = useMetrics()
+  const checked = useRef(false)
 
   useEffect(() => {
+    if (checked.current) return
+    checked.current = true
     const token = getToken()
     if (!token || isTokenExpired(token)) {
       clearToken()
@@ -33,7 +36,7 @@ export default function DashboardPage() {
       return
     }
     refreshToken()
-  }, [router])
+  }, [])
 
   const containers = services?.containers ?? []
   const systemd = services?.systemd ?? []
