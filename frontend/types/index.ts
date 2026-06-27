@@ -1,0 +1,75 @@
+export interface CPUInfo {
+  usage_percent: number
+  cores: number
+}
+
+export interface RAMInfo {
+  total: number
+  used: number
+  free: number
+  used_percent: number
+}
+
+export interface DiskInfo {
+  path: string
+  total: number
+  used: number
+  free: number
+  used_percent: number
+}
+
+export interface NetworkInfo {
+  interface: string
+  bytes_sent: number
+  bytes_recv: number
+  send_rate_bps: number
+  recv_rate_bps: number
+}
+
+export interface UptimeInfo {
+  seconds: number
+  days: number
+  hours: number
+  minutes: number
+}
+
+export interface MetricsResponse {
+  cpu: CPUInfo
+  ram: RAMInfo
+  disks: DiskInfo[]
+  network: NetworkInfo[]
+  uptime: UptimeInfo
+  errors: Record<string, string>
+}
+
+export interface ContainerInfo {
+  id: string
+  name: string
+  image: string
+  status: string
+  running: boolean
+  created: number
+}
+
+export interface SystemdUnit {
+  name: string
+  load_state: string
+  active_state: string
+  sub_state: string
+  running: boolean
+}
+
+export interface HealthResult {
+  name: string
+  url: string
+  status_code: number
+  healthy: boolean
+  latency_ms: number
+}
+
+export interface ServicesResponse {
+  containers: ContainerInfo[]
+  systemd: SystemdUnit[]
+  health: HealthResult[]
+  errors: Record<string, string>
+}
