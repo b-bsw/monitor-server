@@ -3,12 +3,27 @@ import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { getToken, isTokenExpired, clearToken, refreshToken } from "@/lib/auth"
 import { useMetrics } from "@/hooks/useMetrics"
-import { MetricsPanels } from "@/components/dashboard/MetricsPanels"
-import { ServicesPanels } from "@/components/dashboard/ServicesPanels"
+import { CpuPanel } from "@/components/dashboard/CpuPanel"
+import { RamPanel } from "@/components/dashboard/RamPanel"
+import { NetPanel } from "@/components/dashboard/NetPanel"
+import { DiskPanel } from "@/components/dashboard/DiskPanel"
+import { UptimePanel } from "@/components/dashboard/UptimePanel"
+import { PingPanel } from "@/components/dashboard/PingPanel"
+import { DockerPanel } from "@/components/dashboard/DockerPanel"
+import { SystemdPanel } from "@/components/dashboard/SystemdPanel"
+import { HealthPanel } from "@/components/dashboard/HealthPanel"
+
+function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`rounded-xl bg-zinc-900/60 border border-white/[0.06] p-4 ${className}`}>
+      {children}
+    </div>
+  )
+}
 
 export default function DashboardPage() {
   const router = useRouter()
-  const { metrics, services, error } = useMetrics()
+  const { metrics, services, error, lastUpdated } = useMetrics()
 
   useEffect(() => {
     const token = getToken()
@@ -17,48 +32,74 @@ export default function DashboardPage() {
       router.replace("/login")
       return
     }
-    // silent refresh on page load
     refreshToken()
   }, [router])
 
-  const handleLogout = () => {
-    clearToken()
-    router.replace("/login")
-  }
+  const containers = services?.containers ?? []
+  const systemd = services?.systemd ?? []
+  const health = services?.health ?? []
 
   return (
-    <main className="min-h-screen bg-zinc-950 text-white">
+    <div className="h-screen flex flex-col bg-zinc-950 text-zinc-100 overflow-hidden">
       {/* Header */}
-      <header className="sticky top-0 z-10 border-b border-white/5 bg-zinc-950/80 backdrop-blur-sm">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-green-400 animate-pulse" />
-            <span className="text-sm font-medium text-zinc-300">Server Monitor</span>
-          </div>
+      <header className="shrink-0 border-b border-white/[0.06] px-6 h-12 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-medium text-white">Monitor</span>
+          {error && <span className="text-xs text-red-400">{error}</span>}
+        </div>
+        <div className="flex items-center gap-4">
+          {lastUpdated && (
+            <span className="text-xs text-zinc-600">
+              {lastUpdated.toLocaleTimeString("en-GB")}
+            </span>
+          )}
           <button
-            onClick={handleLogout}
+            onClick={() => { clearToken(); router.replace("/login") }}
             className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors"
           >
-            Logout
+            logout
           </button>
         </div>
       </header>
 
-      {/* Body */}
-      <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
-        {error && (
-          <div className="rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-400">
-            {error}
+      {!metrics ? (
+        <div className="flex-1 flex items-center justify-center text-zinc-700 text-sm">
+          Loading…
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto">
+          <div className="h-full max-w-5xl mx-auto px-4 py-4 grid gap-3" style={{
+            gridTemplateRows: "1fr 1fr 1fr 1fr",
+          }}>
+
+            {/* Row 1 — vitals */}
+            <div className="grid grid-cols-3 gap-3">
+              <Card><CpuPanel cpu={metrics.cpu} /></Card>
+              <Card><RamPanel ram={metrics.ram} /></Card>
+              <Card><UptimePanel uptime={metrics.uptime} /></Card>
+            </div>
+
+            {/* Row 2 — network + disk */}
+            <div className="grid grid-cols-2 gap-3">
+              <Card><NetPanel network={metrics.network ?? []} /></Card>
+              <Card><DiskPanel disks={metrics.disks ?? []} /></Card>
+            </div>
+
+            {/* Row 3 — ping + health */}
+            <div className={`grid gap-3 ${health.length > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
+              <Card className="flex flex-col justify-center"><PingPanel /></Card>
+              {health.length > 0 && <Card><HealthPanel health={health} /></Card>}
+            </div>
+
+            {/* Row 4 — docker + systemd */}
+            <div className="grid grid-cols-3 gap-3">
+              <Card><DockerPanel containers={containers} /></Card>
+              <Card className="col-span-2"><SystemdPanel units={systemd} /></Card>
+            </div>
+
           </div>
-        )}
-
-        {!metrics && !error && (
-          <div className="text-center py-20 text-zinc-600 text-sm">Loading metrics…</div>
-        )}
-
-        {metrics && <MetricsPanels metrics={metrics} />}
-        {services && <ServicesPanels services={services} />}
-      </div>
-    </main>
+        </div>
+      )}
+    </div>
   )
 }

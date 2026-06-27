@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"os"
+	"time"
 
 	"monitor-server/middleware"
 
@@ -43,4 +44,9 @@ func Refresh(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"token": token})
+}
+
+// Pong responds instantly — used by the frontend to measure round-trip latency.
+func Pong(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"ok": true, "ts": time.Now().UnixMilli()})
 }

@@ -39,6 +39,7 @@ func main() {
 	corsConfig.AllowHeaders = []string{"Origin", "Content-Type", "Authorization"}
 	r.Use(cors.New(corsConfig))
 
+	r.GET("/ping", handlers.Pong)
 	r.POST("/auth/login", handlers.Login)
 
 	protected := r.Group("/api")
@@ -47,6 +48,7 @@ func main() {
 		protected.POST("/auth/refresh", handlers.Refresh)
 		protected.GET("/metrics", handlers.GetMetrics)
 		protected.GET("/services", handlers.GetServices)
+		protected.POST("/ping", handlers.PingHost)
 	}
 
 	log.Printf("monitor-server listening on :%s", port)

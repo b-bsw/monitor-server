@@ -10,6 +10,18 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+func PingHost(c *gin.Context) {
+	var body struct {
+		Host string `json:"host"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || body.Host == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "host is required"})
+		return
+	}
+	result := collectors.PingMulti(body.Host, 5)
+	c.JSON(http.StatusOK, result)
+}
+
 // networkState holds previous snapshot for rate calculation
 var (
 	netMu      sync.Mutex
