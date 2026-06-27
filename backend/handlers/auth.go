@@ -50,3 +50,19 @@ func Refresh(c *gin.Context) {
 func Pong(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"ok": true, "ts": time.Now().UnixMilli()})
 }
+
+func Index(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"service": "monitor-server",
+		"status":  "ok",
+		"routes": []string{
+			"GET  /",
+			"GET  /ping",
+			"POST /auth/login",
+			"POST /api/auth/refresh",
+			"GET  /api/metrics",
+			"GET  /api/services",
+			"POST /api/ping",
+		},
+	})
+}

@@ -39,6 +39,7 @@ func main() {
 	corsConfig.AllowHeaders = []string{"Origin", "Content-Type", "Authorization"}
 	r.Use(cors.New(corsConfig))
 
+	r.GET("/", handlers.Index)
 	r.GET("/ping", handlers.Pong)
 	r.POST("/auth/login", handlers.Login)
 
