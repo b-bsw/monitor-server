@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getToken, isTokenExpired, clearToken, refreshToken } from "@/lib/auth";
 import { useMetrics } from "@/hooks/useMetrics";
@@ -32,6 +32,13 @@ export default function DashboardPage() {
   const { metrics, services, error, lastUpdated, connected } = useMetrics();
   const checked = useRef(false);
 
+  // Live clock that ticks every second
+  const [now, setNow] = useState(new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1_000);
+    return () => clearInterval(timer);
+  }, []);
+
   useEffect(() => {
     if (checked.current) return;
     checked.current = true;
@@ -48,6 +55,7 @@ export default function DashboardPage() {
   const health = services?.health ?? [];
   const processes = metrics?.processes ?? [];
 
+
   return (
     <div className="h-screen flex flex-col bg-zinc-950 text-zinc-100 overflow-hidden">
       {/* Header */}
@@ -61,11 +69,9 @@ export default function DashboardPage() {
           {error && <span className="text-xs text-red-400">{error}</span>}
         </div>
         <div className="flex items-center gap-4">
-          {lastUpdated && (
-            <span className="text-xs text-zinc-600">
-              {lastUpdated.toLocaleTimeString("en-GB")}
-            </span>
-          )}
+          <span className="text-xs text-zinc-400 tabular-nums">
+            {now.toLocaleTimeString("en-GB")}
+          </span>
           <button
             onClick={() => { clearToken(); router.replace("/login"); }}
             className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors cursor-pointer"

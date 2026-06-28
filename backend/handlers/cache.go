@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	metricsRefresh  = 3 * time.Second
+	metricsRefresh  = 1 * time.Second
 	servicesRefresh = 30 * time.Second
 )
 

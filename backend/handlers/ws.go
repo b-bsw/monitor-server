@@ -19,7 +19,7 @@ var upgrader = websocket.Upgrader{
 
 var jwtSecretWS = []byte(os.Getenv("JWT_SECRET"))
 
-const wsPushInterval = 3 * time.Second
+const wsPushInterval = 1 * time.Second
 
 type wsMessage struct {
 	Type string `json:"type"`
