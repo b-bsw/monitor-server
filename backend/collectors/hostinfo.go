@@ -25,9 +25,9 @@ func GetHostInfo() (HostInfo, error) {
 		return HostInfo{}, err
 	}
 
-	// Try to read host OS from /proc/1/root/etc/os-release (requires pid:host + SYS_PTRACE)
+	// Read host OS from bind-mounted /host/os-release (mounted in docker-compose)
 	platform, platformVersion := info.Platform, info.PlatformVersion
-	if m := readOSRelease("/proc/1/root/etc/os-release"); m != nil {
+	if m := readOSRelease("/host/os-release"); m != nil {
 		if v := m["ID"]; v != "" {
 			platform = v
 		}
