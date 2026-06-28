@@ -29,7 +29,7 @@ function Card({
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { metrics, services, error, lastUpdated, connected } = useMetrics();
+  const { metrics, services, error, lastUpdated, connected, reconnect } = useMetrics();
   const checked = useRef(false);
 
   // Live clock that ticks every second
@@ -66,7 +66,17 @@ export default function DashboardPage() {
             className={`w-2 h-2 rounded-full ${connected ? "bg-emerald-500" : "bg-yellow-500 animate-pulse"}`}
             title={connected ? "live" : "reconnecting…"}
           />
-          {error && <span className="text-xs text-red-400">{error}</span>}
+          {error && (
+            <span className="flex items-center gap-2">
+              <span className="text-xs text-red-400">{error}</span>
+              <button
+                onClick={reconnect}
+                className="text-xs text-red-400 hover:text-red-300 underline underline-offset-2 transition-colors cursor-pointer"
+              >
+                retry
+              </button>
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-4">
           <span className="text-xs text-zinc-400 tabular-nums">

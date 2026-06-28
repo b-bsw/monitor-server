@@ -69,7 +69,7 @@ export function useMetrics() {
     }
 
     ws.onerror = () => {
-      setError("WebSocket error — retrying…")
+      setError("WebSocket error")
     }
 
     ws.onclose = () => {
@@ -79,6 +79,20 @@ export function useMetrics() {
       }
     }
   }, [])
+
+  const reconnect = useCallback(() => {
+    // cancel any pending auto-reconnect
+    if (reconnectTimer.current) {
+      clearTimeout(reconnectTimer.current)
+      reconnectTimer.current = null
+    }
+    // close existing connection
+    wsRef.current?.close()
+    wsRef.current = null
+    setError(null)
+    // reconnect immediately
+    connect()
+  }, [connect])
 
   useEffect(() => {
     unmounted.current = false
@@ -95,7 +109,7 @@ export function useMetrics() {
     }
   }, [connect, fetchServices])
 
-  return { metrics, services, error, lastUpdated, connected, refetchServices: fetchServices }
+  return { metrics, services, error, lastUpdated, connected, reconnect, refetchServices: fetchServices }
 }
 
 const PING_INTERVAL = 1_000
