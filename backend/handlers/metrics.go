@@ -37,15 +37,17 @@ func GetMetrics(c *gin.Context) {
 		diskInfos  []collectors.DiskInfo
 		netInfos   []collectors.NetworkInfo
 		uptimeInfo collectors.UptimeInfo
-		cpuErr, ramErr, diskErr, netErr, upErr error
+		processes  []collectors.ProcessInfo
+		cpuErr, ramErr, diskErr, netErr, upErr, procErr error
 	)
 
-	wg.Add(5)
+	wg.Add(6)
 	go func() { defer wg.Done(); cpuInfo, cpuErr = collectors.GetCPU() }()
 	go func() { defer wg.Done(); ramInfo, ramErr = collectors.GetRAM() }()
 	go func() { defer wg.Done(); diskInfos, diskErr = collectors.GetDisks() }()
 	go func() { defer wg.Done(); netInfos, netErr = collectors.GetNetwork() }()
 	go func() { defer wg.Done(); uptimeInfo, upErr = collectors.GetUptime() }()
+	go func() { defer wg.Done(); processes, procErr = collectors.GetTopProcesses(8) }()
 	wg.Wait()
 
 	// compute network rates
@@ -69,29 +71,21 @@ func GetMetrics(c *gin.Context) {
 	netMu.Unlock()
 
 	errs := map[string]string{}
-	if cpuErr != nil {
-		errs["cpu"] = cpuErr.Error()
-	}
-	if ramErr != nil {
-		errs["ram"] = ramErr.Error()
-	}
-	if diskErr != nil {
-		errs["disk"] = diskErr.Error()
-	}
-	if netErr != nil {
-		errs["network"] = netErr.Error()
-	}
-	if upErr != nil {
-		errs["uptime"] = upErr.Error()
-	}
+	if cpuErr != nil { errs["cpu"] = cpuErr.Error() }
+	if ramErr != nil { errs["ram"] = ramErr.Error() }
+	if diskErr != nil { errs["disk"] = diskErr.Error() }
+	if netErr != nil { errs["network"] = netErr.Error() }
+	if upErr != nil { errs["uptime"] = upErr.Error() }
+	if procErr != nil { errs["processes"] = procErr.Error() }
 
 	c.JSON(http.StatusOK, gin.H{
-		"cpu":     cpuInfo,
-		"ram":     ramInfo,
-		"disks":   diskInfos,
-		"network": netInfos,
-		"uptime":  uptimeInfo,
-		"errors":  errs,
+		"cpu":       cpuInfo,
+		"ram":       ramInfo,
+		"disks":     diskInfos,
+		"network":   netInfos,
+		"uptime":    uptimeInfo,
+		"processes": processes,
+		"errors":    errs,
 	})
 }
 

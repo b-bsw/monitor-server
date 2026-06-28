@@ -33,12 +33,22 @@ export interface UptimeInfo {
   minutes: number
 }
 
+export interface ProcessInfo {
+  pid: number
+  name: string
+  cpu_percent: number
+  mem_rss: number
+  mem_percent: number
+  status: string
+}
+
 export interface MetricsResponse {
   cpu: CPUInfo
   ram: RAMInfo
   disks: DiskInfo[]
   network: NetworkInfo[]
   uptime: UptimeInfo
+  processes: ProcessInfo[]
   errors: Record<string, string>
 }
 
