@@ -52,6 +52,24 @@ export interface ProcessInfo {
   status: string
 }
 
+export interface LoadAvgInfo {
+  load1: number
+  load5: number
+  load15: number
+}
+
+export interface SwapInfo {
+  total: number
+  used: number
+  free: number
+  used_percent: number
+}
+
+export interface CPUTempInfo {
+  celsius: number
+  available: boolean
+}
+
 export interface MetricsResponse {
   cpu: CPUInfo
   ram: RAMInfo
@@ -59,6 +77,9 @@ export interface MetricsResponse {
   network: NetworkInfo[]
   uptime: UptimeInfo
   processes: ProcessInfo[]
+  load: LoadAvgInfo
+  swap: SwapInfo
+  cpu_temp: CPUTempInfo
   host: HostInfo
   errors: Record<string, string>
 }

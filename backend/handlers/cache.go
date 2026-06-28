@@ -79,16 +79,22 @@ func gatherMetrics() gin.H {
 		netInfos   []collectors.NetworkInfo
 		uptimeInfo collectors.UptimeInfo
 		processes  []collectors.ProcessInfo
-		cpuErr, ramErr, diskErr, netErr, upErr, procErr error
+		loadAvg    collectors.LoadAvgInfo
+		swapInfo   collectors.SwapInfo
+		cpuTemp    collectors.CPUTempInfo
+		cpuErr, ramErr, diskErr, netErr, upErr, procErr, loadErr, swapErr error
 	)
 
-	wg.Add(6)
+	wg.Add(9)
 	go func() { defer wg.Done(); cpuInfo, cpuErr = collectors.GetCPU() }()
 	go func() { defer wg.Done(); ramInfo, ramErr = collectors.GetRAM() }()
 	go func() { defer wg.Done(); diskInfos, diskErr = collectors.GetDisks() }()
 	go func() { defer wg.Done(); netInfos, netErr = collectors.GetNetwork() }()
 	go func() { defer wg.Done(); uptimeInfo, upErr = collectors.GetUptime() }()
 	go func() { defer wg.Done(); processes, procErr = collectors.GetTopProcesses(20) }()
+	go func() { defer wg.Done(); loadAvg, loadErr = collectors.GetLoadAvg() }()
+	go func() { defer wg.Done(); swapInfo, swapErr = collectors.GetSwap() }()
+	go func() { defer wg.Done(); cpuTemp = collectors.GetCPUTemp() }()
 	wg.Wait()
 
 	// network rate delta
@@ -118,6 +124,8 @@ func gatherMetrics() gin.H {
 	if netErr != nil  { errs["network"] = netErr.Error() }
 	if upErr != nil   { errs["uptime"] = upErr.Error() }
 	if procErr != nil { errs["processes"] = procErr.Error() }
+	if loadErr != nil { errs["load"] = loadErr.Error() }
+	if swapErr != nil { errs["swap"] = swapErr.Error() }
 
 	return gin.H{
 		"cpu":       cpuInfo,
@@ -126,6 +134,9 @@ func gatherMetrics() gin.H {
 		"network":   netInfos,
 		"uptime":    uptimeInfo,
 		"processes": processes,
+		"load":      loadAvg,
+		"swap":      swapInfo,
+		"cpu_temp":  cpuTemp,
 		"host":      cache.hostInfo,
 		"errors":    errs,
 	}

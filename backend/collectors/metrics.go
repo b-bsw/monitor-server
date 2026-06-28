@@ -3,13 +3,18 @@ package collectors
 import (
 	"context"
 	stdnet "net"
+	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/shirou/gopsutil/v4/cpu"
 	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/host"
+	"github.com/shirou/gopsutil/v4/load"
 	"github.com/shirou/gopsutil/v4/mem"
 	psnet "github.com/shirou/gopsutil/v4/net"
+	"github.com/shirou/gopsutil/v4/sensors"
 )
 
 type CPUInfo struct {
@@ -52,6 +57,24 @@ type UptimeInfo struct {
 	Days    int    `json:"days"`
 	Hours   int    `json:"hours"`
 	Minutes int    `json:"minutes"`
+}
+
+type LoadAvgInfo struct {
+	Load1  float64 `json:"load1"`
+	Load5  float64 `json:"load5"`
+	Load15 float64 `json:"load15"`
+}
+
+type SwapInfo struct {
+	Total       uint64  `json:"total"`
+	Used        uint64  `json:"used"`
+	Free        uint64  `json:"free"`
+	UsedPercent float64 `json:"used_percent"`
+}
+
+type CPUTempInfo struct {
+	Celsius float64 `json:"celsius"`
+	Available bool  `json:"available"`
 }
 
 func GetCPU() (CPUInfo, error) {
@@ -125,6 +148,67 @@ func GetNetwork() ([]NetworkInfo, error) {
 		})
 	}
 	return result, nil
+}
+
+func GetLoadAvg() (LoadAvgInfo, error) {
+	avg, err := load.Avg()
+	if err != nil {
+		return LoadAvgInfo{}, err
+	}
+	return LoadAvgInfo{Load1: avg.Load1, Load5: avg.Load5, Load15: avg.Load15}, nil
+}
+
+func GetSwap() (SwapInfo, error) {
+	s, err := mem.SwapMemory()
+	if err != nil {
+		return SwapInfo{}, err
+	}
+	return SwapInfo{
+		Total:       s.Total,
+		Used:        s.Used,
+		Free:        s.Free,
+		UsedPercent: s.UsedPercent,
+	}, nil
+}
+
+func GetCPUTemp() CPUTempInfo {
+	// Try gopsutil sensors first
+	if temps, err := sensors.SensorsTemperatures(); err == nil {
+		for _, t := range temps {
+			if strings.Contains(t.SensorKey, "coretemp") ||
+				strings.Contains(t.SensorKey, "k10temp") ||
+				strings.Contains(t.SensorKey, "cpu") {
+				if t.Temperature > 0 {
+					return CPUTempInfo{Celsius: t.Temperature, Available: true}
+				}
+			}
+		}
+		// fallback: first sensor with reasonable range
+		for _, t := range temps {
+			if t.Temperature > 20 && t.Temperature < 120 {
+				return CPUTempInfo{Celsius: t.Temperature, Available: true}
+			}
+		}
+	}
+
+	// Try /sys/class/thermal/thermal_zone*/temp (Linux, host pid namespace)
+	for i := 0; i < 8; i++ {
+		path := "/sys/class/thermal/thermal_zone" + strconv.Itoa(i) + "/temp"
+		data, err := os.ReadFile(path)
+		if err != nil {
+			continue
+		}
+		v, err := strconv.ParseFloat(strings.TrimSpace(string(data)), 64)
+		if err != nil {
+			continue
+		}
+		celsius := v / 1000.0
+		if celsius > 20 && celsius < 120 {
+			return CPUTempInfo{Celsius: celsius, Available: true}
+		}
+	}
+
+	return CPUTempInfo{Available: false}
 }
 
 func GetUptime() (UptimeInfo, error) {
