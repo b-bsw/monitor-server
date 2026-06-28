@@ -25,6 +25,8 @@ func main() {
 		port = "8080"
 	}
 
+	handlers.StartCache()
+
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())

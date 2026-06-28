@@ -55,7 +55,8 @@ type UptimeInfo struct {
 }
 
 func GetCPU() (CPUInfo, error) {
-	percents, err := cpu.Percent(500*time.Millisecond, false)
+	// interval=0 returns usage since last call — no blocking sleep
+	percents, err := cpu.Percent(0, false)
 	if err != nil {
 		return CPUInfo{}, err
 	}

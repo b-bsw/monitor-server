@@ -10,7 +10,6 @@ import { DiskPanel } from "@/components/dashboard/DiskPanel";
 import { UptimePanel } from "@/components/dashboard/UptimePanel";
 import { PingPanel } from "@/components/dashboard/PingPanel";
 import { DockerPanel } from "@/components/dashboard/DockerPanel";
-import { SystemdPanel } from "@/components/dashboard/SystemdPanel";
 import { HealthPanel } from "@/components/dashboard/HealthPanel";
 import { ProcessesPanel } from "@/components/dashboard/ProcessesPanel";
 
@@ -46,7 +45,6 @@ export default function DashboardPage() {
   }, []);
 
   const containers = services?.containers ?? [];
-  const systemd = services?.systemd ?? [];
   const health = services?.health ?? [];
   const processes = metrics?.processes ?? [];
 
@@ -103,21 +101,16 @@ export default function DashboardPage() {
               <Card><DiskPanel disks={metrics.disks ?? []} /></Card>
             </div>
 
-            {/* Row 3 — processes + ping + health */}
-            <div className={`grid grid-cols-1 gap-3 ${
-              processes.length > 0 && health.length > 0 ? "sm:grid-cols-3" :
-              processes.length > 0 || health.length > 0 ? "sm:grid-cols-2" :
-              "sm:grid-cols-1"
-            }`}>
-              {processes.length > 0 && <Card><ProcessesPanel processes={processes} /></Card>}
+            {/* Row 3 — ping + health */}
+            <div className={`grid grid-cols-1 gap-3 ${health.length > 0 ? "sm:grid-cols-2" : "sm:grid-cols-1"}`}>
               <Card className="flex flex-col justify-center"><PingPanel /></Card>
               {health.length > 0 && <Card><HealthPanel health={health} /></Card>}
             </div>
 
-            {/* Row 4 — docker + systemd */}
+            {/* Row 4 — docker + processes */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Card><DockerPanel containers={containers} /></Card>
-              <Card className="sm:col-span-2"><SystemdPanel units={systemd} /></Card>
+              <Card className="sm:col-span-2"><ProcessesPanel processes={processes} /></Card>
             </div>
           </div>
         </div>

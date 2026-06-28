@@ -1,0 +1,152 @@
+package handlers
+
+import (
+	"sync"
+	"time"
+
+	"monitor-server/collectors"
+
+	"github.com/gin-gonic/gin"
+)
+
+const (
+	metricsRefresh  = 3 * time.Second
+	servicesRefresh = 30 * time.Second
+)
+
+var cache = struct {
+	mu       sync.RWMutex
+	metrics  gin.H
+	services gin.H
+
+	netMu     sync.Mutex
+	prevNet   []collectors.NetworkInfo
+	prevNetAt time.Time
+}{}
+
+func StartCache() {
+	go func() {
+		for {
+			m := gatherMetrics()
+			s := gatherServices()
+			cache.mu.Lock()
+			cache.metrics = m
+			cache.services = s
+			cache.mu.Unlock()
+			time.Sleep(metricsRefresh)
+		}
+	}()
+
+	// services refresh independently (slower)
+	go func() {
+		// first run already done above; subsequent independent runs
+		time.Sleep(servicesRefresh)
+		for {
+			s := gatherServices()
+			cache.mu.Lock()
+			cache.services = s
+			cache.mu.Unlock()
+			time.Sleep(servicesRefresh)
+		}
+	}()
+}
+
+func GetCachedMetrics() gin.H {
+	cache.mu.RLock()
+	defer cache.mu.RUnlock()
+	return cache.metrics
+}
+
+func GetCachedServices() gin.H {
+	cache.mu.RLock()
+	defer cache.mu.RUnlock()
+	return cache.services
+}
+
+func gatherMetrics() gin.H {
+	var wg sync.WaitGroup
+	var (
+		cpuInfo    collectors.CPUInfo
+		ramInfo    collectors.RAMInfo
+		diskInfos  []collectors.DiskInfo
+		netInfos   []collectors.NetworkInfo
+		uptimeInfo collectors.UptimeInfo
+		processes  []collectors.ProcessInfo
+		cpuErr, ramErr, diskErr, netErr, upErr, procErr error
+	)
+
+	wg.Add(6)
+	go func() { defer wg.Done(); cpuInfo, cpuErr = collectors.GetCPU() }()
+	go func() { defer wg.Done(); ramInfo, ramErr = collectors.GetRAM() }()
+	go func() { defer wg.Done(); diskInfos, diskErr = collectors.GetDisks() }()
+	go func() { defer wg.Done(); netInfos, netErr = collectors.GetNetwork() }()
+	go func() { defer wg.Done(); uptimeInfo, upErr = collectors.GetUptime() }()
+	go func() { defer wg.Done(); processes, procErr = collectors.GetTopProcesses(20) }()
+	wg.Wait()
+
+	// network rate delta
+	cache.netMu.Lock()
+	now := time.Now()
+	if len(cache.prevNet) > 0 && now.Sub(cache.prevNetAt).Seconds() > 0 {
+		elapsed := now.Sub(cache.prevNetAt).Seconds()
+		prevMap := map[string]collectors.NetworkInfo{}
+		for _, n := range cache.prevNet {
+			prevMap[n.Interface] = n
+		}
+		for i, n := range netInfos {
+			if p, ok := prevMap[n.Interface]; ok {
+				netInfos[i].SendRate = float64(n.BytesSent-p.BytesSent) / elapsed
+				netInfos[i].RecvRate = float64(n.BytesRecv-p.BytesRecv) / elapsed
+			}
+		}
+	}
+	cache.prevNet = netInfos
+	cache.prevNetAt = now
+	cache.netMu.Unlock()
+
+	errs := map[string]string{}
+	if cpuErr != nil  { errs["cpu"] = cpuErr.Error() }
+	if ramErr != nil  { errs["ram"] = ramErr.Error() }
+	if diskErr != nil { errs["disk"] = diskErr.Error() }
+	if netErr != nil  { errs["network"] = netErr.Error() }
+	if upErr != nil   { errs["uptime"] = upErr.Error() }
+	if procErr != nil { errs["processes"] = procErr.Error() }
+
+	return gin.H{
+		"cpu":       cpuInfo,
+		"ram":       ramInfo,
+		"disks":     diskInfos,
+		"network":   netInfos,
+		"uptime":    uptimeInfo,
+		"processes": processes,
+		"errors":    errs,
+	}
+}
+
+func gatherServices() gin.H {
+	var wg sync.WaitGroup
+	var (
+		containers []collectors.ContainerInfo
+		units      []collectors.SystemdUnit
+		health     []collectors.HealthResult
+		dockerErr  error
+		systemdErr error
+	)
+
+	wg.Add(3)
+	go func() { defer wg.Done(); containers, dockerErr = collectors.GetDockerContainers() }()
+	go func() { defer wg.Done(); units, systemdErr = collectors.GetSystemdUnits() }()
+	go func() { defer wg.Done(); health = collectors.CheckHealthEndpoints() }()
+	wg.Wait()
+
+	errs := map[string]string{}
+	if dockerErr != nil  { errs["docker"] = dockerErr.Error() }
+	if systemdErr != nil { errs["systemd"] = systemdErr.Error() }
+
+	return gin.H{
+		"containers": containers,
+		"systemd":    units,
+		"health":     health,
+		"errors":     errs,
+	}
+}
