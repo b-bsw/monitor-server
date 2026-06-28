@@ -37,6 +37,7 @@ func main() {
 	r.GET("/", handlers.Index)
 	r.GET("/ping", handlers.Pong)
 	r.POST("/auth/login", handlers.Login)
+	r.GET("/ws", handlers.WS)
 
 	protected := r.Group("/api")
 	protected.Use(middleware.Auth())

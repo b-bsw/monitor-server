@@ -1,27 +1,35 @@
 "use client"
 import { useEffect, useRef, useState, useCallback } from "react"
-import { apiFetch } from "@/lib/auth"
+import { apiFetch, getToken } from "@/lib/auth"
 import type { MetricsResponse, ServicesResponse } from "@/types"
 
-const METRICS_INTERVAL = 5_000
-const SERVICES_INTERVAL = 30_000
+const WS_RECONNECT_DELAY = 3_000
+const SERVICES_FALLBACK_INTERVAL = 30_000
+
+function getWsUrl(token: string): string {
+  // Prefer explicit WS URL (set in docker-compose / .env.local)
+  const explicit = process.env.NEXT_PUBLIC_WS_URL
+  if (explicit) return `${explicit}/ws?token=${encodeURIComponent(token)}`
+
+  // Fallback: derive from API URL
+  const api = process.env.NEXT_PUBLIC_API_URL ?? ""
+  const base = api
+    .replace(/^https:\/\//, "wss://")
+    .replace(/^http:\/\//, "ws://")
+  const wsBase = base || `ws://${window.location.host}`
+  return `${wsBase}/ws?token=${encodeURIComponent(token)}`
+}
 
 export function useMetrics() {
   const [metrics, setMetrics] = useState<MetricsResponse | null>(null)
   const [services, setServices] = useState<ServicesResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const [connected, setConnected] = useState(false)
 
-  const fetchMetrics = useCallback(async () => {
-    try {
-      const data = await apiFetch<MetricsResponse>("/api/metrics")
-      setMetrics(data)
-      setLastUpdated(new Date())
-      setError(null)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to fetch metrics")
-    }
-  }, [])
+  const wsRef = useRef<WebSocket | null>(null)
+  const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const unmounted = useRef(false)
 
   const fetchServices = useCallback(async () => {
     try {
@@ -32,18 +40,62 @@ export function useMetrics() {
     }
   }, [])
 
-  useEffect(() => {
-    fetchMetrics()
-    fetchServices()
-    const metricTimer = setInterval(fetchMetrics, METRICS_INTERVAL)
-    const serviceTimer = setInterval(fetchServices, SERVICES_INTERVAL)
-    return () => {
-      clearInterval(metricTimer)
-      clearInterval(serviceTimer)
-    }
-  }, [fetchMetrics, fetchServices])
+  const connect = useCallback(() => {
+    if (unmounted.current) return
+    const token = getToken()
+    if (!token) return
 
-  return { metrics, services, error, lastUpdated, refetchServices: fetchServices }
+    const ws = new WebSocket(getWsUrl(token))
+    wsRef.current = ws
+
+    ws.onopen = () => {
+      if (unmounted.current) { ws.close(); return }
+      setConnected(true)
+      setError(null)
+    }
+
+    ws.onmessage = (ev) => {
+      try {
+        const msg: { type: string; data: unknown } = JSON.parse(ev.data)
+        if (msg.type === "metrics") {
+          setMetrics(msg.data as MetricsResponse)
+          setLastUpdated(new Date())
+        } else if (msg.type === "services") {
+          setServices(msg.data as ServicesResponse)
+        }
+      } catch {
+        // ignore parse errors
+      }
+    }
+
+    ws.onerror = () => {
+      setError("WebSocket error — retrying…")
+    }
+
+    ws.onclose = () => {
+      setConnected(false)
+      if (!unmounted.current) {
+        reconnectTimer.current = setTimeout(connect, WS_RECONNECT_DELAY)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    unmounted.current = false
+    connect()
+    // services fallback poll (WS already pushes services every 30s,
+    // but this ensures first load if WS is slow)
+    fetchServices()
+    const serviceTimer = setInterval(fetchServices, SERVICES_FALLBACK_INTERVAL)
+    return () => {
+      unmounted.current = true
+      clearTimeout(reconnectTimer.current ?? undefined)
+      clearInterval(serviceTimer)
+      wsRef.current?.close()
+    }
+  }, [connect, fetchServices])
+
+  return { metrics, services, error, lastUpdated, connected, refetchServices: fetchServices }
 }
 
 const PING_INTERVAL = 1_000

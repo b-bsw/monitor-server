@@ -23,7 +23,7 @@ function Card({ children, className = "" }: { children: React.ReactNode; classNa
 
 export default function DashboardPage() {
   const router = useRouter()
-  const { metrics, services, error, lastUpdated } = useMetrics()
+  const { metrics, services, error, lastUpdated, connected } = useMetrics()
   const checked = useRef(false)
 
   useEffect(() => {
@@ -48,6 +48,10 @@ export default function DashboardPage() {
       <header className="shrink-0 border-b border-white/[0.06] px-6 h-12 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium text-white">Monitor</span>
+          <span
+            className={`w-2 h-2 rounded-full ${connected ? "bg-emerald-500" : "bg-yellow-500 animate-pulse"}`}
+            title={connected ? "live" : "reconnecting…"}
+          />
           {error && <span className="text-xs text-red-400">{error}</span>}
         </div>
         <div className="flex items-center gap-4">
