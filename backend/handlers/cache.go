@@ -22,9 +22,16 @@ var cache = struct {
 	netMu     sync.Mutex
 	prevNet   []collectors.NetworkInfo
 	prevNetAt time.Time
+
+	hostInfo collectors.HostInfo
 }{}
 
 func StartCache() {
+	// host info never changes — collect once
+	if hi, err := collectors.GetHostInfo(); err == nil {
+		cache.hostInfo = hi
+	}
+
 	go func() {
 		for {
 			m := gatherMetrics()
@@ -119,6 +126,7 @@ func gatherMetrics() gin.H {
 		"network":   netInfos,
 		"uptime":    uptimeInfo,
 		"processes": processes,
+		"host":      cache.hostInfo,
 		"errors":    errs,
 	}
 }

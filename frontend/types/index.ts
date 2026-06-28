@@ -33,6 +33,16 @@ export interface UptimeInfo {
   minutes: number
 }
 
+export interface HostInfo {
+  hostname: string
+  os: string
+  platform: string
+  platform_version: string
+  kernel_version: string
+  cpu_model: string
+  local_ips: string[]
+}
+
 export interface ProcessInfo {
   pid: number
   name: string
@@ -49,6 +59,7 @@ export interface MetricsResponse {
   network: NetworkInfo[]
   uptime: UptimeInfo
   processes: ProcessInfo[]
+  host: HostInfo
   errors: Record<string, string>
 }
 

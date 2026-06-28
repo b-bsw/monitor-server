@@ -92,7 +92,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Card><CpuPanel cpu={metrics.cpu} /></Card>
               <Card><RamPanel ram={metrics.ram} /></Card>
-              <Card><UptimePanel uptime={metrics.uptime} /></Card>
+              <Card><UptimePanel uptime={metrics.uptime} host={metrics.host} /></Card>
             </div>
 
             {/* Row 2 — network + disk */}
