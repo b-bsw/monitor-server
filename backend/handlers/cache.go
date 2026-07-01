@@ -11,7 +11,7 @@ import (
 
 const (
 	metricsRefresh  = 1 * time.Second
-	servicesRefresh = 30 * time.Second
+	servicesRefresh = 5 * time.Second
 )
 
 var cache = struct {
