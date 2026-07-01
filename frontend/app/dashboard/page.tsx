@@ -12,6 +12,7 @@ import { PingPanel } from "@/components/dashboard/PingPanel";
 import { DockerPanel } from "@/components/dashboard/DockerPanel";
 import { HealthPanel } from "@/components/dashboard/HealthPanel";
 import { ProcessesPanel } from "@/components/dashboard/ProcessesPanel";
+import { SystemHealthPanel } from "@/components/dashboard/SystemHealthPanel";
 
 function Card({
   children,
@@ -21,7 +22,9 @@ function Card({
   className?: string;
 }) {
   return (
-    <div className={`rounded-xl bg-zinc-900/60 border border-white/[0.06] p-4 ${className}`}>
+    <div
+      className={`rounded-xl bg-zinc-900/60 border border-white/6 p-4 ${className}`}
+    >
       {children}
     </div>
   );
@@ -29,7 +32,8 @@ function Card({
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { metrics, services, error, lastUpdated, connected, reconnect } = useMetrics();
+  const { metrics, services, error, lastUpdated, connected, reconnect } =
+    useMetrics();
   const checked = useRef(false);
 
   // Live clock that ticks every second
@@ -55,11 +59,10 @@ export default function DashboardPage() {
   const health = services?.health ?? [];
   const processes = metrics?.processes ?? [];
 
-
   return (
     <div className="h-screen flex flex-col bg-zinc-950 text-zinc-100 overflow-hidden">
       {/* Header */}
-      <header className="shrink-0 border-b border-white/[0.06] px-6 h-12 flex items-center justify-between">
+      <header className="shrink-0 border-b border-white/6 px-6 h-12 flex items-center justify-between backdrop-blur-sm">
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium text-white">Monitor</span>
           <span
@@ -83,7 +86,10 @@ export default function DashboardPage() {
             {now.toLocaleTimeString("en-GB")}
           </span>
           <button
-            onClick={() => { clearToken(); router.replace("/login"); }}
+            onClick={() => {
+              clearToken();
+              router.replace("/login");
+            }}
             className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors cursor-pointer"
           >
             logout
@@ -102,32 +108,63 @@ export default function DashboardPage() {
             className="max-w-5xl mx-auto px-4 py-4 gap-3
               flex flex-col
               sm:grid sm:h-full"
-            style={{ gridTemplateRows: "1fr 1fr 1fr 1fr" }}
+            style={{ gridTemplateRows: "1fr 1fr 1fr 1fr auto" }}
           >
             {/* Row 1 — vitals */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Card><CpuPanel cpu={metrics.cpu} load={metrics.load} temp={metrics.cpu_temp} /></Card>
-              <Card><RamPanel ram={metrics.ram} swap={metrics.swap} /></Card>
-              <Card><UptimePanel uptime={metrics.uptime} host={metrics.host} /></Card>
+              <Card>
+                <CpuPanel
+                  cpu={metrics.cpu}
+                  load={metrics.load}
+                  temp={metrics.cpu_temp}
+                />
+              </Card>
+              <Card>
+                <RamPanel ram={metrics.ram} swap={metrics.swap} />
+              </Card>
+              <Card>
+                <UptimePanel uptime={metrics.uptime} host={metrics.host} />
+              </Card>
             </div>
 
             {/* Row 2 — network + disk */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Card><NetPanel network={metrics.network ?? []} /></Card>
-              <Card><DiskPanel disks={metrics.disks ?? []} /></Card>
+              <Card>
+                <NetPanel network={metrics.network ?? []} />
+              </Card>
+              <Card>
+                <DiskPanel disks={metrics.disks ?? []} />
+              </Card>
             </div>
 
             {/* Row 3 — ping + health */}
-            <div className={`grid grid-cols-1 gap-3 ${health.length > 0 ? "sm:grid-cols-2" : "sm:grid-cols-1"}`}>
-              <Card className="flex flex-col justify-center"><PingPanel /></Card>
-              {health.length > 0 && <Card><HealthPanel health={health} /></Card>}
+            <div
+              className={`grid grid-cols-1 gap-3 ${health.length > 0 ? "sm:grid-cols-2" : "sm:grid-cols-1"}`}
+            >
+              <Card className="flex flex-col justify-center">
+                <PingPanel />
+              </Card>
+              {health.length > 0 && (
+                <Card>
+                  <HealthPanel health={health} />
+                </Card>
+              )}
             </div>
 
             {/* Row 4 — docker + processes */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Card><DockerPanel containers={containers} /></Card>
-              <Card className="sm:col-span-2"><ProcessesPanel processes={processes} /></Card>
+              <Card>
+                <DockerPanel containers={containers} />
+              </Card>
+              <Card className="sm:col-span-2">
+                <ProcessesPanel processes={processes} />
+              </Card>
             </div>
+
+            {/* Row 5 — overall system health */}
+            <Card>
+              <SystemHealthPanel metrics={metrics} services={services} />
+            </Card>
           </div>
         </div>
       )}
