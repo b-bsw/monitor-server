@@ -1,0 +1,52 @@
+"use client"
+import { useEffect, useState } from "react"
+import { Ring } from "@/components/ui/Ring"
+import { Sparkline } from "@/components/ui/Sparkline"
+import { formatBytes } from "@/lib/format"
+import type { RAMInfo, SwapInfo } from "@/types"
+
+export function RamPanel({ ram, swap }: { ram: RAMInfo; swap?: SwapInfo }) {
+  const [history, setHistory] = useState<number[]>([])
+  useEffect(() => { setHistory((h) => [...h.slice(-59), ram.used_percent]) }, [ram.used_percent])
+  const pct = ram.used_percent
+  const color = pct > 90 ? "text-red-400" : pct > 75 ? "text-yellow-400" : "text-white"
+  const swapColor = swap && swap.used_percent > 50 ? "text-yellow-400" : "text-zinc-400"
+
+  return (
+    <div className="h-full flex flex-col justify-between">
+      <div className="flex items-center gap-4">
+        <Ring value={pct} size={52} stroke={4} />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-baseline justify-between">
+            <span className="text-xs text-zinc-500">Memory</span>
+            <span className="text-xs text-zinc-600">{formatBytes(ram.total)}</span>
+          </div>
+          <div className={`text-2xl font-semibold tabular-nums leading-tight ${color}`}>
+            {pct.toFixed(1)}<span className="text-sm text-zinc-500 ml-0.5">%</span>
+          </div>
+          <div className="flex items-end justify-between">
+            <span className="text-xs text-zinc-600">{formatBytes(ram.used)} used</span>
+            <Sparkline data={history} height={16} color={pct > 75 ? "#eab308" : "#22c55e"} />
+          </div>
+        </div>
+      </div>
+
+      {swap && swap.total > 0 && (
+        <div className="mt-3 pt-3 border-t border-white/[0.06]">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-xs text-zinc-600">Swap</span>
+            <span className={`text-xs tabular-nums ${swapColor}`}>
+              {formatBytes(swap.used)} / {formatBytes(swap.total)}
+            </span>
+          </div>
+          <div className="h-1 rounded-full bg-white/8 overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${swap.used_percent > 50 ? "bg-yellow-500" : "bg-violet-500"}`}
+              style={{ width: `${Math.min(swap.used_percent, 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

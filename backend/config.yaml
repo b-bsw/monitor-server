@@ -1,0 +1,13 @@
+port: "8080"
+
+health_endpoints:
+  - name: "Example API"
+    url: "http://localhost:3000/health"
+    method: GET
+    headers: {}
+  # - name: "Service with auth"
+  #   url: "http://localhost:4000/health"
+  #   method: GET
+  #   headers:
+  #     Authorization: "Bearer your-token-here"
+  #     X-API-Key: "your-api-key"

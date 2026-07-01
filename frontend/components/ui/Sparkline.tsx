@@ -1,0 +1,79 @@
+"use client";
+import { useEffect, useRef } from "react";
+
+interface SparklineProps {
+  data: number[];
+  width?: number;
+  height?: number;
+  color?: string;
+}
+
+function buildPath(data: number[], width: number, height: number): string {
+  if (data.length < 2) return "";
+  const max = Math.max(...data, 1);
+  const pad = 2;
+  const points = data.map((v, i) => ({
+    x: (i / (data.length - 1)) * width,
+    y: height - pad - (v / max) * (height - pad * 2),
+  }));
+  let d = `M ${points[0].x},${points[0].y}`;
+  for (let i = 1; i < points.length; i++) {
+    const prev = points[i - 1];
+    const curr = points[i];
+    const cpx = (prev.x + curr.x) / 2;
+    d += ` C ${cpx},${prev.y} ${cpx},${curr.y} ${curr.x},${curr.y}`;
+  }
+  return d;
+}
+
+export function Sparkline({
+  data,
+  width = 80,
+  height = 24,
+  color = "#22d3ee",
+}: SparklineProps) {
+  const gRef = useRef<SVGGElement>(null);
+  const prevLen = useRef(data.length);
+
+  useEffect(() => {
+    const g = gRef.current;
+    if (!g || data.length <= prevLen.current) {
+      prevLen.current = data.length;
+      return;
+    }
+    const step = data.length > 1 ? width / (data.length - 1) : 0;
+    prevLen.current = data.length;
+
+    // snap to offset, then transition to 0
+    g.style.transition = "none";
+    g.style.transform = `translateX(${step}px)`;
+    g.getBoundingClientRect(); // force reflow
+    g.style.transition = "transform 0.35s cubic-bezier(0.4, 0, 0.2, 1)";
+    g.style.transform = "translateX(0)";
+  }, [data.length, width]);
+
+  if (data.length < 2) return <svg width="100%" height={height} />;
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="none"
+      width="100%"
+      height={height}
+      style={{ display: "block", overflow: "hidden" }}
+    >
+      <g ref={gRef}>
+        <path
+          d={buildPath(data, width, height)}
+          fill="none"
+          stroke={color}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={0.85}
+          vectorEffect="non-scaling-stroke"
+        />
+      </g>
+    </svg>
+  );
+}
