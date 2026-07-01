@@ -60,9 +60,9 @@ export default function DashboardPage() {
   const processes = metrics?.processes ?? [];
 
   return (
-    <div className="h-screen flex flex-col bg-zinc-950 text-zinc-100 overflow-hidden">
-      {/* Header */}
-      <header className="shrink-0 border-b border-white/6 px-6 h-12 flex items-center justify-between backdrop-blur-sm">
+    <div className="h-screen relative bg-zinc-950 text-zinc-100 overflow-hidden">
+      {/* Header — floats over content so it stays translucent */}
+      <header className="absolute top-0 inset-x-0 z-10 border-b border-white/6 px-6 h-12 flex items-center justify-between bg-white/0 backdrop-blur-xs">
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium text-white">Monitor</span>
           <span
@@ -98,16 +98,16 @@ export default function DashboardPage() {
       </header>
 
       {!metrics ? (
-        <div className="flex-1 flex items-center justify-center text-zinc-700 text-sm">
+        <div className="h-full flex items-center justify-center text-zinc-700 text-sm">
           Loading…
         </div>
       ) : (
         /* Desktop: fixed 4-row grid filling viewport. Mobile: scrollable stack */
-        <div className="flex-1 overflow-y-auto">
+        <div className="h-full overflow-y-auto pt-12">
           <div
             className="max-w-5xl mx-auto px-4 py-4 gap-3
               flex flex-col
-              sm:grid sm:h-full"
+              sm:grid sm:h-[calc(100%-3rem)]"
             style={{ gridTemplateRows: "1fr 1fr 1fr 1fr auto" }}
           >
             {/* Row 1 — vitals */}
