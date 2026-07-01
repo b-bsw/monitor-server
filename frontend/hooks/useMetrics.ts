@@ -4,7 +4,6 @@ import { apiFetch, getToken } from "@/lib/auth"
 import type { MetricsResponse, ServicesResponse } from "@/types"
 
 const WS_RECONNECT_DELAY = 3_000
-const SERVICES_FALLBACK_INTERVAL = 30_000
 
 function getWsUrl(token: string): string {
   // Prefer explicit WS URL (set in docker-compose / .env.local)
@@ -97,14 +96,11 @@ export function useMetrics() {
   useEffect(() => {
     unmounted.current = false
     connect()
-    // services fallback poll (WS already pushes services every 30s,
-    // but this ensures first load if WS is slow)
+    // first-load fill-in in case WS is slow to connect; WS pushes services every 5s after that
     fetchServices()
-    const serviceTimer = setInterval(fetchServices, SERVICES_FALLBACK_INTERVAL)
     return () => {
       unmounted.current = true
       clearTimeout(reconnectTimer.current ?? undefined)
-      clearInterval(serviceTimer)
       wsRef.current?.close()
     }
   }, [connect, fetchServices])
