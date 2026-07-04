@@ -3,7 +3,7 @@ import { Sparkline } from "@/components/ui/Sparkline";
 import { usePing } from "@/hooks/useMetrics";
 
 function ms(v: number | null) {
-  return v === null ? "—" : `${v.toFixed(1)}ms`;
+  return v === null ? "N/A" : `${v.toFixed(1)}ms`;
 }
 
 export function PingPanel() {
@@ -38,7 +38,7 @@ export function PingPanel() {
           : "text-red-400";
 
   return (
-    <div>
+    <div className="h-full">
       <div className="flex items-center justify-between mb-3">
         <span className="text-xs text-zinc-500">Ping to server</span>
         {running && <span className="text-xs text-zinc-600">{sent} sent</span>}
@@ -47,7 +47,7 @@ export function PingPanel() {
       <div className="flex items-center gap-4">
         <div className="w-24 shrink-0">
           {!hasData && !running ? (
-            <span className="text-xs text-zinc-700">—</span>
+            <span className="text-xs text-zinc-700">N/A</span>
           ) : (
             <span
               className={`text-2xl font-semibold tabular-nums ${currentColor}`}
@@ -84,7 +84,7 @@ export function PingPanel() {
         )}
       </div>
 
-      {hasData && (
+      {
         <div className="grid grid-cols-4 gap-2 mt-3 pt-2 border-t border-white/5">
           {[
             { label: "min", val: ms(min) },
@@ -98,7 +98,7 @@ export function PingPanel() {
             </div>
           ))}
         </div>
-      )}
+      }
     </div>
   );
 }

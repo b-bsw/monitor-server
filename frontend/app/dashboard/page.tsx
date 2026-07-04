@@ -62,7 +62,7 @@ export default function DashboardPage() {
   return (
     <div className="h-screen relative bg-zinc-950 text-zinc-100 overflow-hidden">
       {/* Header — floats over content so it stays translucent */}
-      <header className="absolute top-0 inset-x-0 z-10 border-b border-white/6 px-6 h-12 flex items-center justify-between bg-white/0 backdrop-blur-xs">
+      <header className="absolute top-0 inset-x-0 z-10 border-b border-white/6 px-6 h-12 flex items-center justify-between backdrop-blur-xs">
         <div className="flex items-center gap-3">
           <span className="text-sm font-medium text-white">Monitor</span>
           <span
