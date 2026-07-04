@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
       destination: `${process.env.BACKEND_URL ?? "http://localhost:8080"}/ping`,
     },
   ],
+  allowedDevOrigins: ['*.*.*.*'],
 };
 
 export default nextConfig;
