@@ -59,6 +59,13 @@ export async function refreshToken(): Promise<string | null> {
   }
 }
 
+export async function killProcess(pid: number, force: boolean): Promise<void> {
+  await apiFetch("/api/process/kill", {
+    method: "POST",
+    body: JSON.stringify({ pid, force }),
+  })
+}
+
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getToken()
   const res = await fetch(`${API}${path}`, {
@@ -74,6 +81,9 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     window.location.href = "/login"
     throw new Error("Unauthorized")
   }
-  if (!res.ok) throw new Error(`API error ${res.status}`)
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.error ?? `API error ${res.status}`)
+  }
   return res.json()
 }

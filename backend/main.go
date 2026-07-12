@@ -48,6 +48,7 @@ func main() {
 		protected.GET("/metrics", handlers.GetMetrics)
 		protected.GET("/services", handlers.GetServices)
 		protected.POST("/ping", handlers.PingHost)
+		protected.POST("/process/kill", handlers.KillProcess)
 	}
 
 	log.Printf("monitor-server listening on :%s", port)

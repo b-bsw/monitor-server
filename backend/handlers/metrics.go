@@ -27,3 +27,19 @@ func GetMetrics(c *gin.Context) {
 func GetServices(c *gin.Context) {
 	c.JSON(http.StatusOK, GetCachedServices())
 }
+
+func KillProcess(c *gin.Context) {
+	var body struct {
+		PID   int32 `json:"pid" binding:"required"`
+		Force bool  `json:"force"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "pid is required"})
+		return
+	}
+	if err := collectors.KillProcess(body.PID, body.Force); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
