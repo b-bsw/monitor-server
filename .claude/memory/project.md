@@ -1,0 +1,57 @@
+---
+name: project-overview
+description: monitor-server project — architecture, stack, decisions, current state (updated session 2 2026-06-28)
+metadata:
+  type: project
+---
+
+# monitor-server
+
+Self-hosted server monitoring dashboard.
+
+## Stack
+- **Backend**: Go (Gin) — binary inside Alpine Docker container
+- **Frontend**: Next.js 16 + Tailwind CSS v4 + TypeScript
+- **Package manager (frontend)**: bun
+- **Compose**: two files — `backend/docker-compose.yml` (production, used on server) and root `docker-compose.yml` (dev, both services)
+
+## Architecture
+- Single server monitored
+- Backend collects into **background cache** (goroutine) — REST + WS just read cache, no per-request collection. Metrics cache refreshes every 1s (`metricsRefresh`), services cache every 5s (`servicesRefresh`)
+- WebSocket at `GET /ws?token=` pushes metrics every 1s, services every 5s (both driven by `handlers/cache.go` constants)
+- Frontend connects via WebSocket only for ongoing updates; does one REST fetch of `/api/services` on mount as a fill-in before WS connects (no recurring REST poll — removed since WS now pushes services every 5s)
+- Deployed via Cloudflare Tunnel (no direct port exposure)
+
+## Auth
+- Single passcode stored in `PASSCODE` env var on backend
+- JWT HS256, 12hr expiry
+- Silent refresh on page load if token still valid
+- Force re-login if token expired
+- WS auth: JWT via `?token=` query param (can't send custom headers in WS upgrade)
+
+## Metrics collected
+- CPU usage % + core count + load avg (1/5/15m) + temperature (sensor-based, optional)
+- RAM used/total/free/% + Swap used/total/free/%
+- Disk per-mountpoint used/total/free/%
+- Network per-interface bytes sent/recv + per-second rate deltas
+- Uptime (days/hours/minutes)
+- Top 20 processes (by CPU%, sortable in frontend by CPU/MEM/name/PID)
+- Host info: hostname, OS (from bind-mounted `/host/os-release`), kernel, CPU model, local IPs (from `/proc/1/net/fib_trie`)
+- Docker containers (all, failed highlighted)
+- Custom HTTP health endpoints (hardcoded in `config.yaml`)
+
+## Systemd
+- Systemd panel was **removed** from dashboard (session 2). Backend still collects it (in services response) but frontend no longer shows it.
+
+## Key env vars
+- `PASSCODE` — login passcode
+- `JWT_SECRET` — HS256 signing key (min 32 chars)
+- `NEXT_PUBLIC_WS_URL` — WebSocket base URL e.g. `ws://localhost:8080` (frontend)
+- `BACKEND_URL` — internal URL for Next.js rewrites e.g. `http://backend:8080`
+
+## Docker compose notes
+- `backend/docker-compose.yml` — production compose used on the actual server, has the real volume mounts
+- Root `docker-compose.yml` — dev compose, may lag behind backend compose for new mounts
+- Always add new backend volumes to **`backend/docker-compose.yml`** (that's what the server runs)
+- `/etc/os-release:/host/os-release:ro` — bind-mount for host OS detection
+- `pid: "host"` — for process listing + `/proc/1/net/fib_trie` host IP access
