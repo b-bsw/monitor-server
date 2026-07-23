@@ -20,6 +20,9 @@ export function PingPanel() {
     stop,
   } = usePing();
   const hasData = latencies.length > 0;
+  const dataMax = hasData ? Math.max(...latencies) : 0;
+  const yMax = Math.max(100, Math.ceil(dataMax / 100) * 100);
+  const yLabels = Array.from({ length: yMax / 100 + 1 }, (_, i) => i * 100).reverse();
   const sparkColor =
     avg === null
       ? "#52525b"
@@ -58,13 +61,19 @@ export function PingPanel() {
           )}
         </div>
 
-        <div className="flex-1">
+        <div className="flex-1 flex items-stretch gap-3">
           <Sparkline
             data={latencies}
-            width={120}
-            height={24}
+            width={140}
+            height={40}
             color={sparkColor}
+            maxOverride={yMax}
           />
+          <div className="flex flex-col justify-between text-[9px] text-zinc-600 tabular-nums leading-none py-1 shrink-0">
+            {yLabels.map((v) => (
+              <span key={v}>{v}ms</span>
+            ))}
+          </div>
         </div>
 
         {running ? (

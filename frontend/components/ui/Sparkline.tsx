@@ -6,11 +6,17 @@ interface SparklineProps {
   width?: number;
   height?: number;
   color?: string;
+  maxOverride?: number;
 }
 
-function buildPath(data: number[], width: number, height: number): string {
+function buildPath(
+  data: number[],
+  width: number,
+  height: number,
+  maxOverride?: number,
+): string {
   if (data.length < 2) return "";
-  const max = Math.max(...data, 1);
+  const max = maxOverride ?? Math.max(...data, 1);
   const pad = 2;
   const points = data.map((v, i) => ({
     x: (i / (data.length - 1)) * width,
@@ -31,6 +37,7 @@ export function Sparkline({
   width = 80,
   height = 24,
   color = "#22d3ee",
+  maxOverride,
 }: SparklineProps) {
   const gRef = useRef<SVGGElement>(null);
   const prevLen = useRef(data.length);
@@ -64,7 +71,7 @@ export function Sparkline({
     >
       <g ref={gRef}>
         <path
-          d={buildPath(data, width, height)}
+          d={buildPath(data, width, height, maxOverride)}
           fill="none"
           stroke={color}
           strokeWidth="1.5"

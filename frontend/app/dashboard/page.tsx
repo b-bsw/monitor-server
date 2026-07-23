@@ -108,7 +108,7 @@ export default function DashboardPage() {
             className="max-w-5xl mx-auto px-4 py-4 gap-3
               flex flex-col
               sm:grid sm:h-[calc(100%-3rem)]"
-            style={{ gridTemplateRows: "1fr 1fr 1fr 1fr auto" }}
+            style={{ gridTemplateRows: "1fr 1fr 1.4fr 1fr auto" }}
           >
             {/* Row 1 — vitals */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
