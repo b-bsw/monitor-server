@@ -1,11 +1,13 @@
 "use client"
 import { useState, useEffect, useRef } from "react"
-import { login, getToken, isTokenExpired } from "@/lib/auth"
+import { login, getToken, isTokenExpired, checkPasskeyAvailable, loginWithPasskey } from "@/lib/auth"
 
 export default function LoginPage() {
   const [passcode, setPasscode] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
+  const [passkeyLoading, setPasskeyLoading] = useState(false)
+  const [passkeyAvailable, setPasskeyAvailable] = useState(false)
   const checked = useRef(false)
 
   useEffect(() => {
@@ -14,7 +16,9 @@ export default function LoginPage() {
     const token = getToken()
     if (token && !isTokenExpired(token)) {
       window.location.replace("/dashboard")
+      return
     }
+    checkPasskeyAvailable().then(setPasskeyAvailable)
   }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -28,6 +32,19 @@ export default function LoginPage() {
       setError(err instanceof Error ? err.message : "Login failed")
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handlePasskeyLogin = async () => {
+    setError("")
+    setPasskeyLoading(true)
+    try {
+      await loginWithPasskey()
+      window.location.replace("/dashboard")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Passkey login failed")
+    } finally {
+      setPasskeyLoading(false)
     }
   }
 
@@ -69,6 +86,17 @@ export default function LoginPage() {
             {loading ? "Authenticating…" : "Enter"}
           </button>
         </form>
+
+        {passkeyAvailable && (
+          <button
+            type="button"
+            onClick={handlePasskeyLogin}
+            disabled={passkeyLoading}
+            className="mt-3 w-full rounded-xl border border-white/10 bg-white/5 text-zinc-200 py-3 text-sm font-medium transition-colors hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {passkeyLoading ? "Waiting for passkey…" : "Sign in with passkey"}
+          </button>
+        )}
       </div>
     </main>
   )

@@ -9,9 +9,12 @@ services:
       - PASSCODE=${PASSCODE}
       - JWT_SECRET=${JWT_SECRET}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-*}
+      - PASSKEY_RPID=${PASSKEY_RPID:-localhost}
+      - PASSKEY_ORIGIN=${PASSKEY_ORIGIN:-http://localhost:3000}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./config.yaml:/app/config.yaml:ro
+      - ./data:/app/data
       - /etc/os-release:/host/os-release:ro
     pid: "host"
     cap_add:
