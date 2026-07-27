@@ -9,6 +9,7 @@ services:
       - PASSCODE=${PASSCODE}
       - JWT_SECRET=${JWT_SECRET}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-*}
+      # See backend/docs/passkey.md for PASSKEY_RPID / PASSKEY_ORIGIN semantics and production values.
       - PASSKEY_RPID=${PASSKEY_RPID:-localhost}
       - PASSKEY_ORIGIN=${PASSKEY_ORIGIN:-http://localhost:3000}
     volumes:

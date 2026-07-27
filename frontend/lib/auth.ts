@@ -1,3 +1,5 @@
+import type { PasskeyInfo } from "@/types"
+
 const TOKEN_KEY = "monitor_token"
 const API = process.env.NEXT_PUBLIC_API_URL ?? ""
 
@@ -147,7 +149,10 @@ export async function checkPasskeyAvailable(): Promise<boolean> {
   }
 }
 
-export async function registerPasskey(): Promise<void> {
+export async function registerPasskey(name: string): Promise<void> {
+  const trimmed = name.trim()
+  if (!trimmed) throw new Error("Please enter a name for this passkey")
+
   const { sessionId, options } = await apiFetch<{ sessionId: string; options: any }>(
     "/api/passkey/register/begin",
     { method: "POST" }
@@ -158,10 +163,20 @@ export async function registerPasskey(): Promise<void> {
   )) as PublicKeyCredential | null
   if (!credential) throw new Error("Passkey registration was cancelled")
 
-  await apiFetch(`/api/passkey/register/finish?sessionId=${encodeURIComponent(sessionId)}`, {
+  const params = new URLSearchParams({ sessionId, name: trimmed })
+  await apiFetch(`/api/passkey/register/finish?${params.toString()}`, {
     method: "POST",
     body: JSON.stringify(encodeCreationResponse(credential)),
   })
+}
+
+export async function listPasskeys(): Promise<PasskeyInfo[]> {
+  const { passkeys } = await apiFetch<{ passkeys: PasskeyInfo[] }>("/api/passkey/list")
+  return passkeys
+}
+
+export async function deletePasskey(id: string): Promise<void> {
+  await apiFetch(`/api/passkey/${encodeURIComponent(id)}`, { method: "DELETE" })
 }
 
 export async function loginWithPasskey(): Promise<string> {

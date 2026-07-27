@@ -1,0 +1,92 @@
+# monitor-server
+
+Self-hosted server monitoring dashboard — real-time CPU/RAM/disk/network/process
+metrics, Docker container + systemd + HTTP health checks, and passkey or
+passcode login.
+
+## Stack
+
+- **Backend**: Go + Gin, single binary, Alpine Docker image
+- **Frontend**: Next.js 16 + TypeScript + Tailwind CSS v4, `bun`
+- **Realtime**: WebSocket (`/ws?token=`) — metrics every ~1s, services every ~5s
+- **Auth**: single shared passcode (JWT, 12h expiry) or WebAuthn passkey
+
+No database — the backend is stateless; a background goroutine collects
+metrics into an in-memory cache that REST and WebSocket both read from.
+
+## Architecture
+
+```
+monitor-server/
+├── docker-compose.yml       # dev compose (backend + frontend)
+├── backend/
+│   ├── docker-compose.yml   # PRODUCTION compose — always edit this one
+│   ├── main.go              # Gin server, routes
+│   ├── handlers/            # HTTP + WebSocket handlers
+│   ├── collectors/          # CPU/RAM/disk/net/process/docker/systemd/health
+│   ├── store/               # passkey credential persistence
+│   └── docs/passkey.md      # passkey (WebAuthn) setup + usage
+└── frontend/
+    ├── app/                 # login, dashboard, settings pages
+    ├── components/dashboard/
+    └── lib/, hooks/, types/
+```
+
+## Quick start (Docker Compose)
+
+```bash
+cp .env.example .env
+# edit .env: set PASSCODE and JWT_SECRET at minimum
+docker compose up -d --build
+```
+
+Frontend on `http://localhost:3000`, backend on `http://localhost:8080`.
+
+`docker-compose.yml` (root) is for local dev. **`backend/docker-compose.yml`
+is what production actually runs** — when adding backend volumes/env, edit
+that file first and mirror the change in root for dev parity.
+
+## Local development (without Docker)
+
+```bash
+# backend
+cd backend
+cp .env.example .env   # or export PASSCODE / JWT_SECRET directly
+go run .
+
+# frontend
+cd frontend
+bun install
+bun run dev
+```
+
+## Environment variables
+
+| Var | Where | Meaning | Default |
+|-----|-------|---------|---------|
+| `PASSCODE` | backend | login passcode | — (required) |
+| `JWT_SECRET` | backend | HS256 signing key, min 32 chars | — (required) |
+| `FRONTEND_ORIGIN` | backend | allowed CORS origin | `*` |
+| `PASSKEY_RPID` / `PASSKEY_ORIGIN` | backend | WebAuthn passkey config | `localhost` / `http://localhost:3000` — see [`backend/docs/passkey.md`](backend/docs/passkey.md) |
+| `BACKEND_PORT` / `FRONTEND_PORT` | compose | exposed ports | `8080` / `3000` |
+| `NEXT_PUBLIC_API_URL` | frontend | public backend URL (for non-Docker/Vercel deploys) | same-origin rewrite |
+| `NEXT_PUBLIC_WS_URL` | frontend | WebSocket base URL | `ws://localhost:8080` |
+| `BACKEND_URL` | frontend | internal URL for Next.js rewrites | `http://backend:8080` |
+
+Custom HTTP health checks are configured in `backend/config.yaml`, not env vars.
+
+## Features
+
+- CPU, RAM, swap, disk, network, load average, uptime, CPU temperature
+- Top 20 processes, sortable, with terminate/force-kill per process
+- Docker container list + systemd unit status + custom HTTP health checks
+- TCP ping tool with latency sparkline
+- Passkey (WebAuthn) login — register, list, and delete passkeys from
+  Settings, in addition to the passcode. See
+  [`backend/docs/passkey.md`](backend/docs/passkey.md).
+
+## Notes
+
+- Single server, single shared identity — there is no multi-user or
+  multi-server support by design.
+- No historical data persistence — metrics are live-only.

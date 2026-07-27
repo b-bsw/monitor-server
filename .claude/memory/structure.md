@@ -24,7 +24,13 @@ monitor-server/
 │   │   ├── auth.go                 # POST /auth/login, POST /api/auth/refresh
 │   │   ├── metrics.go              # GET /api/metrics, GET /api/services — reads cache
 │   │   ├── ws.go                   # GET /ws — WebSocket, reads cache, pushes every 3s/30s
-│   │   └── cache.go                # StartCache(), background goroutine, gatherMetrics/Services
+│   │   ├── cache.go                # StartCache(), background goroutine, gatherMetrics/Services
+│   │   └── passkey.go              # WebAuthn ceremonies (InitPasskey, session TTL sweep) + PasskeyList/PasskeyDelete (session 6)
+│   ├── store/
+│   │   ├── passkey.go              # PasskeyStore — StoredCredential{Credential, Name, CreatedAt} wrapper, migrates old flat schema on load (session 6)
+│   │   └── passkey_test.go         # unit tests: add/round-trip, delete not-found/match, update preserves metadata, old-format migration + self-heal rewrite (session 6)
+│   ├── docs/
+│   │   └── passkey.md              # passkey setup/usage README: env vars, RPID/origin semantics, prod values, management, limitations (session 6)
 │   └── collectors/
 │       ├── metrics.go              # CPU/RAM/Disk/Network/Uptime/LoadAvg/Swap/CPUTemp
 │       ├── processes.go            # GetTopProcesses(n) — top N by CPU%; KillProcess(pid, force) — SIGTERM/SIGKILL, refuses pid<300 and self
@@ -59,11 +65,12 @@ monitor-server/
     ├── hooks/
     │   ├── useMetrics.ts           # WebSocket hook (auto-reconnect 3s), services fallback poll
     │   └── useAnimatedValue.ts     # useAnimatedValue + useAnimatedSeries (rAF interpolation)
+    ├── app/settings/page.tsx       # Passkey management UI: nickname input + add, list w/ name+date, two-tap delete confirm per row (session 6)
     ├── lib/
-    │   ├── auth.ts                 # login, refreshToken, apiFetch, token helpers
+    │   ├── auth.ts                 # login, refreshToken, apiFetch, token helpers, registerPasskey(name)/listPasskeys()/deletePasskey(id) (session 6)
     │   └── format.ts               # formatBytes, formatBps, formatUptime
     └── types/
-        └── index.ts                # all types: MetricsResponse, ServicesResponse, etc.
+        └── index.ts                # all types: MetricsResponse, ServicesResponse, PasskeyInfo{id,name,createdAt}, etc.
 ```
 
 ## API Routes
@@ -77,3 +84,10 @@ monitor-server/
 | GET | /ping | — | latency ping endpoint |
 | POST | /api/ping | JWT | TCP ping to arbitrary host |
 | POST | /api/process/kill | JWT | kill a process by PID (SIGTERM, or SIGKILL if `force`) |
+| GET | /passkey/available | — | whether any passkey is registered |
+| POST | /passkey/login/begin | — | start discoverable passkey login ceremony |
+| POST | /passkey/login/finish | — | finish login ceremony, issues JWT |
+| POST | /api/passkey/register/begin | JWT | start registration ceremony |
+| POST | /api/passkey/register/finish | JWT | finish registration; `?name=` (required) + `?sessionId=` |
+| GET | /api/passkey/list | JWT | list registered passkeys (id/name/createdAt only) |
+| DELETE | /api/passkey/:id | JWT | delete one passkey by base64url credential ID |

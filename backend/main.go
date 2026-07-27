@@ -55,6 +55,8 @@ func main() {
 		protected.POST("/process/kill", handlers.KillProcess)
 		protected.POST("/passkey/register/begin", handlers.PasskeyRegisterBegin)
 		protected.POST("/passkey/register/finish", handlers.PasskeyRegisterFinish)
+		protected.GET("/passkey/list", handlers.PasskeyList)
+		protected.DELETE("/passkey/:id", handlers.PasskeyDelete)
 	}
 
 	log.Printf("monitor-server listening on :%s", port)

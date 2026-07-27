@@ -123,3 +123,9 @@ export interface ServicesResponse {
   health: HealthResult[]
   errors: Record<string, string>
 }
+
+export interface PasskeyInfo {
+  id: string
+  name: string
+  createdAt: string
+}
