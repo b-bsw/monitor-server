@@ -26,6 +26,7 @@ func main() {
 	}
 
 	handlers.StartCache()
+	handlers.InitPasskey()
 
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
@@ -40,6 +41,9 @@ func main() {
 	r.GET("/ping", handlers.Pong)
 	r.POST("/auth/login", handlers.Login)
 	r.GET("/ws", handlers.WS)
+	r.GET("/passkey/available", handlers.PasskeyAvailable)
+	r.POST("/passkey/login/begin", handlers.PasskeyLoginBegin)
+	r.POST("/passkey/login/finish", handlers.PasskeyLoginFinish)
 
 	protected := r.Group("/api")
 	protected.Use(middleware.Auth())
@@ -49,6 +53,10 @@ func main() {
 		protected.GET("/services", handlers.GetServices)
 		protected.POST("/ping", handlers.PingHost)
 		protected.POST("/process/kill", handlers.KillProcess)
+		protected.POST("/passkey/register/begin", handlers.PasskeyRegisterBegin)
+		protected.POST("/passkey/register/finish", handlers.PasskeyRegisterFinish)
+		protected.GET("/passkey/list", handlers.PasskeyList)
+		protected.DELETE("/passkey/:id", handlers.PasskeyDelete)
 	}
 
 	log.Printf("monitor-server listening on :%s", port)

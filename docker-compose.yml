@@ -8,9 +8,13 @@ services:
       - PASSCODE=${PASSCODE}
       - JWT_SECRET=${JWT_SECRET}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:${FRONTEND_PORT:-3000}}
+      # See backend/docs/passkey.md for PASSKEY_RPID / PASSKEY_ORIGIN semantics and production values.
+      - PASSKEY_RPID=${PASSKEY_RPID:-localhost}
+      - PASSKEY_ORIGIN=${PASSKEY_ORIGIN:-http://localhost:${FRONTEND_PORT:-3000}}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./backend/config.yaml:/app/config.yaml:ro
+      - ./backend/data:/app/data
       - /etc/os-release:/host/os-release:ro
     pid: "host"
     cap_add:

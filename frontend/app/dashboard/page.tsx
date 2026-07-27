@@ -86,6 +86,12 @@ export default function DashboardPage() {
             {now.toLocaleTimeString("en-GB")}
           </span>
           <button
+            onClick={() => router.push("/settings")}
+            className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors cursor-pointer"
+          >
+            settings
+          </button>
+          <button
             onClick={() => {
               clearToken();
               router.replace("/login");

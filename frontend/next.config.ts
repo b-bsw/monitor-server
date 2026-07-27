@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
       source: "/ping",
       destination: `${process.env.BACKEND_URL ?? "http://localhost:8080"}/ping`,
     },
+    {
+      source: "/passkey/:path*",
+      destination: `${process.env.BACKEND_URL ?? "http://localhost:8080"}/passkey/:path*`,
+    },
   ],
   allowedDevOrigins: ['*.*.*.*'],
 };

@@ -60,3 +60,15 @@ When adding y-axis tick labels to a sparkline (`PingPanel.tsx`, session 5), firs
 
 **Why:** user reported the crash as a runtime error report, not a stated preference — but it revealed a real gap: destructive/mutating actions in this codebase need local error handling, not just loading-state cleanup
 **How to apply:** for any action button that calls a mutating API (kill process, future delete/restart actions), always add `.catch(e => setSomeLocalErrorState(...))` and render the error scoped to that row/item — never let it bubble up uncaught. Also make `apiFetch` surface the backend's actual `{error: "..."}` message instead of a generic `API error ${status}`.
+
+## Named entities (passkeys, and likely future list items) should be user-typed, never auto-generated
+When asked whether new passkeys should get an auto-generated label or a user-typed nickname, user chose user-typed explicitly ("ให้ผู้ใช้พิมพ์ชื่อเอง").
+
+**Why:** user picked this over the "Recommended" auto-generated option offered — a list of items (passkeys, and probably any future named-item list) is only useful if the names are meaningful to the user, not device-fingerprint-derived boilerplate
+**How to apply:** for any future feature that lets the user register/create multiple named items they'll need to tell apart later, default to a required user-typed name field, not an auto-generated placeholder. See [[session-decisions]] session 6.
+
+## Delete confirmation: two-tap inline confirm, not native `confirm()` or no-confirm
+For the passkey list (session 6), destructive per-item delete uses a two-tap pattern (trash icon → row swaps to Confirm/Cancel buttons in place) rather than a browser `confirm()` dialog or an immediate no-confirmation delete (which is what process-kill uses per an earlier explicit user choice).
+
+**Why:** process-kill is intentionally zero-confirmation per user's session-4 choice ("kill ทันทีไม่ต้อง confirm"), but that's a recoverable-ish action on a transient process; deleting a passkey is a durable credential removal with no undo, so a lighter but still-present confirm step was chosen without being asked — not yet confirmed by user, flag if they push back
+**How to apply:** default new destructive-delete UI (not kill/terminate-style actions) to the two-tap inline confirm pattern already in `frontend/app/settings/page.tsx`'s `handleDelete`/`confirmingId` state, rather than native `confirm()` or zero-confirm.
