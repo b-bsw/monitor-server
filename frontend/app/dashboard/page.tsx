@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { getToken, isTokenExpired, clearToken, refreshToken } from "@/lib/auth";
 import { useMetrics } from "@/hooks/useMetrics";
+import { Header } from "@/components/Header";
 import { CpuPanel } from "@/components/dashboard/CpuPanel";
 import { RamPanel } from "@/components/dashboard/RamPanel";
 import { NetPanel } from "@/components/dashboard/NetPanel";
@@ -36,13 +37,6 @@ export default function DashboardPage() {
     useMetrics();
   const checked = useRef(false);
 
-  // Live clock that ticks every second
-  const [now, setNow] = useState(new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1_000);
-    return () => clearInterval(timer);
-  }, []);
-
   useEffect(() => {
     if (checked.current) return;
     checked.current = true;
@@ -61,47 +55,7 @@ export default function DashboardPage() {
 
   return (
     <div className="h-screen relative bg-zinc-950 text-zinc-100 overflow-hidden">
-      {/* Header — floats over content so it stays translucent */}
-      <header className="absolute top-0 inset-x-0 z-10 border-b border-white/6 px-6 h-12 flex items-center justify-between backdrop-blur-xs">
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-medium text-white">Monitor</span>
-          <span
-            className={`w-2 h-2 rounded-full ${connected ? "bg-emerald-500" : "bg-yellow-500 animate-pulse"}`}
-            title={connected ? "live" : "reconnecting…"}
-          />
-          {error && (
-            <span className="flex items-center gap-2">
-              <span className="text-xs text-red-400">{error}</span>
-              <button
-                onClick={reconnect}
-                className="text-xs text-red-400 hover:text-red-300 underline underline-offset-2 transition-colors cursor-pointer"
-              >
-                retry
-              </button>
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-4">
-          <span className="text-xs text-zinc-400 tabular-nums">
-            {now.toLocaleTimeString("en-GB")}
-          </span>
-          <button
-            onClick={() => router.push("/settings")}
-            className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors cursor-pointer"
-          >
-            settings
-          </button>
-          <button
-            onClick={() => {
-              clearToken();
-              router.replace("/login");
-            }}
-            className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors cursor-pointer"
-          >
-            logout
-          </button>
-        </div>
-      </header>
+      <Header page="dashboard" connected={connected} error={error} onReconnect={reconnect} />
 
       {!metrics ? (
         <div className="h-full flex items-center justify-center text-zinc-700 text-sm">
