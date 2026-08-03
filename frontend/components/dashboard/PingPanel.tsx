@@ -72,7 +72,7 @@ export function PingPanel() {
             color={sparkColor}
             maxOverride={yMax}
           />
-          <div className="flex flex-col justify-between text-[9px] text-zinc-600 tabular-nums leading-none py-1 shrink-0 gap-5">
+          <div className="flex flex-col justify-between text-[9px] text-zinc-600 tabular-nums leading-none py-1 shrink-0">
             {yLabels.map((v) => (
               <span key={v}>{v}ms</span>
             ))}
