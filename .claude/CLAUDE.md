@@ -1,40 +1,44 @@
-# monitor-server — คู่มือสำหรับ Claude
+# monitor-server — Guide for Claude
 
-## อ่าน memory ก่อนทำงานทุกครั้ง
+## Language
 
-ก่อนเริ่มทำอะไรก็ตาม ให้อ่านไฟล์ใน `.claude/memory/` ก่อนเสมอ:
+All content in `.claude/` (this file and everything under `.claude/memory/`) must be written in English, regardless of what language the user's prompts are in. If the user writes in Thai, respond in Thai, but persist memory in English.
 
-1. อ่าน `MEMORY.md` เพื่อดูภาพรวม
-2. อ่านไฟล์ที่เกี่ยวข้องกับงานที่จะทำ
+## Always read memory before starting work
 
-## เขียน memory ทุกครั้งที่มีการเปลี่ยนแปลง
+Before doing anything, always read the files in `.claude/memory/`:
 
-อัพเดท `.claude/memory/` ทันทีเมื่อ:
-- เพิ่ม/แก้/ลบ ไฟล์หรือ component
-- เพิ่ม API route หรือเปลี่ยน data structure
-- ตัดสินใจเรื่อง architecture หรือ design
-- user บอกว่าชอบหรือไม่ชอบอะไร
-- แก้ bug ที่มีสาเหตุไม่ชัดเจน
+1. Read `MEMORY.md` for an overview
+2. Read whatever files are relevant to the task at hand
 
-ไฟล์ memory ที่ต้องดูแล:
-- `project.md` — ภาพรวม stack, architecture, env vars
-- `structure.md` — file tree ปัจจุบัน + API routes
-- `decisions.md` — เหตุผลที่เลือกทำหรือไม่ทำอะไร
-- `feedback.md` — สิ่งที่ user ชอบ/ไม่ชอบ
+## Write memory every time something changes
+
+Update `.claude/memory/` immediately when:
+- Adding/editing/removing a file or component
+- Adding an API route or changing a data structure
+- Making an architecture or design decision
+- The user says they like or dislike something
+- Fixing a bug whose cause wasn't obvious
+
+Memory files to maintain:
+- `project.md` — stack overview, architecture, env vars
+- `structure.md` — current file tree + API routes
+- `decisions.md` — reasoning behind what was or wasn't done
+- `feedback.md` — things the user likes/dislikes
 
 ## Stack
 
 - **Backend**: Go + Gin, Alpine Docker
 - **Frontend**: Next.js 16, Tailwind CSS v4, TypeScript, bun
 - **Realtime**: WebSocket (`/ws?token=`)
-- **Deploy**: `backend/docker-compose.yml` คือ production จริง
+- **Deploy**: `backend/docker-compose.yml` is the real production config
 
-## กฎที่ต้องทำตาม
+## Rules to follow
 
-| เรื่อง | ทำ | ไม่ทำ |
+| Topic | Do | Don't |
 |--------|-----|--------|
 | Package manager | `bun`, `bunx` | `npm`, `npx` |
-| Styling | Tailwind utility class | CSS-in-JS, inline style |
-| Graph | เส้นอย่างเดียว | gradient fill, shadow |
-| Docker config | แก้ `backend/docker-compose.yml` ก่อน | แก้แค่ root compose |
-| Desktop layout | `h-screen` + 4-row grid | เปลี่ยน layout โดยไม่ถาม |
+| Styling | Tailwind utility classes | CSS-in-JS, inline styles |
+| Graph | Line only | gradient fill, shadow |
+| Docker config | Edit `backend/docker-compose.yml` first | Edit only the root compose file |
+| Desktop layout | `h-screen` + 4-row grid | Change layout without asking |
