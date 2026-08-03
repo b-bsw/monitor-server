@@ -9,6 +9,15 @@ interface SparklineProps {
   maxOverride?: number;
 }
 
+export function sparklineY(
+  value: number,
+  max: number,
+  height: number,
+  pad = 2,
+): number {
+  return height - pad - (value / max) * (height - pad * 2);
+}
+
 function buildPath(
   data: number[],
   width: number,
@@ -17,10 +26,9 @@ function buildPath(
 ): string {
   if (data.length < 2) return "";
   const max = maxOverride ?? Math.max(...data, 1);
-  const pad = 2;
   const points = data.map((v, i) => ({
     x: (i / (data.length - 1)) * width,
-    y: height - pad - (v / max) * (height - pad * 2),
+    y: sparklineY(v, max, height),
   }));
   let d = `M ${points[0].x},${points[0].y}`;
   for (let i = 1; i < points.length; i++) {

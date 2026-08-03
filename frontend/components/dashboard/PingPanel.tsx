@@ -1,10 +1,13 @@
 "use client";
-import { Sparkline } from "@/components/ui/Sparkline";
+import { ArrowUpRight } from "lucide-react";
+import { Sparkline, sparklineY } from "@/components/ui/Sparkline";
 import { usePing } from "@/hooks/useMetrics";
 
 function ms(v: number | null) {
   return v === null ? "N/A" : `${v.toFixed(1)}ms`;
 }
+
+const SPARK_HEIGHT = 56;
 
 export function PingPanel() {
   const {
@@ -42,62 +45,89 @@ export function PingPanel() {
         : current < 100
           ? "text-yellow-400"
           : "text-red-400";
+  const showOverlay = !hasData && !running;
 
   return (
-    <div className="h-full">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs text-zinc-500">Ping to server</span>
-        {running && <span className="text-xs text-zinc-600">{sent} sent</span>}
-      </div>
-
-      <div className="flex items-center gap-4">
-        <div className="w-24 shrink-0">
-          {!hasData && !running ? (
-            <span className="text-xs text-zinc-700">N/A</span>
-          ) : (
-            <span
-              className={`text-2xl font-semibold tabular-nums ${currentColor}`}
-            >
-              {current !== null ? current.toFixed(1) : "—"}
-              <span className="text-sm text-zinc-500 ml-0.5">ms</span>
-            </span>
-          )}
-        </div>
-
-        <div className="flex-1 flex items-stretch gap-3">
-          <Sparkline
-            data={latencies}
-            width={140}
-            height={40}
-            color={sparkColor}
-            maxOverride={yMax}
-          />
-          <div className="flex flex-col justify-between text-[9px] text-zinc-600 tabular-nums leading-none py-1 shrink-0">
-            {yLabels.map((v) => (
-              <span key={v}>{v}ms</span>
-            ))}
-          </div>
-        </div>
-
-        {running ? (
-          <button
-            onClick={stop}
-            className="text-xs text-zinc-500 hover:text-red-400 transition-colors px-3 py-1.5 rounded border border-white/8 hover:border-red-500/30 cursor-pointer"
-          >
-            stop
-          </button>
-        ) : (
+    <div className="h-full flex flex-col relative">
+      {/* overlay */}
+      {showOverlay && (
+        <div className="absolute -inset-4 flex items-center justify-center bg-black/10 backdrop-blur-xs z-10 rounded-xl">
           <button
             onClick={start}
-            className="text-xs text-zinc-400 hover:text-white transition-colors px-3 py-1.5 rounded border border-white/8 hover:border-white/20 cursor-pointer"
+            className="text-sm text-zinc-200 hover:text-white transition-colors px-5 py-2 rounded-lg border border-white/10 hover:border-white/25 bg-white/5 hover:bg-white/10 cursor-pointer"
           >
             ping
           </button>
-        )}
+        </div>
+      )}
+
+      <div className="flex items-center justify-between pb-3 border-b border-white/5">
+        <div className="flex items-center gap-1.5">
+          <ArrowUpRight size={14} className={currentColor} />
+          <span className={`text-sm font-medium ${currentColor}`}>
+            Ping to server
+          </span>
+          {running && (
+            <span className="text-xs text-zinc-600 ml-1">{sent} sent</span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
+          {!hasData && !running ? (
+            <span className="text-xs text-zinc-700">N/A</span>
+          ) : (
+            <span className="text-sm font-semibold tabular-nums text-white">
+              {current !== null ? current.toFixed(1) : "—"}
+              <span className="text-zinc-500 ml-0.5">ms</span>
+            </span>
+          )}
+          {!showOverlay &&
+            (running ? (
+              <button
+                onClick={stop}
+                className="text-xs text-zinc-500 hover:text-red-400 transition-colors px-3 py-1.5 rounded border border-white/8 hover:border-red-500/30 cursor-pointer"
+              >
+                stop
+              </button>
+            ) : (
+              <button
+                onClick={start}
+                className="text-xs text-zinc-400 hover:text-white transition-colors px-3 py-1.5 rounded border border-white/8 hover:border-white/20 cursor-pointer"
+              >
+                ping
+              </button>
+            ))}
+        </div>
+      </div>
+
+      <div className="flex-1 flex items-stretch gap-10 py-3 w-full overflow-hidden">
+        <div className="flex-1 min-w-0">
+          <Sparkline
+            data={latencies}
+            width={280}
+            height={SPARK_HEIGHT}
+            color={sparkColor}
+            maxOverride={yMax}
+          />
+        </div>
+        <div
+          className="relative w-10 text-[10px] text-zinc-500 tabular-nums leading-none shrink-0"
+          style={{ height: SPARK_HEIGHT }}
+        >
+          {yLabels.map((v) => (
+            <span
+              key={v}
+              className="absolute -translate-y-1/2"
+              style={{ top: sparklineY(v, yMax, SPARK_HEIGHT) }}
+            >
+              {v}ms
+            </span>
+          ))}
+        </div>
       </div>
 
       {
-        <div className="grid grid-cols-4 gap-2 mt-3 pt-2 border-t border-white/5">
+        <div className="grid grid-cols-4 gap-2 pt-2 border-t border-white/5">
           {[
             { label: "min", val: ms(min) },
             { label: "avg", val: ms(avg) },
