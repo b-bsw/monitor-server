@@ -32,7 +32,7 @@ export function SystemdPanel({ units }: { units: SystemdUnit[] }) {
           </div>
         </div>
       </div>
-      <div className="space-y-1 max-h-48 overflow-y-auto">
+      <div className="space-y-1 max-h-48 overflow-y-auto scrollbar-hide">
         {filtered.map((u) => (
           <div key={u.name} className="flex items-center gap-2 py-0.5">
             <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${u.running ? "bg-green-400" : "bg-zinc-700"}`} />

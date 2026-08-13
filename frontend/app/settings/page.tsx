@@ -107,11 +107,11 @@ export default function SettingsPage() {
     <div className="h-screen relative bg-black text-zinc-100 overflow-hidden">
       <Header page="settings" />
 
-      <div className="h-full overflow-y-auto pt-12">
+      <div className="h-full overflow-y-auto scrollbar-hide pt-12">
         <main className="max-w-sm mx-auto p-6">
           <h1 className="text-lg font-semibold text-white mb-6">Settings</h1>
 
-          <div className="rounded-xl bg-zinc-900/60 border border-white/6 p-4">
+          <div className="rounded-xl bg-white/3 border border-white/6 p-4">
             <div className="flex items-center gap-2 mb-1">
               <Fingerprint size={16} />
               <h2 className="text-sm font-medium text-white">Passkey</h2>

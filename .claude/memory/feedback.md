@@ -67,6 +67,12 @@ When asked whether new passkeys should get an auto-generated label or a user-typ
 **Why:** user picked this over the "Recommended" auto-generated option offered — a list of items (passkeys, and probably any future named-item list) is only useful if the names are meaningful to the user, not device-fingerprint-derived boilerplate
 **How to apply:** for any future feature that lets the user register/create multiple named items they'll need to tell apart later, default to a required user-typed name field, not an auto-generated placeholder. See [[session-decisions]] session 6.
 
+## Pure black theme with unified `bg-white/3` card surfaces
+User asked for pure black (`ดำสนิท`) background, then asked to make all "block" components (cards/panels) match the black theme consistently, then asked for the cards even darker.
+
+**Why:** user explicitly requested the black background, then unifying block/card colors to match it, then darkening further because `/5` still looked too bright — iterative refinement in session 7
+**How to apply:** page background is `bg-black` / `--background: #000000`. Any card-like resting surface sitting on it uses `bg-white/3 border-white/6` — not `bg-zinc-900`/`bg-zinc-800`, not `/5` (too bright per user). Floating/transient elements like tooltips can stay brighter (e.g. `bg-white/10`) since they need to read over arbitrary content, not blend with the page. Status-indicator dots (running/stopped colors like `bg-zinc-600`/`bg-zinc-700`) are a separate concern, don't get swept into surface-color changes.
+
 ## Delete confirmation: two-tap inline confirm, not native `confirm()` or no-confirm
 For the passkey list (session 6), destructive per-item delete uses a two-tap pattern (trash icon → row swaps to Confirm/Cancel buttons in place) rather than a browser `confirm()` dialog or an immediate no-confirmation delete (which is what process-kill uses per an earlier explicit user choice).
 

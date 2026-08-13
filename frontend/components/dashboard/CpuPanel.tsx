@@ -1,15 +1,31 @@
-"use client"
-import { useEffect, useState } from "react"
-import { Ring } from "@/components/ui/Ring"
-import { Sparkline } from "@/components/ui/Sparkline"
-import type { CPUInfo, LoadAvgInfo, CPUTempInfo } from "@/types"
+"use client";
+import { useEffect, useState } from "react";
+import { Ring } from "@/components/ui/Ring";
+import { Sparkline } from "@/components/ui/Sparkline";
+import type { CPUInfo, LoadAvgInfo, CPUTempInfo } from "@/types";
 
-export function CpuPanel({ cpu, load, temp }: { cpu: CPUInfo; load?: LoadAvgInfo; temp?: CPUTempInfo }) {
-  const [history, setHistory] = useState<number[]>([])
-  useEffect(() => { setHistory((h) => [...h.slice(-59), cpu.usage_percent]) }, [cpu.usage_percent])
-  const pct = cpu.usage_percent
-  const color = pct > 90 ? "text-red-400" : pct > 75 ? "text-yellow-400" : "text-white"
-  const tempColor = temp && temp.celsius > 85 ? "text-red-400" : temp && temp.celsius > 70 ? "text-yellow-400" : "text-zinc-400"
+export function CpuPanel({
+  cpu,
+  load,
+  temp,
+}: {
+  cpu: CPUInfo;
+  load?: LoadAvgInfo;
+  temp?: CPUTempInfo;
+}) {
+  const [history, setHistory] = useState<number[]>([]);
+  useEffect(() => {
+    setHistory((h) => [...h.slice(-59), cpu.usage_percent]);
+  }, [cpu.usage_percent]);
+  const pct = cpu.usage_percent;
+  const color =
+    pct > 90 ? "text-red-400" : pct > 75 ? "text-yellow-400" : "text-white";
+  const tempColor =
+    temp && temp.celsius > 85
+      ? "text-red-400"
+      : temp && temp.celsius > 70
+        ? "text-yellow-400"
+        : "text-zinc-400";
 
   return (
     <div className="h-full flex flex-col justify-between">
@@ -20,10 +36,17 @@ export function CpuPanel({ cpu, load, temp }: { cpu: CPUInfo; load?: LoadAvgInfo
             <span className="text-xs text-zinc-500">CPU</span>
             <span className="text-xs text-zinc-600">{cpu.cores} cores</span>
           </div>
-          <div className={`text-2xl font-semibold tabular-nums leading-tight ${color}`}>
-            {pct.toFixed(1)}<span className="text-sm text-zinc-500 ml-0.5">%</span>
+          <div
+            className={`text-2xl font-semibold tabular-nums leading-tight ${color}`}
+          >
+            {pct.toFixed(1)}
+            <span className="text-sm text-zinc-500 ml-0.5">%</span>
           </div>
-          <Sparkline data={history} height={16} color={pct > 75 ? "#eab308" : "#3b82f6"} />
+          <Sparkline
+            data={history}
+            height={16}
+            color={pct > 75 ? "#eab308" : "#3b82f6"}
+          />
         </div>
       </div>
 
@@ -32,25 +55,33 @@ export function CpuPanel({ cpu, load, temp }: { cpu: CPUInfo; load?: LoadAvgInfo
           <>
             <div className="flex justify-between">
               <span className="text-xs text-zinc-600">Load 1m</span>
-              <span className="text-xs tabular-nums text-zinc-400">{load.load1.toFixed(2)}</span>
+              <span className="text-xs tabular-nums text-zinc-400">
+                {load.load1.toFixed(2)}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-xs text-zinc-600">Load 5m</span>
-              <span className="text-xs tabular-nums text-zinc-400">{load.load5.toFixed(2)}</span>
+              <span className="text-xs tabular-nums text-zinc-400">
+                {load.load5.toFixed(2)}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-xs text-zinc-600">Load 15m</span>
-              <span className="text-xs tabular-nums text-zinc-400">{load.load15.toFixed(2)}</span>
+              <span className="text-xs tabular-nums text-zinc-400">
+                {load.load15.toFixed(2)}
+              </span>
             </div>
           </>
         )}
         {temp?.available && (
           <div className="flex justify-between">
             <span className="text-xs text-zinc-600">Temp</span>
-            <span className={`text-xs tabular-nums ${tempColor}`}>{temp.celsius.toFixed(0)}°C</span>
+            <span className={`text-xs tabular-nums ${tempColor}`}>
+              {temp.celsius.toFixed(0)}°C
+            </span>
           </div>
         )}
       </div>
     </div>
-  )
+  );
 }

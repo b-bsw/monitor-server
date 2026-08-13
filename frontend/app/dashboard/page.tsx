@@ -24,7 +24,7 @@ function Card({
 }) {
   return (
     <div
-      className={`rounded-xl bg-zinc-900/60 border border-white/6 p-4 ${className}`}
+      className={`rounded-xl bg-black  border-2 border-white/8 p-4 ${className} hover:bg-zinc-950/35  transition-all duration-300`}
     >
       {children}
     </div>
@@ -55,7 +55,12 @@ export default function DashboardPage() {
 
   return (
     <div className="h-screen relative bg-black text-zinc-100 overflow-hidden">
-      <Header page="dashboard" connected={connected} error={error} onReconnect={reconnect} />
+      <Header
+        page="dashboard"
+        connected={connected}
+        error={error}
+        onReconnect={reconnect}
+      />
 
       {!metrics ? (
         <div className="h-full flex items-center justify-center text-zinc-700 text-sm">
@@ -63,7 +68,7 @@ export default function DashboardPage() {
         </div>
       ) : (
         /* Desktop: fixed 4-row grid filling viewport. Mobile: scrollable stack */
-        <div className="h-full overflow-y-auto pt-12">
+        <div className="h-full overflow-y-auto scrollbar-hide pt-12">
           <div
             className="max-w-5xl mx-auto px-4 py-4 gap-3
               flex flex-col
