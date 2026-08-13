@@ -54,7 +54,7 @@ export default function DashboardPage() {
   const processes = metrics?.processes ?? [];
 
   return (
-    <div className="h-screen relative bg-zinc-950 text-zinc-100 overflow-hidden">
+    <div className="h-screen relative bg-black text-zinc-100 overflow-hidden">
       <Header page="dashboard" connected={connected} error={error} onReconnect={reconnect} />
 
       {!metrics ? (

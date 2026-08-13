@@ -104,7 +104,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="h-screen relative bg-zinc-950 text-zinc-100 overflow-hidden">
+    <div className="h-screen relative bg-black text-zinc-100 overflow-hidden">
       <Header page="settings" />
 
       <div className="h-full overflow-y-auto pt-12">
