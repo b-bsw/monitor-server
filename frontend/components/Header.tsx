@@ -23,7 +23,7 @@ export function Header({
   }, []);
 
   return (
-    <header className="absolute top-0 inset-x-0 z-10 border-b border-white/6 px-6 h-12 flex items-center justify-between backdrop-blur-xs">
+    <header className="absolute z-999 top-0 inset-x-0 border-b border-white/6 px-6 h-12 flex items-center justify-between backdrop-blur-xs">
       <div className="flex items-center gap-3">
         <span className="text-sm font-medium text-white">Monitor</span>
         {connected !== undefined && (
