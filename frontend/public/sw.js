@@ -1,4 +1,4 @@
-const CACHE_NAME = "monitor-shell-v2";
+const CACHE_NAME = "monitor-shell-v3";
 const SHELL_ASSETS = [
   "/dashboard",
   "/manifest.json",
