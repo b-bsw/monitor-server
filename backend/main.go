@@ -1,8 +1,14 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log"
+	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"monitor-server/config"
 	"monitor-server/handlers"
@@ -10,9 +16,17 @@ import (
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
 )
 
 func main() {
+	// Make local `go run .` behave like Compose while preserving values that
+	// were explicitly exported by the caller.
+	_ = godotenv.Load(".env", "../.env")
+
+	if err := middleware.ValidateJWTSecret(); err != nil {
+		log.Fatal(err)
+	}
 	if err := config.Load(); err != nil {
 		log.Fatalf("failed to load config: %v", err)
 	}
@@ -31,19 +45,32 @@ func main() {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())
+	if err := r.SetTrustedProxies(nil); err != nil {
+		log.Fatalf("failed to configure trusted proxies: %v", err)
+	}
 
 	corsConfig := cors.DefaultConfig()
-	corsConfig.AllowAllOrigins = true
+	origins := middleware.AllowedOrigins()
+	if len(origins) == 1 && origins[0] == "*" {
+		corsConfig.AllowAllOrigins = true
+		log.Print("warning: FRONTEND_ORIGIN=* permits browser requests from every origin")
+	} else {
+		corsConfig.AllowOrigins = origins
+	}
 	corsConfig.AllowHeaders = []string{"Origin", "Content-Type", "Authorization"}
 	r.Use(cors.New(corsConfig))
 
 	r.GET("/", handlers.Index)
+	r.GET("/healthz", handlers.Healthz)
+	r.GET("/readyz", handlers.Readyz)
 	r.GET("/ping", handlers.Pong)
-	r.POST("/auth/login", handlers.Login)
+	authLimit := middleware.NewIPRateLimit(10, time.Minute)
+	passkeyLimit := middleware.NewIPRateLimit(30, time.Minute)
+	r.POST("/auth/login", authLimit, handlers.Login)
 	r.GET("/ws", handlers.WS)
 	r.GET("/passkey/available", handlers.PasskeyAvailable)
-	r.POST("/passkey/login/begin", handlers.PasskeyLoginBegin)
-	r.POST("/passkey/login/finish", handlers.PasskeyLoginFinish)
+	r.POST("/passkey/login/begin", passkeyLimit, handlers.PasskeyLoginBegin)
+	r.POST("/passkey/login/finish", passkeyLimit, handlers.PasskeyLoginFinish)
 
 	protected := r.Group("/api")
 	protected.Use(middleware.Auth())
@@ -59,8 +86,25 @@ func main() {
 		protected.DELETE("/passkey/:id", handlers.PasskeyDelete)
 	}
 
-	log.Printf("monitor-server listening on :%s", port)
-	if err := r.Run(":" + port); err != nil {
-		log.Fatalf("server error: %v", err)
+	server := &http.Server{
+		Addr:              ":" + port,
+		Handler:           r,
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	go func() {
+		log.Printf("monitor-server listening on :%s", port)
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("server error: %v", err)
+		}
+	}()
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
+	<-stop
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := server.Shutdown(ctx); err != nil {
+		log.Printf("graceful shutdown failed: %v", err)
 	}
 }

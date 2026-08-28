@@ -7,7 +7,11 @@ import type { RAMInfo, SwapInfo } from "@/types"
 
 export function RamPanel({ ram, swap }: { ram: RAMInfo; swap?: SwapInfo }) {
   const [history, setHistory] = useState<number[]>([])
-  useEffect(() => { setHistory((h) => [...h.slice(-59), ram.used_percent]) }, [ram.used_percent])
+  useEffect(() => {
+    // This effect intentionally records each external metrics sample.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHistory((h) => [...h.slice(-59), ram.used_percent])
+  }, [ram.used_percent])
   const pct = ram.used_percent
   const color = pct > 90 ? "text-red-400" : pct > 75 ? "text-yellow-400" : "text-white"
   const swapColor = swap && swap.used_percent > 50 ? "text-yellow-400" : "text-zinc-400"

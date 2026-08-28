@@ -2,8 +2,10 @@ package store
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/go-webauthn/webauthn/webauthn"
@@ -58,6 +60,33 @@ func TestDeleteCredentialNotFound(t *testing.T) {
 	err := s.DeleteCredential([]byte("does-not-exist"))
 	if err != ErrCredentialNotFound {
 		t.Fatalf("expected ErrCredentialNotFound, got %v", err)
+	}
+}
+
+func TestUpdateCredentialNotFound(t *testing.T) {
+	s := NewPasskeyStore(filepath.Join(t.TempDir(), "passkeys.json"))
+	err := s.UpdateCredential(webauthn.Credential{ID: []byte("missing")})
+	if !errors.Is(err, ErrCredentialNotFound) {
+		t.Fatalf("UpdateCredential() error = %v, want ErrCredentialNotFound", err)
+	}
+}
+
+func TestAddCredentialRejectsDuplicate(t *testing.T) {
+	s := NewPasskeyStore(filepath.Join(t.TempDir(), "passkeys.json"))
+	cred := webauthn.Credential{ID: []byte("duplicate"), PublicKey: []byte("pk")}
+	if err := s.AddCredential(cred, "First"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.AddCredential(cred, "Second"); !errors.Is(err, ErrCredentialExists) {
+		t.Fatalf("AddCredential() error = %v, want ErrCredentialExists", err)
+	}
+}
+
+func TestAddCredentialRejectsLongName(t *testing.T) {
+	s := NewPasskeyStore(filepath.Join(t.TempDir(), "passkeys.json"))
+	err := s.AddCredential(webauthn.Credential{ID: []byte("long-name")}, strings.Repeat("x", MaxCredentialNameLength+1))
+	if err == nil {
+		t.Fatal("AddCredential() succeeded with an overlong name")
 	}
 }
 

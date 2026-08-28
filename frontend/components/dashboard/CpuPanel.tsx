@@ -15,6 +15,8 @@ export function CpuPanel({
 }) {
   const [history, setHistory] = useState<number[]>([]);
   useEffect(() => {
+    // This effect intentionally records each external metrics sample.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHistory((h) => [...h.slice(-59), cpu.usage_percent]);
   }, [cpu.usage_percent]);
   const pct = cpu.usage_percent;

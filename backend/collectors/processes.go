@@ -13,12 +13,12 @@ import (
 const minKillablePID = 300
 
 type ProcessInfo struct {
-	PID     int32   `json:"pid"`
-	Name    string  `json:"name"`
-	CPU     float64 `json:"cpu_percent"`
-	MemRSS  uint64  `json:"mem_rss"`
-	MemPct  float32 `json:"mem_percent"`
-	Status  string  `json:"status"`
+	PID    int32   `json:"pid"`
+	Name   string  `json:"name"`
+	CPU    float64 `json:"cpu_percent"`
+	MemRSS uint64  `json:"mem_rss"`
+	MemPct float32 `json:"mem_percent"`
+	Status string  `json:"status"`
 }
 
 func GetTopProcesses(n int) ([]ProcessInfo, error) {

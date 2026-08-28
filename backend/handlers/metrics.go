@@ -1,7 +1,11 @@
 package handlers
 
 import (
+	"fmt"
+	"net"
 	"net/http"
+	"os"
+	"strings"
 
 	"monitor-server/collectors"
 
@@ -16,8 +20,36 @@ func PingHost(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "host is required"})
 		return
 	}
-	result := collectors.PingMulti(body.Host, 5)
+	host, err := validatePingHost(body.Host)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	result := collectors.PingMulti(host, 5)
 	c.JSON(http.StatusOK, result)
+}
+
+func validatePingHost(raw string) (string, error) {
+	host := strings.TrimSpace(raw)
+	if len(host) > 253 || strings.ContainsAny(host, "/\\?#@") {
+		return "", fmt.Errorf("invalid host")
+	}
+	if parsedHost, port, err := net.SplitHostPort(host); err == nil || port != "" {
+		_ = parsedHost
+		return "", fmt.Errorf("host must not include a port")
+	}
+	addresses, err := net.LookupIP(host)
+	if err != nil || len(addresses) == 0 {
+		return "", fmt.Errorf("host could not be resolved")
+	}
+	if os.Getenv("PING_ALLOW_PRIVATE") != "true" {
+		for _, ip := range addresses {
+			if ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() || ip.IsMulticast() {
+				return "", fmt.Errorf("private or local addresses are not allowed")
+			}
+		}
+	}
+	return host, nil
 }
 
 func GetMetrics(c *gin.Context) {

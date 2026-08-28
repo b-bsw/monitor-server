@@ -73,8 +73,8 @@ type SwapInfo struct {
 }
 
 type CPUTempInfo struct {
-	Celsius float64 `json:"celsius"`
-	Available bool  `json:"available"`
+	Celsius   float64 `json:"celsius"`
+	Available bool    `json:"available"`
 }
 
 func GetCPU() (CPUInfo, error) {
@@ -235,6 +235,7 @@ type PingMultiResult struct {
 
 func PingMulti(host string, count int) PingMultiResult {
 	var latencies []float64
+	sent := 0
 	totalTimeout := 10 * time.Second
 	probeTimeout := 2 * time.Second
 
@@ -245,12 +246,13 @@ func PingMulti(host string, count int) PingMultiResult {
 		if ctx.Err() != nil {
 			break
 		}
+		sent++
 		start := time.Now()
 		probeCtx, probeCancel := context.WithTimeout(ctx, probeTimeout)
 		d := stdnet.Dialer{}
-		conn, err := d.DialContext(probeCtx, "tcp", host+":80")
+		conn, err := d.DialContext(probeCtx, "tcp", stdnet.JoinHostPort(host, "80"))
 		if err != nil {
-			conn2, err2 := d.DialContext(probeCtx, "tcp", host+":443")
+			conn2, err2 := d.DialContext(probeCtx, "tcp", stdnet.JoinHostPort(host, "443"))
 			if err2 == nil {
 				conn2.Close()
 				ms := float64(time.Since(start).Microseconds()) / 1000.0
@@ -264,7 +266,6 @@ func PingMulti(host string, count int) PingMultiResult {
 		probeCancel()
 	}
 
-	sent := count
 	received := len(latencies)
 	lossPercent := 0.0
 	if sent > 0 {
@@ -305,9 +306,9 @@ func Ping(target string) PingResult {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	d := stdnet.Dialer{}
-	conn, err := d.DialContext(ctx, "tcp", target+":80")
+	conn, err := d.DialContext(ctx, "tcp", stdnet.JoinHostPort(target, "80"))
 	if err != nil {
-		conn2, err2 := d.DialContext(ctx, "tcp", target+":443")
+		conn2, err2 := d.DialContext(ctx, "tcp", stdnet.JoinHostPort(target, "443"))
 		if err2 != nil {
 			return PingResult{Host: target, Online: false}
 		}

@@ -3,6 +3,21 @@ import type { PasskeyInfo } from "@/types"
 const TOKEN_KEY = "monitor_token"
 const API = process.env.NEXT_PUBLIC_API_URL ?? ""
 
+type JsonCredentialDescriptor = Omit<PublicKeyCredentialDescriptor, "id"> & { id: string }
+type CreationOptionsJSON = {
+  publicKey: Omit<PublicKeyCredentialCreationOptions, "challenge" | "user" | "excludeCredentials"> & {
+    challenge: string
+    user: Omit<PublicKeyCredentialUserEntity, "id"> & { id: string }
+    excludeCredentials?: JsonCredentialDescriptor[]
+  }
+}
+type RequestOptionsJSON = {
+  publicKey: Omit<PublicKeyCredentialRequestOptions, "challenge" | "allowCredentials"> & {
+    challenge: string
+    allowCredentials?: JsonCredentialDescriptor[]
+  }
+}
+
 export function getToken(): string | null {
   if (typeof window === "undefined") return null
   return localStorage.getItem(TOKEN_KEY)
@@ -85,27 +100,29 @@ function base64urlToBuffer(b64url: string): ArrayBuffer {
 }
 
 // Recursively converts base64url-encoded fields in WebAuthn options into ArrayBuffers.
-function decodeCreationOptions(options: any): CredentialCreationOptions {
-  const publicKey = { ...options.publicKey }
-  publicKey.challenge = base64urlToBuffer(publicKey.challenge)
-  publicKey.user = { ...publicKey.user, id: base64urlToBuffer(publicKey.user.id) }
-  if (publicKey.excludeCredentials) {
-    publicKey.excludeCredentials = publicKey.excludeCredentials.map((c: any) => ({
+function decodeCreationOptions(options: CreationOptionsJSON): CredentialCreationOptions {
+  const source = options.publicKey
+  const publicKey: PublicKeyCredentialCreationOptions = {
+    ...source,
+    challenge: base64urlToBuffer(source.challenge),
+    user: { ...source.user, id: base64urlToBuffer(source.user.id) },
+    excludeCredentials: source.excludeCredentials?.map((c) => ({
       ...c,
       id: base64urlToBuffer(c.id),
-    }))
+    })),
   }
   return { publicKey }
 }
 
-function decodeRequestOptions(options: any): CredentialRequestOptions {
-  const publicKey = { ...options.publicKey }
-  publicKey.challenge = base64urlToBuffer(publicKey.challenge)
-  if (publicKey.allowCredentials) {
-    publicKey.allowCredentials = publicKey.allowCredentials.map((c: any) => ({
+function decodeRequestOptions(options: RequestOptionsJSON): CredentialRequestOptions {
+  const source = options.publicKey
+  const publicKey: PublicKeyCredentialRequestOptions = {
+    ...source,
+    challenge: base64urlToBuffer(source.challenge),
+    allowCredentials: source.allowCredentials?.map((c) => ({
       ...c,
       id: base64urlToBuffer(c.id),
-    }))
+    })),
   }
   return { publicKey }
 }
@@ -153,7 +170,7 @@ export async function registerPasskey(name: string): Promise<void> {
   const trimmed = name.trim()
   if (!trimmed) throw new Error("Please enter a name for this passkey")
 
-  const { sessionId, options } = await apiFetch<{ sessionId: string; options: any }>(
+  const { sessionId, options } = await apiFetch<{ sessionId: string; options: CreationOptionsJSON }>(
     "/api/passkey/register/begin",
     { method: "POST" }
   )
@@ -185,7 +202,10 @@ export async function loginWithPasskey(): Promise<string> {
     const body = await beginRes.json().catch(() => ({}))
     throw new Error(body.error ?? "Passkey login failed")
   }
-  const { sessionId, options } = await beginRes.json()
+  const { sessionId, options } = await beginRes.json() as {
+    sessionId: string
+    options: RequestOptionsJSON
+  }
 
   const credential = (await navigator.credentials.get(
     decodeRequestOptions(options)

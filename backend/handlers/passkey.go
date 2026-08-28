@@ -216,6 +216,10 @@ func PasskeyRegisterFinish(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "passkey name is required"})
 		return
 	}
+	if len([]rune(name)) > store.MaxCredentialNameLength {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "passkey name must be 100 characters or fewer"})
+		return
+	}
 
 	sessionID := c.Query("sessionId")
 	if sessionID == "" {

@@ -14,6 +14,8 @@ export function NetPanel({ network }: { network: NetworkInfo[] }) {
   )
 
   useEffect(() => {
+    // This effect intentionally records each external metrics sample.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSendHist((h) => [...h.slice(-59), total.send])
     setRecvHist((h) => [...h.slice(-59), total.recv])
   }, [total.send, total.recv])

@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"errors"
 	"net/http"
 	"os"
 	"strings"
@@ -10,14 +11,20 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-var jwtSecret = []byte(getSecret())
-
-func getSecret() string {
+func jwtSecret() ([]byte, error) {
 	s := os.Getenv("JWT_SECRET")
 	if s == "" {
-		panic("JWT_SECRET env variable is required")
+		return nil, errors.New("JWT_SECRET env variable is required")
 	}
-	return s
+	if len(s) < 32 {
+		return nil, errors.New("JWT_SECRET must be at least 32 characters")
+	}
+	return []byte(s), nil
+}
+
+func ValidateJWTSecret() error {
+	_, err := jwtSecret()
+	return err
 }
 
 type Claims struct {
@@ -25,6 +32,10 @@ type Claims struct {
 }
 
 func GenerateToken() (string, error) {
+	secret, err := jwtSecret()
+	if err != nil {
+		return "", err
+	}
 	claims := Claims{
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(12 * time.Hour)),
@@ -32,11 +43,16 @@ func GenerateToken() (string, error) {
 		},
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString(jwtSecret)
+	return token.SignedString(secret)
 }
 
 func Auth() gin.HandlerFunc {
 	return func(c *gin.Context) {
+		secret, secretErr := jwtSecret()
+		if secretErr != nil {
+			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "authentication is not configured"})
+			return
+		}
 		header := c.GetHeader("Authorization")
 		if !strings.HasPrefix(header, "Bearer ") {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing token"})
@@ -44,10 +60,10 @@ func Auth() gin.HandlerFunc {
 		}
 		tokenStr := strings.TrimPrefix(header, "Bearer ")
 		token, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(t *jwt.Token) (interface{}, error) {
-			if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+			if t.Method != jwt.SigningMethodHS256 {
 				return nil, jwt.ErrSignatureInvalid
 			}
-			return jwtSecret, nil
+			return secret, nil
 		})
 		if err != nil || !token.Valid {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})

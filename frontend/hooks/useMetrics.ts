@@ -1,9 +1,16 @@
 "use client"
 import { useEffect, useRef, useState, useCallback } from "react"
-import { apiFetch, getToken } from "@/lib/auth"
+import { apiFetch, clearToken, getToken, isTokenExpired } from "@/lib/auth"
 import type { MetricsResponse, ServicesResponse } from "@/types"
 
 const WS_RECONNECT_DELAY = 3_000
+const WS_MAX_RECONNECT_DELAY = 30_000
+
+function isWsMessage(value: unknown): value is { type: string; data: unknown } {
+  if (typeof value !== "object" || value === null) return false
+  const candidate = value as Record<string, unknown>
+  return typeof candidate.type === "string" && "data" in candidate
+}
 
 function getWsUrl(token: string): string {
   // Prefer explicit WS URL (set in docker-compose / .env.local)
@@ -29,6 +36,8 @@ export function useMetrics() {
   const wsRef = useRef<WebSocket | null>(null)
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const unmounted = useRef(false)
+  const reconnectAttempt = useRef(0)
+  const [reconnectNonce, setReconnectNonce] = useState(0)
 
   const fetchServices = useCallback(async () => {
     try {
@@ -39,46 +48,6 @@ export function useMetrics() {
     }
   }, [])
 
-  const connect = useCallback(() => {
-    if (unmounted.current) return
-    const token = getToken()
-    if (!token) return
-
-    const ws = new WebSocket(getWsUrl(token))
-    wsRef.current = ws
-
-    ws.onopen = () => {
-      if (unmounted.current) { ws.close(); return }
-      setConnected(true)
-      setError(null)
-    }
-
-    ws.onmessage = (ev) => {
-      try {
-        const msg: { type: string; data: unknown } = JSON.parse(ev.data)
-        if (msg.type === "metrics") {
-          setMetrics(msg.data as MetricsResponse)
-          setLastUpdated(new Date())
-        } else if (msg.type === "services") {
-          setServices(msg.data as ServicesResponse)
-        }
-      } catch {
-        // ignore parse errors
-      }
-    }
-
-    ws.onerror = () => {
-      setError("WebSocket error")
-    }
-
-    ws.onclose = () => {
-      setConnected(false)
-      if (!unmounted.current) {
-        reconnectTimer.current = setTimeout(connect, WS_RECONNECT_DELAY)
-      }
-    }
-  }, [])
-
   const reconnect = useCallback(() => {
     // cancel any pending auto-reconnect
     if (reconnectTimer.current) {
@@ -86,24 +55,77 @@ export function useMetrics() {
       reconnectTimer.current = null
     }
     // close existing connection
-    wsRef.current?.close()
+    if (wsRef.current) {
+      wsRef.current.onclose = null
+      wsRef.current.close()
+    }
     wsRef.current = null
+    reconnectAttempt.current = 0
     setError(null)
-    // reconnect immediately
-    connect()
-  }, [connect])
+    setReconnectNonce((value) => value + 1)
+  }, [])
 
   useEffect(() => {
     unmounted.current = false
+    const connect = () => {
+      if (unmounted.current) return
+      const token = getToken()
+      if (!token) return
+      if (isTokenExpired(token)) {
+        clearToken()
+        window.location.href = "/login"
+        return
+      }
+
+      const ws = new WebSocket(getWsUrl(token))
+      wsRef.current = ws
+      ws.onopen = () => {
+        if (unmounted.current) { ws.close(); return }
+        setConnected(true)
+        setError(null)
+        reconnectAttempt.current = 0
+      }
+      ws.onmessage = (ev) => {
+        try {
+          const parsed: unknown = JSON.parse(ev.data)
+          if (!isWsMessage(parsed)) {
+            setError("Invalid WebSocket response")
+            return
+          }
+          if (parsed.type === "metrics") {
+            setMetrics(parsed.data as MetricsResponse)
+            setLastUpdated(new Date())
+          } else if (parsed.type === "services") {
+            setServices(parsed.data as ServicesResponse)
+          }
+        } catch {
+          setError("Invalid WebSocket response")
+        }
+      }
+      ws.onerror = () => setError("WebSocket error")
+      ws.onclose = () => {
+        setConnected(false)
+        if (!unmounted.current) {
+          const base = Math.min(
+            WS_MAX_RECONNECT_DELAY,
+            WS_RECONNECT_DELAY * 2 ** reconnectAttempt.current,
+          )
+          reconnectAttempt.current++
+          const delay = base + Math.random() * Math.min(1_000, base * 0.2)
+          reconnectTimer.current = setTimeout(connect, delay)
+        }
+      }
+    }
+
     connect()
-    // first-load fill-in in case WS is slow to connect; WS pushes services every 5s after that
-    fetchServices()
+    const initialFetch = setTimeout(() => void fetchServices(), 0)
     return () => {
       unmounted.current = true
+      clearTimeout(initialFetch)
       clearTimeout(reconnectTimer.current ?? undefined)
       wsRef.current?.close()
     }
-  }, [connect, fetchServices])
+  }, [fetchServices, reconnectNonce])
 
   return { metrics, services, error, lastUpdated, connected, reconnect, refetchServices: fetchServices }
 }

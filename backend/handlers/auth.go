@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"crypto/sha256"
+	"crypto/subtle"
 	"net/http"
 	"os"
 	"time"
@@ -22,7 +24,9 @@ func Login(c *gin.Context) {
 	}
 
 	expected := os.Getenv("PASSCODE")
-	if expected == "" || req.Passcode != expected {
+	want := sha256.Sum256([]byte(expected))
+	got := sha256.Sum256([]byte(req.Passcode))
+	if expected == "" || subtle.ConstantTimeCompare(got[:], want[:]) != 1 {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid passcode"})
 		return
 	}
@@ -56,4 +60,16 @@ func Index(c *gin.Context) {
 		"service": "monitor-server",
 		"status":  "ok",
 	})
+}
+
+func Healthz(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+
+func Readyz(c *gin.Context) {
+	if !CacheReady() {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "starting"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "ready"})
 }

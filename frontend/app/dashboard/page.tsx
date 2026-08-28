@@ -33,7 +33,7 @@ function Card({
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { metrics, services, error, lastUpdated, connected, reconnect } =
+  const { metrics, services, error, connected, reconnect } =
     useMetrics();
   const checked = useRef(false);
 
@@ -47,7 +47,7 @@ export default function DashboardPage() {
       return;
     }
     refreshToken();
-  }, []);
+  }, [router]);
 
   const containers = services?.containers ?? [];
   const health = services?.health ?? [];

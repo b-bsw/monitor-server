@@ -11,8 +11,8 @@ passcode login.
 - **Realtime**: WebSocket (`/ws?token=`) — metrics every ~1s, services every ~5s
 - **Auth**: single shared passcode (JWT, 12h expiry) or WebAuthn passkey
 
-No database — the backend is stateless; a background goroutine collects
-metrics into an in-memory cache that REST and WebSocket both read from.
+No database is required. Metrics are kept in memory, while WebAuthn passkey
+credentials are persistent state stored in `backend/data/passkeys.json`.
 
 ## Architecture
 
@@ -72,6 +72,7 @@ bun run dev
 | `NEXT_PUBLIC_API_URL` | frontend | public backend URL (for non-Docker/Vercel deploys) | same-origin rewrite |
 | `NEXT_PUBLIC_WS_URL` | frontend | WebSocket base URL | `ws://localhost:8080` |
 | `BACKEND_URL` | frontend | internal URL for Next.js rewrites | `http://backend:8080` |
+| `PING_ALLOW_PRIVATE` | backend | allow authenticated host probes to private/LAN addresses | `false` |
 
 Custom HTTP health checks are configured in `backend/config.yaml`, not env vars.
 
@@ -90,3 +91,6 @@ Custom HTTP health checks are configured in `backend/config.yaml`, not env vars.
 - Single server, single shared identity — there is no multi-user or
   multi-server support by design.
 - No historical data persistence — metrics are live-only.
+- Back up `backend/data/passkeys.json` when passkey login is enabled. The file
+  contains credential public material and metadata (not private keys), but is
+  required to retain registered passkeys across restores.

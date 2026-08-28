@@ -24,6 +24,7 @@ var cache = struct {
 	prevNetAt time.Time
 
 	hostInfo collectors.HostInfo
+	ready    bool
 }{}
 
 func StartCache() {
@@ -33,14 +34,20 @@ func StartCache() {
 	}
 
 	go func() {
+		m := gatherMetrics()
+		s := gatherServices()
+		cache.mu.Lock()
+		cache.metrics = m
+		cache.services = s
+		cache.ready = true
+		cache.mu.Unlock()
+
 		for {
+			time.Sleep(metricsRefresh)
 			m := gatherMetrics()
-			s := gatherServices()
 			cache.mu.Lock()
 			cache.metrics = m
-			cache.services = s
 			cache.mu.Unlock()
-			time.Sleep(metricsRefresh)
 		}
 	}()
 
@@ -58,6 +65,12 @@ func StartCache() {
 	}()
 }
 
+func CacheReady() bool {
+	cache.mu.RLock()
+	defer cache.mu.RUnlock()
+	return cache.ready
+}
+
 func GetCachedMetrics() gin.H {
 	cache.mu.RLock()
 	defer cache.mu.RUnlock()
@@ -73,15 +86,15 @@ func GetCachedServices() gin.H {
 func gatherMetrics() gin.H {
 	var wg sync.WaitGroup
 	var (
-		cpuInfo    collectors.CPUInfo
-		ramInfo    collectors.RAMInfo
-		diskInfos  []collectors.DiskInfo
-		netInfos   []collectors.NetworkInfo
-		uptimeInfo collectors.UptimeInfo
-		processes  []collectors.ProcessInfo
-		loadAvg    collectors.LoadAvgInfo
-		swapInfo   collectors.SwapInfo
-		cpuTemp    collectors.CPUTempInfo
+		cpuInfo                                                           collectors.CPUInfo
+		ramInfo                                                           collectors.RAMInfo
+		diskInfos                                                         []collectors.DiskInfo
+		netInfos                                                          []collectors.NetworkInfo
+		uptimeInfo                                                        collectors.UptimeInfo
+		processes                                                         []collectors.ProcessInfo
+		loadAvg                                                           collectors.LoadAvgInfo
+		swapInfo                                                          collectors.SwapInfo
+		cpuTemp                                                           collectors.CPUTempInfo
 		cpuErr, ramErr, diskErr, netErr, upErr, procErr, loadErr, swapErr error
 	)
 
@@ -118,14 +131,30 @@ func gatherMetrics() gin.H {
 	cache.netMu.Unlock()
 
 	errs := map[string]string{}
-	if cpuErr != nil  { errs["cpu"] = cpuErr.Error() }
-	if ramErr != nil  { errs["ram"] = ramErr.Error() }
-	if diskErr != nil { errs["disk"] = diskErr.Error() }
-	if netErr != nil  { errs["network"] = netErr.Error() }
-	if upErr != nil   { errs["uptime"] = upErr.Error() }
-	if procErr != nil { errs["processes"] = procErr.Error() }
-	if loadErr != nil { errs["load"] = loadErr.Error() }
-	if swapErr != nil { errs["swap"] = swapErr.Error() }
+	if cpuErr != nil {
+		errs["cpu"] = cpuErr.Error()
+	}
+	if ramErr != nil {
+		errs["ram"] = ramErr.Error()
+	}
+	if diskErr != nil {
+		errs["disk"] = diskErr.Error()
+	}
+	if netErr != nil {
+		errs["network"] = netErr.Error()
+	}
+	if upErr != nil {
+		errs["uptime"] = upErr.Error()
+	}
+	if procErr != nil {
+		errs["processes"] = procErr.Error()
+	}
+	if loadErr != nil {
+		errs["load"] = loadErr.Error()
+	}
+	if swapErr != nil {
+		errs["swap"] = swapErr.Error()
+	}
 
 	return gin.H{
 		"cpu":       cpuInfo,
@@ -159,8 +188,12 @@ func gatherServices() gin.H {
 	wg.Wait()
 
 	errs := map[string]string{}
-	if dockerErr != nil  { errs["docker"] = dockerErr.Error() }
-	if systemdErr != nil { errs["systemd"] = systemdErr.Error() }
+	if dockerErr != nil {
+		errs["docker"] = dockerErr.Error()
+	}
+	if systemdErr != nil {
+		errs["systemd"] = systemdErr.Error()
+	}
 
 	return gin.H{
 		"containers": containers,

@@ -8,18 +8,26 @@ import (
 	"sync"
 	"time"
 
+	"monitor-server/middleware"
+
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/gorilla/websocket"
 )
 
 var upgrader = websocket.Upgrader{
-	CheckOrigin: func(r *http.Request) bool { return true },
+	CheckOrigin: func(r *http.Request) bool {
+		return middleware.IsOriginAllowed(r.Header.Get("Origin"))
+	},
 }
 
-var jwtSecretWS = []byte(os.Getenv("JWT_SECRET"))
-
 const wsPushInterval = 1 * time.Second
+
+const (
+	wsWriteWait  = 10 * time.Second
+	wsPongWait   = 60 * time.Second
+	wsPingPeriod = 30 * time.Second
+)
 
 type wsMessage struct {
 	Type string `json:"type"`
@@ -37,12 +45,14 @@ func WS(c *gin.Context) {
 		return
 	}
 
-	if len(jwtSecretWS) == 0 {
-		jwtSecretWS = []byte(os.Getenv("JWT_SECRET"))
+	jwtSecretWS := []byte(os.Getenv("JWT_SECRET"))
+	if len(jwtSecretWS) < 32 {
+		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "authentication is not configured"})
+		return
 	}
 
 	tok, err := jwt.Parse(tokenStr, func(t *jwt.Token) (interface{}, error) {
-		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+		if t.Method != jwt.SigningMethodHS256 {
 			return nil, jwt.ErrSignatureInvalid
 		}
 		return jwtSecretWS, nil
@@ -58,6 +68,11 @@ func WS(c *gin.Context) {
 		return
 	}
 	defer conn.Close()
+	conn.SetReadLimit(1024)
+	_ = conn.SetReadDeadline(time.Now().Add(wsPongWait))
+	conn.SetPongHandler(func(string) error {
+		return conn.SetReadDeadline(time.Now().Add(wsPongWait))
+	})
 
 	log.Printf("ws client connected: %s", c.ClientIP())
 
@@ -65,7 +80,14 @@ func WS(c *gin.Context) {
 	write := func(msg wsMessage) bool {
 		mu.Lock()
 		defer mu.Unlock()
+		_ = conn.SetWriteDeadline(time.Now().Add(wsWriteWait))
 		return conn.WriteJSON(msg) == nil
+	}
+	ping := func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		_ = conn.SetWriteDeadline(time.Now().Add(wsWriteWait))
+		return conn.WriteMessage(websocket.PingMessage, nil) == nil
 	}
 
 	done := make(chan struct{})
@@ -88,8 +110,10 @@ func WS(c *gin.Context) {
 
 	metricsTick := time.NewTicker(wsPushInterval)
 	servicesTick := time.NewTicker(servicesRefresh)
+	pingTick := time.NewTicker(wsPingPeriod)
 	defer metricsTick.Stop()
 	defer servicesTick.Stop()
+	defer pingTick.Stop()
 
 	for {
 		select {
@@ -102,6 +126,10 @@ func WS(c *gin.Context) {
 			}
 		case <-servicesTick.C:
 			if !write(wsMessage{Type: "services", Data: GetCachedServices()}) {
+				return
+			}
+		case <-pingTick.C:
+			if !ping() {
 				return
 			}
 		}

@@ -17,6 +17,13 @@ import (
 // credential matches the given ID.
 var ErrCredentialNotFound = errors.New("credential not found")
 
+var ErrCredentialExists = errors.New("credential already exists")
+
+const (
+	MaxCredentialNameLength = 100
+	MaxCredentials          = 20
+)
+
 // StoredCredential wraps a webauthn.Credential with app-level metadata.
 // The credential is nested under its own "credential" key (rather than
 // embedded) so webauthn.Credential's custom UnmarshalJSON — which decodes
@@ -106,7 +113,29 @@ func (s *PasskeyStore) save(d passkeyData) error {
 			return err
 		}
 	}
-	return os.WriteFile(s.path, data, 0600)
+	dir := filepath.Dir(s.path)
+	tmp, err := os.CreateTemp(dir, ".passkeys-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+	if err := tmp.Chmod(0600); err != nil {
+		tmp.Close()
+		return err
+	}
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmpName, s.path)
 }
 
 // UserHandle returns the stable synthetic WebAuthn user handle, generating
@@ -163,6 +192,9 @@ func (s *PasskeyStore) AddCredential(cred webauthn.Credential, name string) erro
 	if name == "" {
 		return errors.New("passkey name is required")
 	}
+	if len([]rune(name)) > MaxCredentialNameLength {
+		return errors.New("passkey name is too long")
+	}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -170,6 +202,14 @@ func (s *PasskeyStore) AddCredential(cred webauthn.Credential, name string) erro
 	d, err := s.load()
 	if err != nil {
 		return err
+	}
+	if len(d.Credentials) >= MaxCredentials {
+		return errors.New("maximum number of passkeys reached")
+	}
+	for _, stored := range d.Credentials {
+		if string(stored.Credential.ID) == string(cred.ID) {
+			return ErrCredentialExists
+		}
 	}
 	d.Credentials = append(d.Credentials, StoredCredential{
 		Credential: cred,
@@ -192,10 +232,10 @@ func (s *PasskeyStore) UpdateCredential(cred webauthn.Credential) error {
 	for i, sc := range d.Credentials {
 		if string(sc.Credential.ID) == string(cred.ID) {
 			d.Credentials[i].Credential = cred
-			break
+			return s.save(d)
 		}
 	}
-	return s.save(d)
+	return ErrCredentialNotFound
 }
 
 // DeleteCredential removes a single credential by ID. Returns
