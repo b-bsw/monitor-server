@@ -1,6 +1,6 @@
 ---
 name: project-overview
-description: monitor-server project — architecture, stack, decisions, current state (updated session 2 2026-06-28)
+description: monitor-server current architecture, stack, authentication, and deployment configuration (updated 2026-08-28)
 metadata:
   type: project
 ---
@@ -28,6 +28,8 @@ Self-hosted server monitoring dashboard.
 - Silent refresh on page load if token still valid
 - Force re-login if token expired
 - WS auth: JWT via `?token=` query param (can't send custom headers in WS upgrade)
+- Optional WebAuthn passkey login and management; credentials are persisted in `backend/data/passkeys.json`
+- Passkey production RP: `server.b-bsw.com` / `https://server.b-bsw.com` (deployment env only; local defaults remain localhost)
 
 ## Metrics collected
 - CPU usage % + core count + load avg (1/5/15m) + temperature (sensor-based, optional)

@@ -1,6 +1,6 @@
 ---
 name: file-structure
-description: Full file tree of monitor-server (updated session 2 — WebSocket, cache, processes, host info)
+description: Major file tree and API routes for monitor-server (verified 2026-08-28)
 metadata:
   type: project
 ---
@@ -23,7 +23,7 @@ monitor-server/
 │   ├── handlers/
 │   │   ├── auth.go                 # POST /auth/login, POST /api/auth/refresh
 │   │   ├── metrics.go              # GET /api/metrics, GET /api/services — reads cache
-│   │   ├── ws.go                   # GET /ws — WebSocket, reads cache, pushes every 3s/30s
+│   │   ├── ws.go                   # GET /ws — pushes metrics every 1s, services every 5s
 │   │   ├── cache.go                # StartCache(), background goroutine, gatherMetrics/Services
 │   │   └── passkey.go              # WebAuthn ceremonies (InitPasskey, session TTL sweep) + PasskeyList/PasskeyDelete (session 6)
 │   ├── store/
@@ -83,7 +83,7 @@ monitor-server/
 | POST | /api/auth/refresh | JWT | issue new 12hr token |
 | GET | /api/metrics | JWT | reads background cache |
 | GET | /api/services | JWT | reads background cache |
-| GET | /ws | JWT (`?token=`) | WebSocket: `{type:"metrics"}` every 3s, `{type:"services"}` every 30s |
+| GET | /ws | JWT (`?token=`) | WebSocket: `{type:"metrics"}` every 1s, `{type:"services"}` every 5s |
 | GET | /ping | — | latency ping endpoint |
 | POST | /api/ping | JWT | TCP ping to arbitrary host |
 | POST | /api/process/kill | JWT | kill a process by PID (SIGTERM, or SIGKILL if `force`) |

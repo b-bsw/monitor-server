@@ -4,21 +4,26 @@
 
 All content in `.claude/` (this file and everything under `.claude/memory/`) must be written in English, regardless of what language the user's prompts are in. If the user writes in Thai, respond in Thai, but persist memory in English.
 
-## Always read memory before starting work
+## Read memory before project work
 
-Before doing anything, always read the files in `.claude/memory/`:
+Before changing or investigating the project:
 
 1. Read `MEMORY.md` for an overview
-2. Read whatever files are relevant to the task at hand
+2. Read only the memory files relevant to the task
+3. Verify volatile facts against the current code; code and configuration are the source of truth
 
-## Write memory every time something changes
+Skip this for unrelated conversation or simple questions that do not depend on the repository.
 
-Update `.claude/memory/` immediately when:
-- Adding/editing/removing a file or component
+## Keep memory current
+
+Update `.claude/memory/` when a change materially affects future work:
+- Adding/removing a component, route, dependency, or environment variable
 - Adding an API route or changing a data structure
 - Making an architecture or design decision
 - The user says they like or dislike something
 - Fixing a bug whose cause wasn't obvious
+
+Do not record routine edits, temporary tool failures, or a chronological play-by-play. Update the current-state files instead of leaving contradictory facts. Historical context belongs in `decisions.md` only when its reasoning will matter later. Never store secrets or values from `.env` files.
 
 Memory files to maintain:
 - `project.md` — stack overview, architecture, env vars
@@ -42,3 +47,9 @@ Memory files to maintain:
 | Graph | Line only | gradient fill, shadow |
 | Docker config | Edit `backend/docker-compose.yml` first | Edit only the root compose file |
 | Desktop layout | `h-screen` + 4-row grid | Change layout without asking |
+
+## Verification
+
+- Backend: run `go test ./...` from `backend/`
+- Frontend: run `bunx tsc --noEmit` and the relevant `bun run` checks from `frontend/`
+- Report checks that were not run; do not preserve resolved verification gaps as current warnings
