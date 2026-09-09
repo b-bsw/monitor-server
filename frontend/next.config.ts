@@ -20,7 +20,10 @@ const nextConfig: NextConfig = {
       destination: `${process.env.BACKEND_URL ?? "http://localhost:8000"}/passkey/:path*`,
     },
   ],
-  allowedDevOrigins: ["localhost", "127.0.0.1"],
+  allowedDevOrigins: [
+    `${process.env.NEXT_PUBLIC_API_URL ?? "localhost"}`,
+    "127.0.0.1",
+  ],
   headers: async () => [
     {
       source: "/:path*",
@@ -28,7 +31,10 @@ const nextConfig: NextConfig = {
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        {
+          key: "Permissions-Policy",
+          value: "camera=(), microphone=(), geolocation=()",
+        },
       ],
     },
   ],
