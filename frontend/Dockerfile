@@ -5,7 +5,7 @@ RUN bun install --frozen-lockfile
 
 FROM oven/bun:1-alpine AS builder
 WORKDIR /app
-ARG BACKEND_URL=http://backend:8080
+ARG BACKEND_URL=http://backend:8000
 ARG NEXT_PUBLIC_API_URL=
 ARG NEXT_PUBLIC_WS_URL=
 ENV BACKEND_URL=$BACKEND_URL

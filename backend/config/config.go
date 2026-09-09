@@ -23,7 +23,7 @@ var C Config
 func Load() error {
 	data, err := os.ReadFile("config.yaml")
 	if err != nil {
-		C = Config{Port: "8080"}
+		C = Config{Port: "8000"}
 		return nil
 	}
 	return yaml.Unmarshal(data, &C)

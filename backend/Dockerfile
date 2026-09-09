@@ -10,7 +10,7 @@ RUN apk add --no-cache ca-certificates tzdata util-linux
 WORKDIR /app
 COPY --from=builder /app/monitor-server .
 COPY config.yaml .
-EXPOSE 8080
+EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:8080/readyz >/dev/null || exit 1
+  CMD wget -qO- http://127.0.0.1:8000/readyz >/dev/null || exit 1
 CMD ["./monitor-server"]

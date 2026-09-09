@@ -40,7 +40,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Frontend on `http://localhost:3000`, backend on `http://localhost:8080`.
+Frontend on `http://localhost:3000`, backend on `http://localhost:8000`.
 
 `docker-compose.yml` (root) is for local dev. **`backend/docker-compose.yml`
 is what production actually runs** — when adding backend volumes/env, edit
@@ -68,10 +68,10 @@ bun run dev
 | `JWT_SECRET` | backend | HS256 signing key, min 32 chars | — (required) |
 | `FRONTEND_ORIGIN` | backend | allowed CORS origin | `*` |
 | `PASSKEY_RPID` / `PASSKEY_ORIGIN` | backend | WebAuthn passkey config | `localhost` / `http://localhost:3000` — see [`backend/docs/passkey.md`](backend/docs/passkey.md) |
-| `BACKEND_PORT` / `FRONTEND_PORT` | compose | exposed ports | `8080` / `3000` |
+| `BACKEND_PORT` / `FRONTEND_PORT` | compose | exposed ports | `8000` / `3000` |
 | `NEXT_PUBLIC_API_URL` | frontend | public backend URL (for non-Docker/Vercel deploys) | same-origin rewrite |
-| `NEXT_PUBLIC_WS_URL` | frontend | WebSocket base URL | `ws://localhost:8080` |
-| `BACKEND_URL` | frontend | internal URL for Next.js rewrites | `http://backend:8080` |
+| `NEXT_PUBLIC_WS_URL` | frontend | WebSocket base URL | `ws://localhost:8000` |
+| `BACKEND_URL` | frontend | internal URL for Next.js rewrites | `http://backend:8000` |
 | `PING_ALLOW_PRIVATE` | backend | allow authenticated host probes to private/LAN addresses | `false` |
 
 Custom HTTP health checks are configured in `backend/config.yaml`, not env vars.

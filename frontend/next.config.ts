@@ -5,19 +5,19 @@ const nextConfig: NextConfig = {
   rewrites: async () => [
     {
       source: "/auth/:path*",
-      destination: `${process.env.BACKEND_URL ?? "http://localhost:8080"}/auth/:path*`,
+      destination: `${process.env.BACKEND_URL ?? "http://localhost:8000"}/auth/:path*`,
     },
     {
       source: "/api/:path*",
-      destination: `${process.env.BACKEND_URL ?? "http://localhost:8080"}/api/:path*`,
+      destination: `${process.env.BACKEND_URL ?? "http://localhost:8000"}/api/:path*`,
     },
     {
       source: "/ping",
-      destination: `${process.env.BACKEND_URL ?? "http://localhost:8080"}/ping`,
+      destination: `${process.env.BACKEND_URL ?? "http://localhost:8000"}/ping`,
     },
     {
       source: "/passkey/:path*",
-      destination: `${process.env.BACKEND_URL ?? "http://localhost:8080"}/passkey/:path*`,
+      destination: `${process.env.BACKEND_URL ?? "http://localhost:8000"}/passkey/:path*`,
     },
   ],
   allowedDevOrigins: ["localhost", "127.0.0.1"],
