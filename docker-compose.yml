@@ -3,10 +3,11 @@ services:
     build: ./backend
     restart: unless-stopped
     ports:
-      - "${BACKEND_PORT:-8080}:8080"
+      - "${BACKEND_PORT:-8080}:${PORT:-8080}"
     environment:
       - PASSCODE=${PASSCODE}
       - JWT_SECRET=${JWT_SECRET}
+      - PORT=${PORT}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:${FRONTEND_PORT:-3000}}
       - PING_ALLOW_PRIVATE=${PING_ALLOW_PRIVATE:-false}
       # See backend/docs/passkey.md for PASSKEY_RPID / PASSKEY_ORIGIN semantics and production values.

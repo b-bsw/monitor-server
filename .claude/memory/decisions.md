@@ -7,6 +7,13 @@ metadata:
 
 # Design Decisions
 
+## Resource-efficiency assessment (2026-08-28)
+
+- **Do not rewrite the backend from Go to Rust solely to reduce CPU/RAM yet.** The current backend is already a small, statically linked service. Most recurring work comes from collector behavior and OS/external calls rather than Gin or the Go runtime: every 1s it scans all host processes and reads CPU/RAM/disk/network/temperature data; every 5s it queries Docker, checks HTTP endpoints, and invokes `nsenter ... systemctl` even though systemd data is no longer displayed.
+- **Optimize and measure the Go implementation first.** Highest-value candidates are: stop collecting unused systemd data; collect process, disk, and temperature data less frequently than lightweight CPU/RAM/network counters; reuse the Docker client and HTTP transport; make refresh intervals configurable; then measure container CPU and RSS before and after under the same workload.
+- **Rust remains an option only if measured Go RSS is still unacceptable after those changes.** It may lower runtime memory and remove GC overhead, but it increases rewrite and maintenance cost (WebAuthn, JWT, WebSocket, Docker API, host-process safety, and Linux metric parity all need revalidation). For this low-concurrency monitor, the expected gain from changing language is smaller than the likely gain from reducing collection work.
+- **If absolute minimum resources outweigh maintainability**, a Linux-only collector that reads `/proc` and `/sys` directly (implemented in either Go or Rust) would remove more overhead than a like-for-like language port using equivalent general-purpose libraries.
+
 ## Session 1 (2026-06-27)
 
 - **Power/watts**: no standard sensor → replaced with usage % only
