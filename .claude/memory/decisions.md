@@ -7,6 +7,15 @@ metadata:
 
 # Design Decisions
 
+## ntfy notifications (2026-09-22)
+
+- Add persisted, authenticated ntfy settings and server-side resource alerts with sustained thresholds, cooldown, and recovery messages. Keep the pure-black visual language and existing dashboard layout.
+- Full host outages require an independent watchdog; a process on the monitored host cannot report its own power/network loss. Provide a separate watchdog and deployment instructions.
+- Interpret the requested subscribe input as the ntfy topic; tokens remain server-side after saving and are never returned by settings reads.
+- Settings use atomic JSON replacement with mode 0600 in the existing data volume; tokens are plaintext at rest. Runtime incidents, cooldowns, and delivery status are intentionally memory-only. No history database was introduced.
+- The watchdog checks every 20 seconds, waits for 3 consecutive failures / 2 successes, retries failed deliveries with one-minute backoff, and repeats outages after 30 minutes. Its independent environment is not synchronized with UI settings.
+- Browser verification found the shared Header clock initialized from `new Date()` during static rendering, causing hydration text mismatches. Start from a stable placeholder and populate on the client timer.
+
 ## Resource-efficiency assessment (2026-08-28)
 
 - **Do not rewrite the backend from Go to Rust solely to reduce CPU/RAM yet.** The current backend is already a small, statically linked service. Most recurring work comes from collector behavior and OS/external calls rather than Gin or the Go runtime: every 1s it scans all host processes and reads CPU/RAM/disk/network/temperature data; every 5s it queries Docker, checks HTTP endpoints, and invokes `nsenter ... systemctl` even though systemd data is no longer displayed.
@@ -35,7 +44,7 @@ metadata:
 - **CPU temp**: tries `sensors` package first, falls back to `/sys/class/thermal/thermal_zone*/temp`. Shows nothing if unavailable
 - **Sparkline animation**: slide-left on new data point via `g` transform + CSS cubic-bezier. `preserveAspectRatio="none"` + `width="100%"` for full-width
 - **Two docker-compose.yml files**: `backend/docker-compose.yml` is production (server runs this). Root `docker-compose.yml` is dev. New volume mounts must go in BOTH
-- **Alerting**: still deferred
+- **Alerting**: deferred at the time; implemented with ntfy in September 2026 (see above).
 - **Historical data**: still no database, still stateless
 
 ## Session 3 (2026-07-01)

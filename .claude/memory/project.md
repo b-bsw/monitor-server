@@ -16,6 +16,9 @@ Self-hosted server monitoring dashboard.
 - **Compose**: two files — `backend/docker-compose.yml` (production, used on server) and root `docker-compose.yml` (dev, both services)
 
 ## Architecture
+- ntfy notification settings persist in `backend/data/notifications.json` (0600, existing data volume). Authenticated Settings UI configures the destination, token, thresholds, duration, cooldown, and recovery behavior. Tokens are omitted from API responses; omission preserves a saved token, an explicit empty string clears it.
+- Resource alert evaluation and HTTP publication run in a separate bounded-channel worker, without blocking metrics collection. All readable processes are evaluated; dashboard output remains the CPU top 20. Per-process CPU now uses sample deltas and PID creation time.
+- Full host outages use `backend/cmd/watchdog` deployed on another machine through `backend/watchdog.compose.yml`; it requires independent ntfy configuration via `WATCHDOG_URL`, `WATCHDOG_NAME`, `NTFY_BASE_URL`, `NTFY_TOPIC`, `NTFY_TOKEN`. See `backend/docs/notifications.md`.
 - Single server monitored
 - Backend collects into **background cache** (goroutine) — REST + WS just read cache, no per-request collection. Metrics cache refreshes every 1s (`metricsRefresh`), services cache every 5s (`servicesRefresh`)
 - WebSocket at `GET /ws?token=` pushes metrics every 1s, services every 5s (both driven by `handlers/cache.go` constants)

@@ -39,6 +39,9 @@ func main() {
 		port = "8000"
 	}
 
+	if err := handlers.InitNotifications(); err != nil {
+		log.Fatalf("failed to initialize notification settings: %v", err)
+	}
 	handlers.StartCache()
 	handlers.InitPasskey()
 
@@ -78,6 +81,9 @@ func main() {
 		protected.POST("/auth/refresh", handlers.Refresh)
 		protected.GET("/metrics", handlers.GetMetrics)
 		protected.GET("/services", handlers.GetServices)
+		protected.GET("/notifications", handlers.GetNotifications)
+		protected.PUT("/notifications", handlers.SaveNotifications)
+		protected.POST("/notifications/test", middleware.NewIPRateLimit(3, time.Minute), handlers.TestNotification)
 		protected.POST("/ping", handlers.PingHost)
 		protected.POST("/process/kill", handlers.KillProcess)
 		protected.POST("/passkey/register/begin", handlers.PasskeyRegisterBegin)

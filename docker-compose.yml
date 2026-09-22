@@ -17,6 +17,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./backend/config.yaml:/app/config.yaml:ro
       - ./backend/data:/app/data
+      # Includes private ntfy notification settings; keep this volume persistent.
       - /etc/os-release:/host/os-release:ro
     pid: "host"
     cap_add:

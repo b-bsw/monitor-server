@@ -5,4 +5,4 @@
 - [Design Decisions](decisions.md) — durable reasoning and tradeoffs from sessions 1–9
 - [User Feedback](feedback.md) — established UI, tooling, and interaction preferences
 
-Current verification: `go test ./...` passed on 2026-08-28. Frontend checks were not run during the `.claude` documentation audit.
+Current verification (2026-09-23): `go test ./...`, frontend TypeScript, ESLint, and production build passed. `go test -race ./...` passed with the installed macOS 26.5 SDK selected explicitly. Browser checks passed at desktop/mobile widths with mocked APIs (save, test, token retention/removal, no overflow/runtime errors). Live ntfy delivery and external watchdog deployment still require the operator's destination and separate host.

@@ -15,7 +15,7 @@ export function Header({
   onReconnect?: () => void;
 }) {
   const router = useRouter();
-  const [now, setNow] = useState(new Date());
+  const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1_000);
@@ -48,7 +48,7 @@ export function Header({
       </div>
       <div className="flex items-center gap-4">
         <span className="text-xs text-zinc-400 tabular-nums">
-          {now.toLocaleTimeString("en-GB")}
+          {now?.toLocaleTimeString("en-GB") ?? "--:--:--"}
         </span>
         {page === "dashboard" ? (
           <button

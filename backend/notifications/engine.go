@@ -1,0 +1,104 @@
+package notifications
+
+import (
+	"fmt"
+	"strings"
+	"time"
+)
+
+type Observation struct {
+	Key, Label       string
+	Value, Threshold float64
+}
+type incident struct {
+	since, lastSeen, lastSent time.Time
+	active                    bool
+}
+type Engine struct{ states map[string]*incident }
+type Notice struct {
+	Title, Message string
+	Recovery       bool
+	keys           []string
+	omitted        int
+}
+
+func (n *Notice) add(key, line string) {
+	n.keys = append(n.keys, key)
+	if len(n.Message)+len(line) <= 2800 {
+		n.Message += line
+	} else {
+		n.omitted++
+	}
+}
+
+// Evaluate groups incidents into at most one alert and one recovery per sample.
+// Missing metrics never imply recovery. Delivery is committed only on success.
+func (e *Engine) Evaluate(now time.Time, s Settings, observations []Observation) []Notice {
+	if e.states == nil {
+		e.states = map[string]*incident{}
+	}
+	warning := Notice{Title: "Server resource alert"}
+	recovery := Notice{Title: "Server recovered", Recovery: true}
+	for _, o := range observations {
+		if o.Threshold <= 0 {
+			delete(e.states, o.Key)
+			continue
+		}
+		st := e.states[o.Key]
+		if st == nil {
+			if o.Value < o.Threshold {
+				continue
+			}
+			st = &incident{}
+			e.states[o.Key] = st
+		}
+		if !st.lastSeen.IsZero() && now.Sub(st.lastSeen) > 30*time.Second {
+			st.since = time.Time{}
+		}
+		st.lastSeen = now
+		if o.Value >= o.Threshold {
+			if st.since.IsZero() {
+				st.since = now
+			}
+			if now.Sub(st.since) >= time.Duration(s.SustainedSeconds)*time.Second && (st.lastSent.IsZero() || now.Sub(st.lastSent) >= time.Duration(s.CooldownMinutes)*time.Minute) {
+				warning.add(o.Key, fmt.Sprintf("%s: %.1f%% (limit %.1f%%)\n", o.Label, o.Value, o.Threshold))
+			}
+		} else if o.Value < o.Threshold*0.95 {
+			st.since = time.Time{}
+			if st.active && s.Recovery {
+				recovery.add(o.Key, fmt.Sprintf("%s: %.1f%% — back below threshold\n", o.Label, o.Value))
+			} else {
+				delete(e.states, o.Key)
+			}
+		} else if !st.active {
+			delete(e.states, o.Key)
+		}
+	}
+	for key, st := range e.states {
+		if now.Sub(st.lastSeen) > 24*time.Hour {
+			delete(e.states, key)
+		}
+	}
+	result := []Notice{}
+	for _, n := range []Notice{warning, recovery} {
+		if len(n.keys) > 0 {
+			if n.omitted > 0 {
+				n.Message += fmt.Sprintf("…and %d more conditions. Open the dashboard for details.\n", n.omitted)
+			}
+			n.Message = strings.TrimSpace(n.Message)
+			result = append(result, n)
+		}
+	}
+	return result
+}
+func (e *Engine) Delivered(n Notice, now time.Time) {
+	for _, key := range n.keys {
+		if st := e.states[key]; st != nil {
+			st.active = !n.Recovery
+			st.lastSent = now
+			if n.Recovery {
+				delete(e.states, key)
+			}
+		}
+	}
+}

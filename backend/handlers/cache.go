@@ -104,7 +104,7 @@ func gatherMetrics() gin.H {
 	go func() { defer wg.Done(); diskInfos, diskErr = collectors.GetDisks() }()
 	go func() { defer wg.Done(); netInfos, netErr = collectors.GetNetwork() }()
 	go func() { defer wg.Done(); uptimeInfo, upErr = collectors.GetUptime() }()
-	go func() { defer wg.Done(); processes, procErr = collectors.GetTopProcesses(20) }()
+	go func() { defer wg.Done(); processes, procErr = collectors.GetTopProcesses(0) }()
 	go func() { defer wg.Done(); loadAvg, loadErr = collectors.GetLoadAvg() }()
 	go func() { defer wg.Done(); swapInfo, swapErr = collectors.GetSwap() }()
 	go func() { defer wg.Done(); cpuTemp = collectors.GetCPUTemp() }()
@@ -156,7 +156,11 @@ func gatherMetrics() gin.H {
 		errs["swap"] = swapErr.Error()
 	}
 
-	return gin.H{
+	allProcesses := processes
+	if len(processes) > 20 {
+		processes = processes[:20]
+	}
+	result := gin.H{
 		"cpu":       cpuInfo,
 		"ram":       ramInfo,
 		"disks":     diskInfos,
@@ -169,6 +173,8 @@ func gatherMetrics() gin.H {
 		"host":      cache.hostInfo,
 		"errors":    errs,
 	}
+	queueNotificationSample(result, allProcesses)
+	return result
 }
 
 func gatherServices() gin.H {

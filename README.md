@@ -12,7 +12,7 @@ passcode login.
 - **Auth**: single shared passcode (JWT, 12h expiry) or WebAuthn passkey
 
 No database is required. Metrics are kept in memory, while WebAuthn passkey
-credentials are persistent state stored in `backend/data/passkeys.json`.
+credentials and ntfy settings persist in `backend/data/`.
 
 ## Architecture
 
@@ -94,3 +94,7 @@ Custom HTTP health checks are configured in `backend/config.yaml`, not env vars.
 - Back up `backend/data/passkeys.json` when passkey login is enabled. The file
   contains credential public material and metadata (not private keys), but is
   required to retain registered passkeys across restores.
+
+## Notifications
+
+Configure ntfy in **Settings → Notifications** for sustained CPU, RAM, disk, load, and per-process alerts, including recovery messages. Full host outage detection uses a watchdog on a separate machine. See [setup and deployment](backend/docs/notifications.md).

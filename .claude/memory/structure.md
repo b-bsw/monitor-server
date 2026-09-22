@@ -33,7 +33,7 @@ monitor-server/
 │   │   └── passkey.md              # passkey setup/usage README: env vars, RPID/origin semantics, prod values, management, limitations (session 6)
 │   └── collectors/
 │       ├── metrics.go              # CPU/RAM/Disk/Network/Uptime/LoadAvg/Swap/CPUTemp
-│       ├── processes.go            # GetTopProcesses(n) — top N by CPU%; KillProcess(pid, force) — SIGTERM/SIGKILL, refuses pid<300 and self
+│       ├── processes.go            # GetTopProcesses(n) — sampled CPU deltas; n=0 evaluates all processes for alerts; REST/WS still top 20. KillProcess refuses pid<300 and self.
 │       ├── hostinfo.go             # GetHostInfo() — hostname/OS/kernel/CPU model/IPs
 │       ├── docker.go               # Docker containers via Docker SDK
 │       ├── systemd.go              # systemctl list-units (collected but not shown in UI)
@@ -77,6 +77,15 @@ monitor-server/
 ```
 
 ## API Routes
+
+Notifications: `backend/notifications/` contains atomic settings storage, ntfy publication, and the sustained/cooldown/recovery engine. `backend/handlers/notifications.go` connects the worker to cached metrics and authenticated endpoints. `frontend/components/NotificationSettings.tsx` is embedded in Settings. `backend/cmd/watchdog/` and `backend/watchdog.compose.yml` provide independent outage detection. Setup is in `backend/docs/notifications.md`.
+
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | /api/notifications | JWT | settings and delivery status; token omitted |
+| PUT | /api/notifications | JWT | persist full settings; optional token replacement/clear |
+| POST | /api/notifications/test | JWT + rate limit | publish a test to saved destination |
+
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | POST | /auth/login | — | exchange passcode for JWT |
