@@ -33,7 +33,7 @@ function Card({
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { metrics, services, error, connected, reconnect } =
+  const { metrics, services, error, connected, reconnect, refreshDocker, dockerRefreshing, dockerError } =
     useMetrics();
   const checked = useRef(false);
 
@@ -119,7 +119,7 @@ export default function DashboardPage() {
             {/* Row 4 — docker + processes */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Card>
-                <DockerPanel containers={containers} />
+                <DockerPanel containers={containers} onRefresh={refreshDocker} refreshing={dockerRefreshing} error={dockerError} />
               </Card>
               <Card className="sm:col-span-2">
                 <ProcessesPanel processes={processes} />

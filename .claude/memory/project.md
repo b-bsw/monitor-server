@@ -20,8 +20,9 @@ Self-hosted server monitoring dashboard.
 - Resource alert evaluation and HTTP publication run in a separate bounded-channel worker, without blocking metrics collection. All readable processes are evaluated; dashboard output remains the CPU top 20. Per-process CPU now uses sample deltas and PID creation time.
 - Full host outages use `backend/cmd/watchdog` deployed on another machine through `backend/watchdog.compose.yml`; it requires independent ntfy configuration via `WATCHDOG_URL`, `WATCHDOG_NAME`, `NTFY_BASE_URL`, `NTFY_TOPIC`, `NTFY_TOKEN`. See `backend/docs/notifications.md`.
 - Single server monitored
-- Backend collects into **background cache** (goroutine) — REST + WS just read cache, no per-request collection. Metrics cache refreshes every 1s (`metricsRefresh`), services cache every 5s (`servicesRefresh`)
+- Backend collects into **background cache** (goroutine) — REST metrics/services reads and WS read immutable cache snapshots. `POST /api/docker/refresh` is an authenticated exception that collects Docker directly using the existing 5-second collector timeout. Metrics cache refreshes every 1s (`metricsRefresh`), services cache every 5s (`servicesRefresh`)
 - WebSocket at `GET /ws?token=` pushes metrics every 1s, services every 5s (both driven by `handlers/cache.go` constants)
+- Docker Refresh updates shared services state immediately (including counts and overall health), disables repeated clicks with a spinning icon, and preserves the list with a panel-local error on failure. Automatic services updates remain every 5s. Services collection and manual refresh serialize through publication; Docker revisions prevent stale REST/WS deliveries from reverting the displayed list. Automatic Docker failures also retain the last successful list.
 - Frontend connects via WebSocket only for ongoing updates; does one REST fetch of `/api/services` on mount as a fill-in before WS connects (no recurring REST poll — removed since WS now pushes services every 5s)
 - Deployed via Cloudflare Tunnel (no direct port exposure)
 

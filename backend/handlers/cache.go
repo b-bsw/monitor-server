@@ -14,6 +14,11 @@ const (
 	servicesRefresh = 5 * time.Second
 )
 
+// Serializes service collection through publication, including manual Docker refreshes.
+var servicesCollectMu sync.Mutex
+
+var collectDocker = collectors.GetDockerContainers
+
 var cache = struct {
 	mu       sync.RWMutex
 	metrics  gin.H
@@ -35,10 +40,9 @@ func StartCache() {
 
 	go func() {
 		m := gatherMetrics()
-		s := gatherServices()
+		refreshServices()
 		cache.mu.Lock()
 		cache.metrics = m
-		cache.services = s
 		cache.ready = true
 		cache.mu.Unlock()
 
@@ -56,10 +60,7 @@ func StartCache() {
 		// first run already done above; subsequent independent runs
 		time.Sleep(servicesRefresh)
 		for {
-			s := gatherServices()
-			cache.mu.Lock()
-			cache.services = s
-			cache.mu.Unlock()
+			refreshServices()
 			time.Sleep(servicesRefresh)
 		}
 	}()
@@ -188,7 +189,7 @@ func gatherServices() gin.H {
 	)
 
 	wg.Add(3)
-	go func() { defer wg.Done(); containers, dockerErr = collectors.GetDockerContainers() }()
+	go func() { defer wg.Done(); containers, dockerErr = collectDocker() }()
 	go func() { defer wg.Done(); units, systemdErr = collectors.GetSystemdUnits() }()
 	go func() { defer wg.Done(); health = collectors.CheckHealthEndpoints() }()
 	wg.Wait()
@@ -207,4 +208,62 @@ func gatherServices() gin.H {
 		"health":     health,
 		"errors":     errs,
 	}
+}
+
+// Published maps and their nested error maps are immutable for REST/WS readers.
+func refreshServices() {
+	servicesCollectMu.Lock()
+	defer servicesCollectMu.Unlock()
+	s := gatherServices()
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	s["docker_revision"] = nextDockerRevision(cache.services)
+	if s["errors"].(map[string]string)["docker"] != "" && cache.services != nil {
+		s["containers"] = cache.services["containers"]
+	}
+	cache.services = s
+}
+
+func dockerRevision(s gin.H) uint64 {
+	revision, _ := s["docker_revision"].(uint64)
+	return revision
+}
+
+// Microseconds remain exactly representable by JavaScript and survive server restarts.
+func nextDockerRevision(s gin.H) uint64 {
+	revision := uint64(time.Now().UnixMicro())
+	if previous := dockerRevision(s); revision <= previous {
+		return previous + 1
+	}
+	return revision
+}
+
+func refreshDockerCache() ([]collectors.ContainerInfo, uint64, error) {
+	servicesCollectMu.Lock()
+	defer servicesCollectMu.Unlock()
+	containers, err := collectDocker()
+	if err != nil {
+		return nil, 0, err
+	}
+	if containers == nil {
+		containers = []collectors.ContainerInfo{}
+	}
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	s := gin.H{"systemd": []collectors.SystemdUnit{}, "health": []collectors.HealthResult{}}
+	for key, value := range cache.services {
+		s[key] = value
+	}
+	errs := map[string]string{}
+	if previous, ok := s["errors"].(map[string]string); ok {
+		for key, value := range previous {
+			if key != "docker" {
+				errs[key] = value
+			}
+		}
+	}
+	revision := nextDockerRevision(cache.services)
+	s["containers"], s["errors"], s["docker_revision"] = containers, errs, revision
+	cache.services = s
+	return containers, revision, nil
 }

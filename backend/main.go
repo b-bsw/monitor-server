@@ -81,6 +81,7 @@ func main() {
 		protected.POST("/auth/refresh", handlers.Refresh)
 		protected.GET("/metrics", handlers.GetMetrics)
 		protected.GET("/services", handlers.GetServices)
+		protected.POST("/docker/refresh", handlers.RefreshDocker)
 		protected.GET("/notifications", handlers.GetNotifications)
 		protected.PUT("/notifications", handlers.SaveNotifications)
 		protected.POST("/notifications/test", middleware.NewIPRateLimit(3, time.Minute), handlers.TestNotification)

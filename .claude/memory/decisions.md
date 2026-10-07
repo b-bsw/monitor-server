@@ -7,6 +7,14 @@ metadata:
 
 # Design Decisions
 
+## Docker manual refresh (2026-10-07)
+
+- Serialize automatic services collection (including startup) and manual Docker collection through cache publication with a dedicated mutex; cache readers remain unblocked during Docker I/O. Publish new maps and error maps rather than mutating snapshots held by REST/WS readers.
+- Keep automatic services updates every 5 seconds. Manual Refresh collects Docker with its existing 5-second timeout, updates only Docker fields, and retains other services/errors. Failures preserve cached containers and show a retryable local UI error.
+- Add `docker_revision` to services and the Refresh response alongside `containers`: backend serialization alone cannot order HTTP responses against WebSocket deliveries. The frontend preserves newer Docker data when an older snapshot arrives. Revisions use Unix microseconds (exactly representable in JavaScript) with a monotonic fallback per cache, so ordinary server restarts do not reset the sequence.
+- The button uses a custom tooltip visible on hover/keyboard focus, an accessible name, a disabled/spinning loading state, and a synchronous ref guard against duplicate requests. Shared services state drives both Docker counts and overall system health.
+
+
 ## ntfy notifications (2026-09-22)
 
 - Add persisted, authenticated ntfy settings and server-side resource alerts with sustained thresholds, cooldown, and recovery messages. Keep the pure-black visual language and existing dashboard layout.

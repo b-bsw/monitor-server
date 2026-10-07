@@ -22,7 +22,7 @@ monitor-server/
 │   │   └── jwt.go                  # GenerateToken(), Auth() middleware
 │   ├── handlers/
 │   │   ├── auth.go                 # POST /auth/login, POST /api/auth/refresh
-│   │   ├── metrics.go              # GET /api/metrics, GET /api/services — reads cache
+│   │   ├── metrics.go              # GET /api/metrics, GET /api/services — reads cache; POST /api/docker/refresh
 │   │   ├── ws.go                   # GET /ws — pushes metrics every 1s, services every 5s
 │   │   ├── cache.go                # StartCache(), background goroutine, gatherMetrics/Services
 │   │   └── passkey.go              # WebAuthn ceremonies (InitPasskey, session TTL sweep) + PasskeyList/PasskeyDelete (session 6)
@@ -61,12 +61,12 @@ monitor-server/
     │       ├── DiskPanel.tsx       # per-mountpoint bars
     │       ├── UptimePanel.tsx     # uptime + host info (OS/kernel/IP/CPU model)
     │       ├── PingPanel.tsx       # latency ping tool; sparkline has 0/100/200ms... y-axis tick labels on the right (session 5)
-    │       ├── DockerPanel.tsx     # containers, failed highlighted red
+    │       ├── DockerPanel.tsx     # containers, failed highlighted red; accessible Refresh button, loading state, local errors
     │       ├── HealthPanel.tsx     # custom HTTP health endpoints
     │       ├── ProcessesPanel.tsx  # top processes, sortable by CPU/MEM/name/PID; per-row term/kill buttons (hover-reveal) call killProcess()
     │       └── SystemHealthPanel.tsx # overall health % gauge bar (avg of cpu/ram/disk/docker/health), bottom row
     ├── hooks/
-    │   ├── useMetrics.ts           # WebSocket hook (auto-reconnect 3s), services fallback poll
+    │   ├── useMetrics.ts           # WebSocket hook (auto-reconnect), initial services fetch, refreshDocker and revision ordering
     │   └── useAnimatedValue.ts     # useAnimatedValue + useAnimatedSeries (rAF interpolation)
     ├── app/settings/page.tsx       # Passkey management UI: nickname input + add, list w/ name+date, two-tap delete confirm per row (session 6)
     ├── lib/
@@ -91,7 +91,8 @@ Notifications: `backend/notifications/` contains atomic settings storage, ntfy p
 | POST | /auth/login | — | exchange passcode for JWT |
 | POST | /api/auth/refresh | JWT | issue new 12hr token |
 | GET | /api/metrics | JWT | reads background cache |
-| GET | /api/services | JWT | reads background cache |
+| GET | /api/services | JWT | reads background cache; includes `docker_revision` |
+| POST | /api/docker/refresh | JWT | directly collect Docker, update only Docker cache fields; returns `{containers, docker_revision}`; 502 on collector failure |
 | GET | /ws | JWT (`?token=`) | WebSocket: `{type:"metrics"}` every 1s, `{type:"services"}` every 5s |
 | GET | /ping | — | latency ping endpoint |
 | POST | /api/ping | JWT | TCP ping to arbitrary host |

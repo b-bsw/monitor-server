@@ -118,6 +118,7 @@ export interface HealthResult {
 }
 
 export interface ServicesResponse {
+  docker_revision?: number
   containers: ContainerInfo[]
   systemd: SystemdUnit[]
   health: HealthResult[]

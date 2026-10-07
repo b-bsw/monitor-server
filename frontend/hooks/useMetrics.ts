@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useRef, useState, useCallback } from "react"
 import { apiFetch, clearToken, getToken, isTokenExpired } from "@/lib/auth"
-import type { MetricsResponse, ServicesResponse } from "@/types"
+import type { ContainerInfo, MetricsResponse, ServicesResponse } from "@/types"
 
 const WS_RECONNECT_DELAY = 3_000
 const WS_MAX_RECONNECT_DELAY = 30_000
@@ -33,20 +33,59 @@ export function useMetrics() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [connected, setConnected] = useState(false)
 
+  const [dockerRefreshing, setDockerRefreshing] = useState(false)
+  const [dockerError, setDockerError] = useState<string | null>(null)
+  const dockerRefreshPending = useRef(false)
+  const unmounted = useRef(false)
+
+  // HTTP and WebSocket delivery can arrive out of order across connections.
+  const applyServices = useCallback((data: ServicesResponse) => {
+    setServices((previous) => {
+      if (previous && (data.docker_revision ?? 0) < (previous.docker_revision ?? 0)) {
+        return { ...data, containers: previous.containers, docker_revision: previous.docker_revision,
+          errors: { ...data.errors, docker: previous.errors.docker } }
+      }
+      return data
+    })
+  }, [])
+
+  const refreshDocker = useCallback(async () => {
+    if (dockerRefreshPending.current) return
+    dockerRefreshPending.current = true
+    setDockerRefreshing(true)
+    setDockerError(null)
+    try {
+      const data = await apiFetch<{ containers: ContainerInfo[]; docker_revision: number }>(
+        "/api/docker/refresh", { method: "POST" },
+      )
+      if (unmounted.current) return
+      setServices((previous) => {
+        if ((previous?.docker_revision ?? 0) > data.docker_revision) return previous
+        const errors = { ...previous?.errors }
+        delete errors.docker
+        return { systemd: [], health: [], ...previous, ...data, errors }
+      })
+    } catch (e) {
+      if (!unmounted.current) setDockerError(e instanceof Error ? e.message : "Failed to refresh Docker")
+    } finally {
+      dockerRefreshPending.current = false
+      if (!unmounted.current) setDockerRefreshing(false)
+    }
+  }, [])
+
   const wsRef = useRef<WebSocket | null>(null)
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const unmounted = useRef(false)
   const reconnectAttempt = useRef(0)
   const [reconnectNonce, setReconnectNonce] = useState(0)
 
   const fetchServices = useCallback(async () => {
     try {
       const data = await apiFetch<ServicesResponse>("/api/services")
-      setServices(data)
+      applyServices(data)
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to fetch services")
     }
-  }, [])
+  }, [applyServices])
 
   const reconnect = useCallback(() => {
     // cancel any pending auto-reconnect
@@ -96,7 +135,7 @@ export function useMetrics() {
             setMetrics(parsed.data as MetricsResponse)
             setLastUpdated(new Date())
           } else if (parsed.type === "services") {
-            setServices(parsed.data as ServicesResponse)
+            applyServices(parsed.data as ServicesResponse)
           }
         } catch {
           setError("Invalid WebSocket response")
@@ -125,9 +164,9 @@ export function useMetrics() {
       clearTimeout(reconnectTimer.current ?? undefined)
       wsRef.current?.close()
     }
-  }, [fetchServices, reconnectNonce])
+  }, [fetchServices, reconnectNonce, applyServices])
 
-  return { metrics, services, error, lastUpdated, connected, reconnect, refetchServices: fetchServices }
+  return { metrics, services, error, lastUpdated, connected, reconnect, refetchServices: fetchServices, refreshDocker, dockerRefreshing, dockerError }
 }
 
 const PING_INTERVAL = 1_000
