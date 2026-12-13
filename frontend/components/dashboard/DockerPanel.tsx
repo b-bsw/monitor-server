@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react"
 import type { ContainerInfo } from "@/types"
 
@@ -27,15 +28,15 @@ export function DockerPanel({ containers, onRefresh, refreshing, error }: {
           )}
           <span className="text-xs text-zinc-400">{running}/{containers.length}</span>
           {onRefresh && <span className="relative group/tip">
-            <button
+            <Button variant="ghost" size="icon-sm"
               type="button"
               aria-label="Refresh Docker containers"
               disabled={refreshing}
               onClick={() => void onRefresh()}
-              className="flex h-7 w-7 items-center justify-center rounded text-zinc-400 hover:text-zinc-200 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-zinc-400 disabled:opacity-40 disabled:cursor-wait"
+              className="text-muted-foreground"
             >
               <RefreshCw aria-hidden="true" className={`h-3.5 w-3.5 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`} />
-            </button>
+            </Button>
             <span role="tooltip" className="pointer-events-none absolute right-0 bottom-full mb-1 z-10 whitespace-nowrap rounded bg-zinc-800 px-2 py-1 text-[10px] text-zinc-200 opacity-0 group-hover/tip:opacity-100 group-focus-within/tip:opacity-100 transition-opacity">
               {refreshing ? "Refreshing Docker…" : "Refresh Docker"}
             </span>

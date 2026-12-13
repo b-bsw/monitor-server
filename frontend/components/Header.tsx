@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clearToken } from "@/lib/auth";
@@ -25,7 +26,14 @@ export function Header({
   return (
     <header className="relative z-999 shrink-0 border-b border-white/6 px-4 sm:px-6 h-12 flex items-center justify-between backdrop-blur-xs">
       <div className="flex items-center gap-3 min-w-0">
-        <button className="text-sm font-medium text-white cursor-pointer" onClick={() => router.push("/dashboard")}>Monitor</button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-auto p-0 hover:bg-transparent dark:hover:bg-transparent text-sm font-medium text-white cursor-pointer"
+          onClick={() => router.push("/dashboard")}
+        >
+          Monitor
+        </Button>
         {connected !== undefined && (
           <span
             className={`w-2 h-2 rounded-full ${connected ? "bg-emerald-500" : "bg-yellow-500 animate-pulse"}`}
@@ -36,12 +44,14 @@ export function Header({
           <span className="flex items-center gap-2 min-w-0">
             <span className="text-xs text-red-400 truncate">{error}</span>
             {onReconnect && (
-              <button
+              <Button
+                variant="link"
+                size="xs"
                 onClick={onReconnect}
-                className="text-xs text-red-400 hover:text-red-300 underline underline-offset-2 transition-colors cursor-pointer"
+                className="h-auto p-0 hover:bg-transparent dark:hover:bg-transparent text-xs text-red-400 hover:text-red-300 underline underline-offset-2 transition-colors cursor-pointer"
               >
                 retry
-              </button>
+              </Button>
             )}
           </span>
         )}
@@ -51,29 +61,35 @@ export function Header({
           {now?.toLocaleTimeString("en-GB") ?? "--:--:--"}
         </span>
         {page === "dashboard" ? (
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => router.push("/settings")}
-            className="text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
+            className="h-auto p-0 hover:bg-transparent dark:hover:bg-transparent text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
           >
             settings
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => router.push("/dashboard")}
-            className="text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
+            className="h-auto p-0 hover:bg-transparent dark:hover:bg-transparent text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
           >
             dashboard
-          </button>
+          </Button>
         )}
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => {
             clearToken();
             router.replace("/login");
           }}
-          className="text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
+          className="h-auto p-0 hover:bg-transparent dark:hover:bg-transparent text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
         >
           logout
-        </button>
+        </Button>
       </div>
     </header>
   );

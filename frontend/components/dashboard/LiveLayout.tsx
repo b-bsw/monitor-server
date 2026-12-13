@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Card } from "@/components/MonitorShell";
+import { Card } from "@/components/ui/card";
 
 type Panels = {
   cpu: ReactNode;

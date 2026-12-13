@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Bypass unversioned Webpack chunks cached by older development workers.
+  ...(process.env.NODE_ENV === "development" && { deploymentId: "dev-no-sw" }),
+  redirects: async () => [
+    { source: "/setting", destination: "/settings", permanent: false },
+  ],
   rewrites: async () => [
     {
       source: "/auth/:path*",
@@ -25,6 +30,12 @@ const nextConfig: NextConfig = {
     "127.0.0.1",
   ],
   headers: async () => [
+    {
+      source: "/sw.js",
+      headers: [
+        { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+      ],
+    },
     {
       source: "/:path*",
       headers: [

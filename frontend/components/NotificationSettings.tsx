@@ -1,4 +1,9 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 
 import { useEffect, useState } from "react";
 import {
@@ -36,7 +41,7 @@ type Response = {
   last_success: string | null;
   last_error: string;
 };
-const input = "monitor-field w-full";
+
 const rules = [
   {
     key: "cpu",
@@ -176,17 +181,17 @@ export function NotificationSettings() {
   }
 
   return (
-    <section
-      aria-labelledby="notifications-title"
-      className="monitor-card overflow-hidden"
-    >
+    <Card aria-labelledby="notifications-title" className="overflow-hidden p-0">
       <div className="flex items-start justify-between gap-4 p-4 border-b border-white/6">
         <div className="flex gap-3">
           <div className="text-zinc-300 pt-0.5">
             <Bell size={19} />
           </div>
           <div>
-            <h2 id="notifications-title" className="text-sm font-medium text-white">
+            <h2
+              id="notifications-title"
+              className="text-sm font-medium text-white"
+            >
               Notifications
             </h2>
             <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
@@ -194,11 +199,12 @@ export function NotificationSettings() {
             </p>
           </div>
         </div>
-        <span
-          className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-medium ${saved?.settings.enabled ? "border-emerald-400/20 text-emerald-400 bg-emerald-400/5" : "border-white/10 text-zinc-400"}`}
+        <Badge
+          variant="outline"
+          className={` ${saved?.settings.enabled ? "border-emerald-400/20 text-emerald-400 bg-emerald-400/5" : "border-white/10 text-zinc-400"}`}
         >
           {saved?.settings.enabled ? "Enabled" : "Paused"}
-        </span>
+        </Badge>
       </div>
       {error && (
         <div
@@ -207,13 +213,15 @@ export function NotificationSettings() {
         >
           {error}
           {!form && (
-            <button
+            <Button
+              variant="link"
+              size="xs"
               type="button"
               onClick={() => setLoadAttempt((v) => v + 1)}
               className="ml-3 underline"
             >
               Retry
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -236,40 +244,33 @@ export function NotificationSettings() {
                     Runs on the server, even with this page closed.
                   </span>
                 </span>
-                <input
-                  type="checkbox"
-                  role="switch"
+                <Switch
                   checked={form.enabled}
-                  onChange={(e) => update("enabled", e.target.checked)}
-                  className="peer sr-only"
-                />
-                <span
-                  aria-hidden="true"
-                  className="relative h-6 w-10 shrink-0 rounded-full bg-white/10 transition-colors peer-checked:bg-emerald-400 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400/60 after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4 peer-checked:after:bg-black"
+                  onCheckedChange={(value) => update("enabled", value)}
                 />
               </label>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-xs text-zinc-400">
                   Base URL <span className="text-zinc-400">· base_url</span>
-                  <input
+                  <Input
                     required
                     type="url"
                     placeholder="https://ntfy.sh"
                     value={form.base_url}
                     onChange={(e) => update("base_url", e.target.value)}
-                    className={`${input} mt-2`}
+                    className="mt-2"
                   />
                 </label>
                 <label className="block text-xs text-zinc-400">
                   Subscribe <span className="text-zinc-400">· topic</span>
-                  <input
+                  <Input
                     required
                     pattern="[A-Za-z0-9_-]{1,64}"
                     maxLength={64}
                     placeholder="my-server-alerts"
                     value={form.subscribe}
                     onChange={(e) => update("subscribe", e.target.value)}
-                    className={`${input} mt-2`}
+                    className="mt-2"
                   />
                   <span className="block text-[11px] text-zinc-400 mt-2">
                     Use this same topic in your ntfy app.
@@ -278,7 +279,7 @@ export function NotificationSettings() {
               </div>
               <label className="block text-xs text-zinc-400">
                 Access token <span className="text-zinc-400">· optional</span>
-                <input
+                <Input
                   type="password"
                   autoComplete="new-password"
                   maxLength={4096}
@@ -293,7 +294,7 @@ export function NotificationSettings() {
                     setToken(e.target.value);
                     setMessage("");
                   }}
-                  className={`${input} mt-2 font-mono`}
+                  className="mt-2 font-mono"
                 />
               </label>
               <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-zinc-400">
@@ -303,14 +304,12 @@ export function NotificationSettings() {
                 </span>
                 {saved?.has_token && (
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
+                    <Switch
                       checked={clearToken}
-                      onChange={(e) => {
-                        setClearToken(e.target.checked);
+                      onCheckedChange={(value) => {
+                        setClearToken(value);
                         setMessage("");
                       }}
-                      className="accent-emerald-400"
                     />
                     Remove saved token
                   </label>
@@ -342,7 +341,7 @@ export function NotificationSettings() {
                       </span>
                     </span>
                     <span className="flex items-center gap-1">
-                      <input
+                      <Input
                         aria-label={`${label} threshold percent`}
                         required
                         type="number"
@@ -351,7 +350,7 @@ export function NotificationSettings() {
                         step="any"
                         value={form[key]}
                         onChange={(e) => update(key, e.target.valueAsNumber)}
-                        className="monitor-field w-16 px-2 text-right tabular-nums"
+                        className="w-16 px-2 text-right tabular-nums"
                       />
                       <span className="text-[10px] text-zinc-400">%</span>
                     </span>
@@ -361,7 +360,7 @@ export function NotificationSettings() {
               <div className="grid grid-cols-2 gap-4 mt-5">
                 <label className="text-xs text-zinc-400">
                   Sustained for <span className="text-zinc-400">· seconds</span>
-                  <input
+                  <Input
                     required
                     type="number"
                     min={10}
@@ -370,12 +369,12 @@ export function NotificationSettings() {
                     onChange={(e) =>
                       update("sustained_seconds", e.target.valueAsNumber)
                     }
-                    className={`${input} mt-2`}
+                    className="mt-2"
                   />
                 </label>
                 <label className="text-xs text-zinc-400">
                   Repeat after <span className="text-zinc-400">· minutes</span>
-                  <input
+                  <Input
                     required
                     type="number"
                     min={1}
@@ -384,16 +383,14 @@ export function NotificationSettings() {
                     onChange={(e) =>
                       update("cooldown_minutes", e.target.valueAsNumber)
                     }
-                    className={`${input} mt-2`}
+                    className="mt-2"
                   />
                 </label>
               </div>
               <label className="flex items-center gap-2.5 text-xs text-zinc-400 mt-5 cursor-pointer">
-                <input
-                  type="checkbox"
+                <Switch
                   checked={form.recovery}
-                  onChange={(e) => update("recovery", e.target.checked)}
-                  className="accent-emerald-400"
+                  onCheckedChange={(value) => update("recovery", value)}
                 />
                 Notify when resources return to normal
               </label>
@@ -428,21 +425,17 @@ export function NotificationSettings() {
           )}
           <div className="border-t border-white/6 p-4 space-y-4">
             <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="submit"
-                disabled={!!busy || !dirty}
-                className="monitor-primary"
-              >
+              <Button type="submit" disabled={!!busy || !dirty}>
                 {busy === "save" && (
                   <LoaderCircle size={14} className="animate-spin" />
                 )}
                 Save settings
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline"
                 type="button"
                 onClick={test}
                 disabled={!!busy || dirty || !saved?.settings.subscribe}
-                className="monitor-secondary"
               >
                 {busy === "test" ? (
                   <LoaderCircle size={14} className="animate-spin" />
@@ -450,7 +443,7 @@ export function NotificationSettings() {
                   <Send size={13} />
                 )}
                 Send test
-              </button>
+              </Button>
               {saved?.settings.subscribe &&
                 /^https?:\/\//.test(saved.settings.base_url) && (
                   <a
@@ -475,6 +468,6 @@ export function NotificationSettings() {
           </div>
         </form>
       )}
-    </section>
+    </Card>
   );
 }

@@ -69,7 +69,7 @@ When asked whether new passkeys should get an auto-generated label or a user-typ
 User asked for pure black (`ดำสนิท`) background, then asked to make all "block" components (cards/panels) match the black theme consistently, then asked for the cards even darker.
 
 **Why:** user explicitly requested the black background, then unifying block/card colors to match it, then darkening further because `/5` still looked too bright — iterative refinement in session 7
-**How to apply:** page background is `bg-black` / `--background: #000000`. Any card-like resting surface sitting on it uses the shared `monitor-card` class with `bg-black border-2 border-white/8` — not `bg-zinc-900`/`bg-zinc-800`, not `/5` (too bright per user). Floating/transient elements like tooltips can stay brighter (e.g. `bg-white/10`) since they need to read over arbitrary content, not blend with the page. Status-indicator dots (running/stopped colors like `bg-zinc-600`/`bg-zinc-700`) are a separate concern, don't get swept into surface-color changes.
+**How to apply:** page background is `bg-black` / `--background: #000000`. Any card-like resting surface sitting on it uses the shadcn `Card` with `bg-card border-2 border-border` (black with 8% white border) — not `bg-zinc-900`/`bg-zinc-800`, not `/5` (too bright per user). Floating/transient elements like tooltips can stay brighter (e.g. `bg-white/10`) since they need to read over arbitrary content, not blend with the page. Status-indicator dots (running/stopped colors like `bg-zinc-600`/`bg-zinc-700`) are a separate concern, don't get swept into surface-color changes.
 
 ## Delete confirmation
 

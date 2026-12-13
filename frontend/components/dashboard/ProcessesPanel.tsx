@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/ui/button";
 import { useState, useMemo } from "react";
 import { formatBytes } from "@/lib/format";
 import type { ProcessInfo } from "@/types";
@@ -45,18 +46,20 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
       {/* Header row */}
       <div className="flex items-center gap-2 mb-2 px-0.5">
         {COLS.map((col) => (
-          <button
+          <Button
+            variant="ghost"
+            size="xs"
             key={col.key}
             onClick={() => handleSort(col.key)}
-            className={`text-xs transition-colors cursor-pointer select-none
-              ${col.key === "name" ? "flex-1 text-left" : "w-16 text-right shrink-0"}
+            className={`px-0 gap-0 text-xs transition-colors cursor-pointer select-none
+              ${col.key === "name" ? "flex-1 justify-start" : "w-16 justify-end shrink-0"}
               ${sortKey === col.key ? "text-zinc-300" : "text-zinc-400 hover:text-white"}`}
           >
             {col.label}
             {sortKey === col.key && (
               <span className="ml-0.5">{asc ? "↑" : "↓"}</span>
             )}
-          </button>
+          </Button>
         ))}
       </div>
 

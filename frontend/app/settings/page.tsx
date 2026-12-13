@@ -1,4 +1,7 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -10,7 +13,7 @@ import {
   listPasskeys,
   deletePasskey,
 } from "@/lib/auth";
-import { MonitorShell, Card } from "@/components/MonitorShell";
+import { MonitorShell } from "@/components/MonitorShell";
 import { HealthSettings } from "@/components/HealthSettings";
 import { NotificationSettings } from "@/components/NotificationSettings";
 import type { PasskeyInfo } from "@/types";
@@ -134,21 +137,21 @@ export default function SettingsPage() {
             </div>
           )}
 
-          <input
+          <Input
             type="text"
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
             placeholder="e.g. MacBook Touch ID"
-            className="monitor-field w-full mb-3"
+            className="w-full mb-3"
           />
 
-          <button
+          <Button
             onClick={handleAddPasskey}
             disabled={loading || !nickname.trim()}
-            className="monitor-primary w-full"
+            className="w-full"
           >
             {loading ? "Waiting for passkey…" : "Add passkey"}
-          </button>
+          </Button>
 
           {passkeys.length > 0 ? (
             <div className="mt-5 pt-4 border-t border-white/6 space-y-1">
@@ -181,26 +184,32 @@ export default function SettingsPage() {
                     </span>
                   ) : confirmingId === pk.id ? (
                     <div className="flex items-center gap-1 shrink-0">
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => handleDelete(pk.id)}
                         className="rounded px-2 py-1 text-[10px] font-medium text-red-400 bg-red-400/10 hover:bg-red-400/20 transition-colors cursor-pointer"
                       >
                         Confirm
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => setConfirmingId(null)}
                         className="rounded px-2 py-1 text-[10px] text-zinc-400 hover:text-zinc-300 transition-colors cursor-pointer"
                       >
                         Cancel
-                      </button>
+                      </Button>
                     </div>
                   ) : (
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => setConfirmingId(pk.id)}
                       className="p-1.5 rounded text-zinc-400 hover:text-red-400 hover:bg-red-400/10 transition-colors cursor-pointer shrink-0"
                     >
                       <Trash2 size={16} />
-                    </button>
+                    </Button>
                   )}
                 </div>
               ))}

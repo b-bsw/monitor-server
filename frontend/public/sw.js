@@ -1,4 +1,4 @@
-const CACHE_NAME = "monitor-shell-v3";
+const CACHE_NAME = "monitor-shell-v4";
 const SHELL_ASSETS = [
   "/dashboard",
   "/manifest.json",
@@ -24,7 +24,9 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter(
+              (key) => key.startsWith("monitor-shell-") && key !== CACHE_NAME,
+            )
             .map((key) => caches.delete(key)),
         ),
       )
@@ -72,17 +74,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Content-hashed build output: immutable, so cache-first is always valid.
-  if (url.pathname.startsWith("/_next/static/")) {
+  // Webpack reuses chunk URLs in development. Only store assets Next marks
+  // immutable, and let the browser HTTP cache handle online revalidation.
+  if (url.pathname.startsWith("/_next/")) {
+    if (!url.pathname.startsWith("/_next/static/")) return;
     event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((response) => {
+      fetch(request)
+        .then((response) => {
+          if (
+            /\bimmutable\b/i.test(response.headers.get("Cache-Control") || "")
+          ) {
             putInCache(request, response);
-            return response;
-          }),
-      ),
+          }
+          return response;
+        })
+        .catch(() => caches.match(request, { cacheName: CACHE_NAME })),
     );
     return;
   }

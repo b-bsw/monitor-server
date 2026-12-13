@@ -1,4 +1,23 @@
 "use client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
+import {
+  Table as DataTable,
+  TableHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableCell,
+} from "@/components/ui/table";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
@@ -42,9 +61,7 @@ type Point = {
   Time: number;
   Values: Record<string, { Avg: number; Min: number; Max: number }>;
 };
-const panel = "monitor-card";
-const chip = "monitor-tab";
-const input = "monitor-field";
+
 const online = (n: Machine) => ["online", "running"].includes(n.Status);
 const date = (t: number) => (t ? new Date(t * 1000).toLocaleString() : "—");
 const shortDate = (seconds: number) =>
@@ -100,31 +117,34 @@ function Table({
     ...new Set(rows.slice(0, limit).flatMap((v) => Object.keys(v))),
   ];
   return (
-    <section className={panel + " overflow-hidden min-w-0"}>
+    <Card className="overflow-hidden p-0 min-w-0">
       <h3 className="px-4 py-3 text-sm font-medium">
         {title}{" "}
         <span className="ml-2 text-xs text-zinc-400">{rows.length}</span>
       </h3>
       {rows.length ? (
-        <div className="overflow-auto max-h-[55vh]">
-          <table className="text-left w-full text-xs">
-            <thead className="sticky top-0 bg-zinc-950 text-zinc-400">
-              <tr>
+        <div className="[&>[data-slot=table-container]]:max-h-[55vh]">
+          <DataTable className="text-left w-full text-xs">
+            <TableHeader className="sticky top-0 bg-zinc-950 text-zinc-400">
+              <TableRow>
                 {keys.map((k) => (
-                  <th className="p-3 whitespace-nowrap font-normal" key={k}>
+                  <TableHead
+                    className="p-3 whitespace-nowrap font-normal"
+                    key={k}
+                  >
                     {k.replaceAll("_", " ")}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.slice(0, limit).map((r, i) => (
-                <tr
+                <TableRow
                   key={i}
                   className="border-t border-white/5 hover:bg-white/5"
                 >
                   {keys.map((k) => (
-                    <td
+                    <TableCell
                       key={k}
                       className="p-3 max-w-lg whitespace-pre-wrap break-words align-top tabular-nums text-zinc-300"
                     >
@@ -143,16 +163,21 @@ function Table({
                       ) : (
                         cell(k === "Value" ? String(r.Field) : k, r[k])
                       )}
-                    </td>
+                    </TableCell>
                   ))}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </DataTable>
           {rows.length > limit && (
-            <button className={chip} onClick={() => more(limit + 100)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs aria-pressed:bg-secondary"
+              onClick={() => more(limit + 100)}
+            >
               Show more
-            </button>
+            </Button>
           )}
         </div>
       ) : (
@@ -164,7 +189,7 @@ function Table({
               : "No data available"}
         </p>
       )}
-    </section>
+    </Card>
   );
 }
 function Tabs({
@@ -182,14 +207,16 @@ function Tabs({
       className="flex flex-wrap gap-2 border-y border-white/10 py-1.5"
     >
       {names.map((name) => (
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           key={name}
           aria-pressed={name === current}
           onClick={() => change(name)}
-          className={chip}
+          className="text-xs aria-pressed:bg-secondary"
         >
           {name}
-        </button>
+        </Button>
       ))}
     </nav>
   );
@@ -198,15 +225,12 @@ function Meter({ v }: { v?: number }) {
   return (
     <div className="tabular-nums text-xs">
       {percent(v)}
-      <div className="mt-1 rounded-full bg-zinc-800 h-1">
-        <div
-          className={
-            "h-full rounded-full " +
-            ((v ?? 0) > 90 ? "bg-amber-400" : "bg-blue-500")
-          }
-          style={{ width: Math.min(100, v ?? 0) + "%" }}
-        />
-      </div>
+      <Progress
+        aria-label="Usage"
+        value={v == null ? null : Math.max(0, Math.min(100, v))}
+        className="mt-1 h-1 bg-muted"
+        indicatorClassName={(v ?? 0) > 90 ? "bg-amber-400" : "bg-blue-500"}
+      />
     </div>
   );
 }
@@ -238,18 +262,20 @@ function History({ id }: { id: string }) {
       ? (last.Values[metric].Avg - first.Values[metric].Avg) / span
       : 0;
   return (
-    <div className={panel + " p-4 space-y-4"}>
+    <Card className="p-4 space-y-4">
       <div className="flex flex-wrap justify-between gap-4">
-        <select
-          aria-label="Metric"
-          className={input}
-          value={metric}
-          onChange={(e) => select(e.target.value)}
-        >
-          {[...new Set([metric, ...keys])].map((k) => (
-            <option key={k}>{k}</option>
-          ))}
-        </select>
+        <Select value={metric} onValueChange={select}>
+          <SelectTrigger aria-label="Metric" className="sm:w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {[...new Set([metric, ...keys.filter(Boolean)])].map((k) => (
+              <SelectItem key={k} value={k}>
+                {k}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Tabs
           names={["1h", "6h", "24h", "7d"]}
           current={hours}
@@ -319,7 +345,7 @@ function History({ id }: { id: string }) {
               )}
           </>
         ))}
-    </div>
+    </Card>
   );
 }
 function Archive({ id, query }: { id: string; query: string }) {
@@ -337,17 +363,25 @@ function Archive({ id, query }: { id: string; query: string }) {
     <>
       {error}
       <Table title="Last 24 hours" value={data} />
-      <button disabled={!page} className={chip} onClick={() => set(page - 1)}>
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={!page}
+        className="text-xs aria-pressed:bg-secondary"
+        onClick={() => set(page - 1)}
+      >
         Previous
-      </button>
+      </Button>
       {page + 1}
-      <button
-        className={chip}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-xs aria-pressed:bg-secondary"
         disabled={data?.length !== 100}
         onClick={() => set(page + 1)}
       >
         Next
-      </button>
+      </Button>
     </>
   );
 }
@@ -450,8 +484,8 @@ function Detail({ id }: { id: string }) {
         <History id={id} />
       ) : (
         <>
-          <input
-            className={input + " w-full sm:max-w-xs"}
+          <Input
+            className="sm:max-w-xs"
             type="search"
             aria-label="Filter details"
             placeholder="Filter details…"
@@ -552,13 +586,13 @@ function OverviewPage({ data }: { data: Overview }) {
               },
           { label: "Alerts", v: data.alerts.length, Icon: TriangleAlert },
         ].map(({ label, v, Icon }) => (
-          <div key={label} className={panel + " p-4"}>
+          <Card key={label} className="p-4">
             <div className="text-xs text-zinc-400 flex justify-between">
               {label}
               <Icon size={16} />
             </div>
             <p className="text-2xl font-semibold mt-1 tabular-nums">{v}</p>
-          </div>
+          </Card>
         ))}
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-400">
@@ -600,39 +634,44 @@ function OverviewPage({ data }: { data: Overview }) {
           <div className="grid grid-cols-2 sm:grid-cols-[1fr_auto_auto] items-center gap-2">
             <label className="col-span-2 sm:col-span-1 flex items-center gap-2 text-zinc-400">
               <Search size={16} />
-              <input
+              <Input
                 type="search"
                 value={query}
                 onChange={(e) => search(e.target.value)}
                 placeholder="Search machines…"
                 aria-label="Search machines"
-                className={input + " w-full sm:max-w-xs"}
+                className="sm:max-w-xs"
               />
             </label>
-            <select
-              aria-label="Machine type"
-              className={input}
-              value={kind}
-              onChange={(e) => filter(e.target.value)}
-            >
-              {["All", ...new Set(nodes.map((n) => n.Kind))].map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-            <select
-              aria-label="Sort by"
-              className={input}
-              value={sort}
-              onChange={(e) => order(e.target.value)}
-            >
-              {["Name", "CPU", "RAM"].map((k) => (
-                <option key={k} value={k}>
-                  Sort by {k}
-                </option>
-              ))}
-            </select>
+            <Select value={kind} onValueChange={filter}>
+              <SelectTrigger aria-label="Machine type" className="sm:w-auto">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[
+                  "All",
+                  ...new Set(nodes.map((n) => n.Kind).filter(Boolean)),
+                ].map((k) => (
+                  <SelectItem key={k} value={k}>
+                    {k}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={sort} onValueChange={order}>
+              <SelectTrigger aria-label="Sort by" className="sm:w-auto">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {["Name", "CPU", "RAM"].map((k) => (
+                  <SelectItem key={k} value={k}>
+                    Sort by {k}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-          <div className={panel + " divide-y divide-white/5"}>
+          <Card className="p-0 divide-y divide-white/5">
             {!visible.length && (
               <p className="p-5 text-sm text-zinc-400">No machines found</p>
             )}
@@ -687,7 +726,7 @@ function OverviewPage({ data }: { data: Overview }) {
                 />
               </Link>
             ))}
-          </div>
+          </Card>
         </>
       ) : tab === "Alerts" ? (
         <Table title="Current conditions" value={data.alerts} />
@@ -702,20 +741,22 @@ function OverviewPage({ data }: { data: Overview }) {
               <Link
                 href={"?node=" + encodeURIComponent(n.ID) + "&tab=Disks"}
                 key={n.ID}
-                className={panel + " block p-4 hover:border-white/25"}
+                className="block group"
               >
-                <h3 className="text-sm font-medium">
-                  {n.Name || n.ID} · {n.ID}
-                </h3>
-                {disks.map(([key, v]) => (
-                  <div
-                    key={key}
-                    className="mt-3 grid grid-cols-2 gap-4 text-xs"
-                  >
-                    <span className="break-all">{key.slice(5)}</span>
-                    <Meter v={v} />
-                  </div>
-                ))}
+                <Card className="group-hover:border-ring">
+                  <h3 className="text-sm font-medium">
+                    {n.Name || n.ID} · {n.ID}
+                  </h3>
+                  {disks.map(([key, v]) => (
+                    <div
+                      key={key}
+                      className="mt-3 grid grid-cols-2 gap-4 text-xs"
+                    >
+                      <span className="break-all">{key.slice(5)}</span>
+                      <Meter v={v} />
+                    </div>
+                  ))}
+                </Card>
               </Link>
             );
           })}

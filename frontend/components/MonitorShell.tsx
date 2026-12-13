@@ -1,4 +1,12 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -17,16 +25,6 @@ type ShellProps = ComponentProps<typeof Header> & {
   active: string;
   children: ReactNode;
 };
-
-export function Card({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return <div className={`monitor-card p-4 ${className}`}>{children}</div>;
-}
 
 function MachineBar({ id, active }: { id: string; active: string }) {
   const router = useRouter();
@@ -53,13 +51,11 @@ function MachineBar({ id, active }: { id: string; active: string }) {
       className="shrink-0 mx-auto w-full max-w-5xl px-4 pt-4"
     >
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-        <select
-          aria-label="Select machine"
-          value={id}
-          className="monitor-field w-full truncate md:w-52 lg:w-64"
-          onChange={(e) => {
-            const next =
-              "/dashboard?node=" + encodeURIComponent(e.target.value);
+        <Select
+          value={active === "Settings" ? "" : id}
+          onValueChange={(value) => {
+            if (!value) return;
+            const next = "/dashboard?node=" + encodeURIComponent(value);
             router.push(
               next +
                 (active === "History"
@@ -70,28 +66,44 @@ function MachineBar({ id, active }: { id: string; active: string }) {
             );
           }}
         >
-          <option value="local">
-            Local{local?.Name ? " · " + local.Name : ""}
-          </option>
-          {!current && id !== "local" && <option value={id}>{id}</option>}
-          {nodes
-            ?.filter((n) => n.ID !== "local")
-            .map((n) => (
-              <option value={n.ID} key={n.ID}>
-                {n.Name} · {n.ID} · {n.Status}
-              </option>
-            ))}
-        </select>
+          <SelectTrigger
+            aria-label="Select machine"
+            className="md:w-52 lg:w-64"
+          >
+            <SelectValue placeholder="Select machine" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="local">
+              Local{local?.Name ? " · " + local.Name : ""}
+            </SelectItem>
+            {!current && id !== "local" && (
+              <SelectItem value={id}>{id}</SelectItem>
+            )}
+            {nodes
+              ?.filter((n) => n.ID && n.ID !== "local")
+              .map((n) => (
+                <SelectItem value={n.ID} key={n.ID}>
+                  {n.Name} · {n.ID} · {n.Status}
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           {links.map(([name, href]) => (
-            <Link
+            <Button
+              asChild
+              variant={active === name ? "secondary" : "ghost"}
+              size="sm"
+              className="text-xs max-sm:px-2"
               key={name}
-              className="monitor-tab max-sm:px-2"
-              aria-current={active === name ? "page" : undefined}
-              href={href}
             >
-              {name}
-            </Link>
+              <Link
+                aria-current={active === name ? "page" : undefined}
+                href={href}
+              >
+                {name}
+              </Link>
+            </Button>
           ))}
         </div>
       </div>
@@ -111,7 +123,7 @@ export function MonitorShell({
   ...header
 }: ShellProps) {
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-black text-zinc-100">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background text-zinc-100">
       <Header {...header} />
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-hide">
         <MachineBar id={id} active={active} />

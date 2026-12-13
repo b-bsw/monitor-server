@@ -47,7 +47,7 @@ monitor-server/
     ├── Dockerfile                  # bun dev server
     ├── next.config.ts              # rewrites: /auth/*, /api/*, /ping → BACKEND_URL
     ├── public/
-    │   └── sw.js                   # service worker (PWA): network-first pages, cache-first hashed static, SWR other; v2 (session 8 deploy-break fix)
+    │   └── sw.js                   # production PWA v4, network-first pages and immutable Next assets with offline fallback
     ├── app/
     │   ├── globals.css
     │   ├── layout.tsx
@@ -56,10 +56,10 @@ monitor-server/
     │   └── dashboard/page.tsx      # live, fleet, machine details and history views
     ├── components/
     │   ├── HealthSettings.tsx      # HTTP check editor for /api/health-endpoints
-    │   ├── MonitorShell.tsx        # shared header, machine picker, navigation and Card
+    │   ├── MonitorShell.tsx        # shared header, machine picker and navigation
     │   ├── Header.tsx              # clock, connection status, settings and logout
     │   ├── RegisterSW.tsx          # registers /sw.js; reloads once on controllerchange when an updated worker takes over (session 8)
-    │   ├── ui/
+    │   ├── ui/                     # shadcn/ui components and custom charts
     │   │   ├── Ring.tsx            # SVG donut ring with transition
     │   │   └── Sparkline.tsx       # animated smooth bezier sparkline (slide-left on new point); optional `maxOverride` prop for fixed-scale y-axis (used by PingPanel)
     │   └── dashboard/

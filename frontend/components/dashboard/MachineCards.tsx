@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { MetricsResponse, ContainerInfo } from "@/types";
 import { formatBytes } from "@/lib/format";
 import { LiveLayout } from "./LiveLayout";
-import { Card } from "@/components/MonitorShell";
+import { Card } from "@/components/ui/card";
 import { CpuPanel } from "./CpuPanel";
 import { RamPanel } from "./RamPanel";
 import { UptimePanel } from "./UptimePanel";

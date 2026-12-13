@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/ui/button";
 import { ArrowUpRight } from "lucide-react";
 import { Sparkline, sparklineY } from "@/components/ui/Sparkline";
 import { usePing } from "@/hooks/useMetrics";
@@ -52,12 +53,9 @@ export function PingPanel() {
       {/* overlay */}
       {showOverlay && (
         <div className="absolute -inset-4 flex items-center justify-center bg-black/10 backdrop-blur-xs z-10 rounded-xl">
-          <button
-            onClick={start}
-            className="text-sm text-zinc-200 hover:text-white transition-colors px-5 py-2 rounded-lg border border-white/10 hover:border-white/25 bg-white/5 hover:bg-white/10 cursor-pointer"
-          >
+          <Button variant="outline" onClick={start}>
             ping
-          </button>
+          </Button>
         </div>
       )}
 
@@ -83,19 +81,18 @@ export function PingPanel() {
           )}
           {!showOverlay &&
             (running ? (
-              <button
+              <Button
+                variant="outline"
+                size="xs"
                 onClick={stop}
-                className="text-xs text-zinc-400 hover:text-red-400 transition-colors px-3 py-1.5 rounded border border-white/8 hover:border-red-500/30 cursor-pointer"
+                className="hover:text-red-400"
               >
                 stop
-              </button>
+              </Button>
             ) : (
-              <button
-                onClick={start}
-                className="text-xs text-zinc-400 hover:text-white transition-colors px-3 py-1.5 rounded border border-white/8 hover:border-white/20 cursor-pointer"
-              >
+              <Button variant="outline" size="xs" onClick={start}>
                 ping
-              </button>
+              </Button>
             ))}
         </div>
       </div>

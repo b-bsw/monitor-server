@@ -11,7 +11,7 @@ Self-hosted server monitoring dashboard.
 
 ## Stack
 - **Backend**: Go (Gin) — binary inside Alpine Docker container
-- **Frontend**: Next.js 16 + Tailwind CSS v4 + TypeScript
+- **Frontend**: Next.js 16 + Tailwind CSS v4 + shadcn/ui (New York, zinc) + TypeScript
 - **Package manager (frontend)**: bun
 - **Compose**: two files — `backend/docker-compose.yml` (production, used on server) and root `docker-compose.yml` (dev, both services)
 

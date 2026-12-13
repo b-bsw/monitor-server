@@ -1,8 +1,18 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
 import { useState, useEffect } from "react";
 import { Activity, Plus, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/auth";
-import { Card } from "@/components/MonitorShell";
+import { Card } from "@/components/ui/card";
 
 type Check = {
   id: number;
@@ -98,14 +108,14 @@ export function HealthSettings() {
             Health API
           </h2>
           {!editing && (
-            <button
-              className="monitor-secondary"
+            <Button
+              variant="outline"
               disabled={!settings || busy || !!deleting}
               onClick={() => reset(empty)}
             >
               <Plus size={15} />
               Add check
-            </button>
+            </Button>
           )}
         </div>
         {editing && (
@@ -127,8 +137,8 @@ export function HealthSettings() {
               <div className="grid gap-3 md:grid-cols-[1fr_110px_2fr]">
                 <label>
                   Name
-                  <input
-                    className="monitor-field mt-1 w-full"
+                  <Input
+                    className="mt-1 w-full"
                     name="name"
                     required
                     maxLength={120}
@@ -136,24 +146,31 @@ export function HealthSettings() {
                     placeholder="Orders API"
                   />
                 </label>
-                <label>
-                  Method
-                  <select
+                <div>
+                  <label htmlFor="health-method">Method</label>
+                  <Select
                     name="method"
-                    className="monitor-field mt-1 w-full"
                     defaultValue={editing.method}
+                    disabled={busy}
                   >
-                    {Array.from(new Set(["GET", "HEAD", editing.method])).map(
-                      (m) => (
-                        <option key={m}>{m}</option>
-                      ),
-                    )}
-                  </select>
-                </label>
+                    <SelectTrigger id="health-method" className="mt-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.from(new Set(["GET", "HEAD", editing.method])).map(
+                        (m) => (
+                          <SelectItem key={m} value={m}>
+                            {m}
+                          </SelectItem>
+                        ),
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
                 <label>
                   URL
-                  <input
-                    className="monitor-field mt-1 w-full"
+                  <Input
+                    className="mt-1 w-full"
                     type="url"
                     required
                     name="url"
@@ -174,12 +191,12 @@ export function HealthSettings() {
                   Request headers{" "}
                   {editing.has_headers ? "· saved" : "(optional)"}
                 </summary>
-                <textarea
+                <Textarea
                   aria-label="Request headers"
                   name="headers"
                   spellCheck={false}
                   autoComplete="off"
-                  className="monitor-field mt-2 w-full font-mono"
+                  className="mt-2 w-full font-mono"
                   placeholder={'{"Authorization":"Bearer …"}'}
                 />
                 <p className="text-zinc-400">
@@ -188,16 +205,15 @@ export function HealthSettings() {
                 </p>
               </details>
               <div className="flex gap-2">
-                <button className="monitor-primary">
-                  {busy ? "Saving…" : "Save check"}
-                </button>
-                <button
+                <Button>{busy ? "Saving…" : "Save check"}</Button>
+                <Button
+                  variant="outline"
                   type="button"
-                  className="monitor-secondary"
+
                   onClick={() => reset()}
                 >
                   Cancel
-                </button>
+                </Button>
               </div>
             </fieldset>
           </form>
@@ -205,13 +221,15 @@ export function HealthSettings() {
         {error && (
           <div role="alert" className="mt-3 text-xs text-red-400">
             {error}{" "}
-            <button
+            <Button
+              variant="link"
+              size="xs"
               className="underline"
               disabled={busy}
               onClick={() => change("GET")}
             >
               Reload checks
-            </button>
+            </Button>
           </div>
         )}
         {!settings && !error && (
@@ -242,36 +260,52 @@ export function HealthSettings() {
             >
               {deleting === item.id ? (
                 <>
-                  <button
-                    className="monitor-tab text-red-400"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs text-red-400"
                     onClick={() => change("DELETE", item)}
                   >
                     Confirm delete
-                  </button>
-                  <button className="monitor-tab" onClick={() => reset()}>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs"
+                    onClick={() => reset()}
+                  >
                     Cancel
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <>
-                  <button className="monitor-tab" onClick={() => reset(item)}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs"
+                    onClick={() => reset(item)}
+                  >
                     Edit
-                  </button>
-                  <button
-                    className="monitor-tab"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs"
                     onClick={() =>
                       change("PUT", { ...item, enabled: !item.enabled })
                     }
                   >
                     {item.enabled ? "Pause" : "Resume"}
-                  </button>
-                  <button
-                    className="monitor-tab hover:text-red-400"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs hover:text-red-400"
                     aria-label={"Delete " + item.name}
                     onClick={() => confirmDelete(item.id)}
                   >
                     <Trash2 size={15} />
-                  </button>
+                  </Button>
                 </>
               )}
             </fieldset>
