@@ -4,18 +4,36 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"flag"
+	"github.com/joho/godotenv"
 	"log"
 	"monitor-server/agent"
 	"net/http"
 	"net/url"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 )
 
 func main() {
-	endpoint := os.Getenv("MONITOR_URL") + "/api/agent/report"
+	envFile := flag.String("env-file", "", "read agent settings from a private dotenv file")
+	flag.Parse()
+	if *envFile != "" {
+		values, err := godotenv.Read(*envFile)
+		if err != nil {
+			log.Fatal("cannot read agent environment file")
+		}
+		for _, name := range []string{"MONITOR_URL", "MONITOR_TOKEN", "DOCKER_HOST", "SSL_CERT_FILE"} {
+			if v, ok := values[name]; ok {
+				if err = os.Setenv(name, v); err != nil {
+					log.Fatal("invalid agent setting")
+				}
+			}
+		}
+	}
+	endpoint := strings.TrimRight(os.Getenv("MONITOR_URL"), "/") + "/api/agent/report"
 	u, e := url.Parse(endpoint)
 	token := os.Getenv("MONITOR_TOKEN")
 	if e != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || len(token) < 32 {

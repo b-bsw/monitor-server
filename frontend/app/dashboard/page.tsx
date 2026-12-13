@@ -1,7 +1,9 @@
 "use client";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { LocalDashboard } from "@/components/dashboard/LocalDashboard";
+import { MachineCards } from "@/components/dashboard/MachineCards";
 import { Header } from "@/components/Header";
 import { getWsUrl } from "@/hooks/useMetrics";
 import { apiFetch, refreshToken, getToken } from "@/lib/auth";
@@ -371,7 +373,15 @@ function Archive({ id, query }: { id: string; query: string }) {
 function Detail({ id }: { id: string }) {
   const initial = useSearchParams().get("tab") ?? "";
   const [tab, set] = useState(
-      ["Ports", "Services", "Containers"].includes(initial)
+      [
+        "Ports",
+        "Services",
+        "Containers",
+        "Disks",
+        "History",
+        "Processes",
+        "Network",
+      ].includes(initial)
         ? initial
         : "Summary",
     ),
@@ -429,7 +439,7 @@ function Detail({ id }: { id: string }) {
       "Podman stats": x?.["podman stats"],
     },
     Services: {
-      Systemd: r?.Services,
+      Services: r?.Services,
       Restarts: x?.["service restarts"],
       Checks: r?.Checks,
     },
@@ -446,7 +456,7 @@ function Detail({ id }: { id: string }) {
           </p>
         </div>
         {id === "local" && (
-          <Link href="/dashboard/local" className={chip}>
+          <Link href="/dashboard" className={chip}>
             Open live dashboard ↗
           </Link>
         )}
@@ -461,7 +471,7 @@ function Detail({ id }: { id: string }) {
       </div>
       {!r && (
         <p className="text-amber-300 text-sm">
-          No current agent data. Showing the last available Proxmox inventory.
+          No current agent data. Available inventory and history are shown.
         </p>
       )}
       <Tabs
@@ -506,7 +516,8 @@ function Detail({ id }: { id: string }) {
 }
 
 function OverviewPage({ data }: { data: Overview }) {
-  const [tab, set] = useState("Machines"),
+  const initial = useSearchParams().get("tab");
+  const [tab, set] = useState(initial === "Alerts" ? "Alerts" : "Machines"),
     [query, search] = useState(""),
     [kind, filter] = useState("All");
   const nodes = data.nodes,
@@ -560,7 +571,7 @@ function OverviewPage({ data }: { data: Overview }) {
           </p>
           <h1 className="text-3xl font-medium">Overview</h1>
         </div>
-        <Link className={chip} href="/dashboard/local">
+        <Link className={chip} href="/dashboard">
           Local live view ↗
         </Link>
       </div>
@@ -568,7 +579,19 @@ function OverviewPage({ data }: { data: Overview }) {
         {[
           { label: "Machines", v: nodes.length, Icon: Server },
           { label: "Online", v: up, Icon: Activity },
-          { label: "VMs & LXC", v: guests, Icon: Boxes },
+          clusters.length
+            ? { label: "VMs & LXC", v: guests, Icon: Boxes }
+            : {
+                label: "Filesystems",
+                v: nodes.reduce(
+                  (count, n) =>
+                    count +
+                    Object.keys(n.Values).filter((k) => k.startsWith("Disk "))
+                      .length,
+                  0,
+                ),
+                Icon: Boxes,
+              },
           { label: "Alerts", v: data.alerts.length, Icon: TriangleAlert },
         ].map(({ label, v, Icon }) => (
           <div key={label} className={panel + " p-4"}>
@@ -602,12 +625,12 @@ function OverviewPage({ data }: { data: Overview }) {
       <Tabs
         names={[
           "Machines",
-          "Clusters",
+          ...(clusters.length ? ["Clusters"] : []),
           "Storage",
           "Containers",
           "Network & ports",
           "Services",
-          "Backups",
+          ...(clusters.length ? ["Backups"] : []),
           "Alerts",
         ]}
         current={tab}
@@ -664,7 +687,7 @@ function OverviewPage({ data }: { data: Overview }) {
                     ? "Ports"
                     : byTab[tab]
                       ? tab
-                      : "Summary")
+                      : "Live")
                 }
                 className="grid grid-cols-[1fr_auto] md:grid-cols-[2fr_1fr_1fr_1fr_auto] items-center gap-4 p-4 hover:bg-white/5"
               >
@@ -706,21 +729,51 @@ function OverviewPage({ data }: { data: Overview }) {
         </>
       ) : tab === "Alerts" ? (
         <Table title="Current conditions" value={data.alerts} />
+      ) : tab === "Storage" ? (
+        <>
+          {nodes.map((n) => {
+            const disks = Object.entries(n.Values).filter(([key]) =>
+              key.startsWith("Disk "),
+            );
+            if (!disks.length) return null;
+            return (
+              <Link
+                href={"?node=" + encodeURIComponent(n.ID) + "&tab=Disks"}
+                key={n.ID}
+                className={panel + " block p-4 hover:border-teal-400/40"}
+              >
+                <h3 className="text-sm font-medium">
+                  {n.Name || n.ID} · {n.ID}
+                </h3>
+                {disks.map(([key, v]) => (
+                  <div
+                    key={key}
+                    className="mt-3 grid grid-cols-2 gap-3 text-xs"
+                  >
+                    <span className="break-all">{key.slice(5)}</span>
+                    <Meter v={v} />
+                  </div>
+                ))}
+              </Link>
+            );
+          })}
+          {clusters.map(([k, c]) => (
+            <Table key={k} title={k + " · Proxmox storage"} value={c.Storage} />
+          ))}
+          {!clusters.length &&
+            !nodes.some((n) =>
+              Object.keys(n.Values).some((k) => k.startsWith("Disk ")),
+            ) && <p>No filesystem data available</p>}
+        </>
       ) : clusters.length ? (
         clusters.map(([k, c]) => (
           <div className="space-y-4" key={k}>
             <h2>{k}</h2>
-            {tab === "Storage" ? (
-              <Table title="Storage" value={c.Storage} />
-            ) : (
-              Object.entries(c.Details ?? {})
-                .filter(
-                  ([key]) => tab === "Clusters" || /backup|tasks/.test(key),
-                )
-                .map(([key, value]) => (
-                  <Table key={key} title={key} value={value} />
-                ))
-            )}
+            {Object.entries(c.Details ?? {})
+              .filter(([key]) => tab === "Clusters" || /backup|tasks/.test(key))
+              .map(([key, value]) => (
+                <Table key={key} title={key} value={value} />
+              ))}
           </div>
         ))
       ) : (
@@ -730,35 +783,130 @@ function OverviewPage({ data }: { data: Overview }) {
   );
 }
 
+function MachineBar({ id }: { id: string }) {
+  const router = useRouter();
+  const { data: nodes, error } = useData<Machine[]>("/api/nodes", 15000);
+  const current = nodes?.find((n) => n.ID === id);
+  const local = nodes?.find((n) => n.ID === "local");
+  const links = [
+    "Summary",
+    "History",
+    ...(current?.Values.Ports != null ? ["Ports"] : []),
+    ...(current?.Values.Containers != null ? ["Containers"] : []),
+  ];
+  return (
+    <nav
+      aria-label="Machines"
+      className="shrink-0 w-full max-w-5xl mx-auto px-4 pt-3 flex flex-wrap gap-x-4 gap-y-2 items-center text-xs text-zinc-400"
+    >
+      <select
+        aria-label="Select machine"
+        value={id}
+        className="max-w-full sm:max-w-xs truncate rounded-md bg-black border border-white/10 px-2 py-1.5 text-zinc-200"
+        onChange={(e) =>
+          router.push(
+            e.target.value === "local"
+              ? "/dashboard"
+              : "/dashboard?node=" + encodeURIComponent(e.target.value),
+          )
+        }
+      >
+        <option value="local">
+          Local{local?.Name ? " · " + local.Name : ""}
+        </option>
+        {!current && id !== "local" && <option value={id}>{id}</option>}
+        {nodes
+          ?.filter((n) => n.ID !== "local")
+          .map((n) => (
+            <option value={n.ID} key={n.ID}>
+              {n.Name} · {n.ID} · {n.Status}
+            </option>
+          ))}
+      </select>
+      <Link className="hover:text-white" href="/dashboard?view=all">
+        All machines{nodes?.length ? " (" + nodes.length + ")" : ""}
+      </Link>
+      {links.map((t) => (
+        <Link
+          className="hover:text-white"
+          key={t}
+          href={"/dashboard?node=" + id + "&tab=" + t}
+        >
+          {t === "Summary" ? "Details" : t}
+        </Link>
+      ))}
+      <Link
+        className="hover:text-white sm:ml-auto"
+        href="/dashboard?view=all&tab=Alerts"
+      >
+        Alerts
+      </Link>
+      {error && <span className="text-amber-400">Inventory unavailable</span>}
+    </nav>
+  );
+}
+function RemoteLive({ id }: { id: string }) {
+  const { data: n, error } = useData<Machine>("/api/nodes/" + id);
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden bg-black text-zinc-100">
+      <Header connected={!!n && online(n)} />
+      <MachineBar id={id} />
+      <main className="min-h-0 flex-1 overflow-y-auto scrollbar-hide">
+        {n ? (
+          <MachineCards machine={n} />
+        ) : (
+          <p className="mx-auto max-w-5xl p-4 text-sm">{error || "Loading…"}</p>
+        )}
+      </main>
+    </div>
+  );
+}
 function Fleet() {
-  const requested = useSearchParams().get("node");
+  const params = useSearchParams();
+  const requested = params.get("node");
   const id =
     requested && /^[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)*$/.test(requested)
       ? requested
-      : null;
-  const { data, error } = useData<Overview>(id ? "" : "/api/overview");
+      : "local";
+  const all = params.get("view") === "all";
+  const detail = !!params.get("tab") && params.get("tab") !== "Live";
+  const { data, error } = useData<Overview>(all ? "/api/overview" : "");
+  const local = !all && !detail && id === "local";
   useEffect(() => {
-    refreshToken();
-  }, []);
+    if (!local) refreshToken();
+  }, [local]);
+  if (local) return <LocalDashboard toolbar={<MachineBar id="local" />} />;
+  if (!all && !detail) return <RemoteLive key={id} id={id} />;
   return (
-    <div className="min-h-screen bg-black text-zinc-100">
+    <div className="flex h-dvh flex-col overflow-hidden bg-black text-zinc-100">
       <Header />
-      <main className="mx-auto max-w-6xl px-4 py-20">
-        {id ? (
-          <>
+      <main key={all ? "all" : id} className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-5xl px-4 py-4">
+          <div className="flex gap-4 text-xs text-zinc-400 mb-4">
             <Link
-              className="inline-block text-sm text-teal-400 mb-6"
-              href="/dashboard"
+              className="hover:text-white"
+              href={
+                all || id === "local" ? "/dashboard" : "/dashboard?node=" + id
+              }
             >
-              ← Overview
+              ← Live dashboard
             </Link>
-            <Detail key={id} id={encodeURIComponent(id)} />
-          </>
-        ) : data ? (
-          <OverviewPage data={data} />
-        ) : (
-          <p>{error || "Loading…"}</p>
-        )}
+            {!all && (
+              <Link className="hover:text-white" href="/dashboard?view=all">
+                All machines
+              </Link>
+            )}
+          </div>
+          {all ? (
+            data ? (
+              <OverviewPage key={params.get("tab")} data={data} />
+            ) : (
+              <p>{error || "Loading…"}</p>
+            )
+          ) : (
+            <Detail key={id + params.get("tab")} id={id} />
+          )}
+        </div>
       </main>
     </div>
   );

@@ -3,7 +3,7 @@ import type { ContainerInfo } from "@/types"
 
 export function DockerPanel({ containers, onRefresh, refreshing, error }: {
   containers: ContainerInfo[]
-  onRefresh: () => Promise<void>
+  onRefresh?: () => Promise<void>
   refreshing: boolean
   error: string | null
 }) {
@@ -26,7 +26,7 @@ export function DockerPanel({ containers, onRefresh, refreshing, error }: {
             <span className="text-xs text-red-400 font-medium">{failed.length} failed</span>
           )}
           <span className="text-xs text-zinc-600">{running}/{containers.length}</span>
-          <span className="relative group/tip">
+          {onRefresh && <span className="relative group/tip">
             <button
               type="button"
               aria-label="Refresh Docker containers"
@@ -39,7 +39,7 @@ export function DockerPanel({ containers, onRefresh, refreshing, error }: {
             <span role="tooltip" className="pointer-events-none absolute right-0 bottom-full mb-1 z-10 whitespace-nowrap rounded bg-zinc-800 px-2 py-1 text-[10px] text-zinc-200 opacity-0 group-hover/tip:opacity-100 group-focus-within/tip:opacity-100 transition-opacity">
               {refreshing ? "Refreshing Docker…" : "Refresh Docker"}
             </span>
-          </span>
+          </span>}
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 # Proxmox and Linux monitoring
 
-The dashboard starts with the backend machine. Select a machine for details and History.
-Use **Local live view** for the original one-second feed, Docker refresh, ping and HTTP checks.
+The dashboard opens the original live cards with the backend selected. Use the selector below the header to switch to a Proxmox node, VM, LXC or standalone Linux host. Select **Details** or **History** for that machine. **All machines** opens the inventory, storage and cluster views.
+The local view keeps the original one-second feed, Docker refresh, ping and HTTP checks. It falls back to five-second HTTP polling without a WebSocket connection.
 In Docker the backend sees its own network and mounts. Use a native agent to measure the host.
 All dashboard logins share the same read access, including addresses and process names.
 
@@ -47,13 +47,21 @@ sudo sh install-agent.sh ./monitor-agent ./agent.env
 sudo journalctl -u monitor-agent -n 30
 ```
 
-The installer creates a dedicated service account, installs a systemd unit and replaces its environment file. On Linux without systemd, export the two variables in the service manager and run the binary directly. The target must trust the HTTPS certificate. The agent sends outbound reports every five seconds and opens no inbound port. It retries on the next cycle. A missing report for more than 20 seconds marks the agent disconnected.
+The installer creates a dedicated account and replaces its environment file. It detects systemd or OpenRC and starts the appropriate service. On OpenRC use `rc-service monitor-agent status` instead of journalctl. For other init systems the installer prints the command to supervise. For minimal systems without account management tools, run the binary directly as an unprivileged user with a private file owned by that user.
+
+```sh
+./monitor-agent --env-file ./agent.env
+```
+
+A standalone Linux machine needs only an entry under `agents` such as `linux.db` and its token. Leave `clusters` unset. The dashboard hides Proxmox-specific tabs and lists Linux mounts under Storage. Core CPU, memory, filesystem, process and socket collection uses Linux kernel interfaces independently of Docker, Proxmox and the init system.
+
+The target must trust the HTTPS certificate. The agent sends outbound reports every five seconds and opens no inbound port. It retries on the next cycle. A missing report for more than 20 seconds marks the agent disconnected.
 
 ### Visibility and permissions
 
 - Process ownership and I/O depend on procfs visibility. A missing owner can appear as PID 0. The agent reads its own network namespace. Docker published bindings are separate from socket listeners. Short-lived connections can be missed between ten-second samples.
 - The Compose backend uses an isolated Unix socket proxy allowing ping and container listing only. The native agent supports a separately managed Docker endpoint via `DOCKER_HOST`. Limit it to ping, list, and optionally inspect and one-shot stats. Protect inspection access because it may expose configuration. Avoid granting the service account direct unrestricted Docker access. Podman shows containers visible to the service user.
-- Optional tools include `lsblk`, `ip`, `lvs`, `smartctl`, `zpool`, `zfs`, `ceph`, `systemctl`, `journalctl`, `podman` and `apt`. Install only relevant tools. Device and journal access need separate permissions. Check Summary and Diagnostics for unavailable data. SMART refreshes every 15 minutes. APT checks the local package index every six hours. The reboot flag uses the Debian marker.
+- Optional tools include `lsblk`, `ip`, `lvs`, `smartctl`, `zpool`, `zfs`, `ceph`, `systemctl`, `journalctl`, `podman` and `apt`. Install only relevant tools. Device and journal access need separate permissions. Check Summary and Diagnostics for unavailable data. SMART refreshes every 15 minutes. The agent checks local package indexes every six hours using apk, apt, dnf, yum, pacman or zypper when available. Counts depend on cache freshness. The reboot flag uses the Debian marker.
 - Storage diagnostics distinguish physical devices, filesystems, logical volumes and pools. Avoid summing overlapping layers. Forecasts use the observed percentage change across the selected time range with at least six hours and 300 samples.
 
 ## History and alerts

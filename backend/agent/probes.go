@@ -70,6 +70,9 @@ func run(r *Report, key, bin string, args ...string) string {
 	if e != nil {
 		status := "unavailable"
 		var exit *exec.ExitError
+		if key == "updates" && errors.As(e, &exit) && ((bin == "dnf" || bin == "yum") && exit.ExitCode() == 100 || bin == "pacman" && exit.ExitCode() == 1 && len(exit.Stderr) == 0) {
+			return strings.TrimSpace(string(b))
+		}
 		if key == "OOM" && errors.As(e, &exit) && exit.ExitCode() == 1 && len(exit.Stderr) == 0 {
 			return ""
 		}
@@ -108,6 +111,22 @@ func (p *Probes) services(r *Report) {
 		r.Extra["podman"] = pods
 		probeJSON(r, "podman stats", "podman", "stats", "--no-stream", "--format", "json")
 	}
+	if _, err := os.Stat("/run/systemd/system"); err != nil {
+		if _, err := exec.LookPath("rc-status"); err == nil {
+			raw := run(r, "openrc", "rc-status", "-a", "-C")
+			if r.Errors["openrc"] == "" {
+				r.Services = parseOpenRC(raw)
+				r.Extra["service manager"] = "OpenRC"
+				for _, unit := range r.Services {
+					r.Checks["Service failed "+unit.Name] = unit.ActiveState == "failed"
+				}
+			}
+		} else {
+			r.Errors["services"] = "unsupported"
+		}
+		return
+	}
+	r.Extra["service manager"] = "systemd"
 	raw := run(r, "systemd", "systemctl", "show", "--type=service", "--all", "--property=Id,LoadState,ActiveState,SubState,NRestarts", "*.service")
 	rows := []map[string]string{}
 	for _, block := range strings.Split(raw, "\n\n") {
@@ -181,13 +200,5 @@ func smart(r *Report) {
 			}
 		}
 		r.Extra[key] = out
-	}
-}
-func updates(r *Report) {
-	_, e := os.Stat("/var/run/reboot-required")
-	r.Extra["reboot required"] = e == nil
-	raw := run(r, "updates", "apt", "list", "--upgradable")
-	if r.Errors["updates"] == "" {
-		r.Extra["pending updates"] = strings.Count(raw, "\n")
 	}
 }

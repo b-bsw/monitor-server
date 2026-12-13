@@ -105,10 +105,10 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="h-screen relative bg-black text-zinc-100 overflow-hidden">
+    <div className="flex h-dvh flex-col overflow-hidden bg-black text-zinc-100">
       <Header page="settings" />
 
-      <div className="h-full overflow-y-auto scrollbar-hide pt-12">
+      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-hide">
         <main className="max-w-5xl mx-auto p-4 sm:p-8 pb-12">
           <div className="mb-7">
             <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-600 mb-2">

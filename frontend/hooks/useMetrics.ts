@@ -166,6 +166,30 @@ export function useMetrics() {
     }
   }, [fetchServices, reconnectNonce, applyServices])
 
+  // Keep the live view usable behind proxies without WebSocket upgrades.
+  useEffect(() => {
+    if (connected || !getToken()) return
+    const controller = new AbortController()
+    const { signal } = controller
+    let timer: ReturnType<typeof setTimeout>
+    async function poll() {
+      try {
+        const snapshot = await apiFetch<MetricsResponse | null>("/api/metrics", { signal })
+        if (snapshot && !signal.aborted) {
+          setMetrics(snapshot)
+          setLastUpdated(new Date())
+        }
+        const services = await apiFetch<ServicesResponse | null>("/api/services", { signal })
+        if (services && !signal.aborted) applyServices(services)
+      } catch {
+        // The WebSocket reconnect loop and this poll retry independently.
+      }
+      if (!signal.aborted) timer = setTimeout(poll, 5000)
+    }
+    timer = setTimeout(poll, 1200)
+    return () => { controller.abort(); clearTimeout(timer) }
+  }, [connected, applyServices])
+
   return { metrics, services, error, lastUpdated, connected, reconnect, refetchServices: fetchServices, refreshDocker, dockerRefreshing, dockerError }
 }
 

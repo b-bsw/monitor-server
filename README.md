@@ -11,7 +11,7 @@ passcode login.
 - **Realtime**: WebSocket (`/ws?token=`) — metrics every ~1s, services every ~5s
 - **Auth**: single shared passcode (JWT, 12h expiry) or WebAuthn passkey
 
-Open `/dashboard` for the fleet or `/dashboard/local` for the original live view.
+Open `/dashboard` for the original live cards. Use the machine picker to switch hosts, or **All machines** for the fleet. The old `/dashboard/local` link redirects to the local cards.
 SQLite stores seven days of one-minute summaries and 24 hours of sampled
 connection details in `backend/data/` alongside passkeys and ntfy settings.
 See the [Proxmox and Linux agent guide](backend/docs/fleet.md).
