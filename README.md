@@ -75,8 +75,27 @@ bun run dev
 | `NEXT_PUBLIC_WS_URL` | frontend | WebSocket base URL | `ws://localhost:8000` |
 | `BACKEND_URL` | frontend | internal URL for Next.js rewrites | `http://backend:8000` |
 | `PING_ALLOW_PRIVATE` | backend | allow authenticated host probes to private/LAN addresses | `false` |
+| `HEALTH_ALLOW_PRIVATE` | backend | allow new health checks to reach private and loopback addresses | `false` |
 
-Custom HTTP health checks are configured in `backend/config.yaml`, not env vars.
+## HTTP health checks
+
+Open **Settings → Health API** or select **Manage** on the local dashboard.
+Add, edit, pause, resume or delete checks without restarting the server.
+The backend imports `health_endpoints` from `backend/config.yaml` once into
+`data/fleet.sqlite` (table `health_settings`). Later YAML changes have no effect,
+even if you delete all checks. Keep the data volume across deployments.
+
+Checks run from the backend using GET or HEAD with a five-second timeout.
+HTTP 200–399 counts as healthy. Redirects are reported without following them.
+For LAN or localhost checks, set `HEALTH_ALLOW_PRIVATE=true` and restart the
+backend. Imported URLs retain their original access until the URL changes.
+Only enable private access if you trust everyone who can edit checks.
+
+Put credentials in request headers. URLs are visible to dashboard users.
+Headers are stored in plaintext in SQLite and omitted from API responses.
+Protect the database and backups. Leave the headers field blank to keep saved
+values or enter `{}` to clear them. Changing the URL requires clearing or
+replacing any saved headers.
 
 ## Features
 

@@ -110,6 +110,7 @@ export interface SystemdUnit {
 }
 
 export interface HealthResult {
+  id: number
   name: string
   url: string
   status_code: number

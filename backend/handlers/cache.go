@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"monitor-server/collectors"
+	"monitor-server/config"
 
 	"github.com/gin-gonic/gin"
 )
@@ -17,6 +18,8 @@ const (
 // Serializes service collection through publication, including manual Docker refreshes.
 var servicesCollectMu sync.Mutex
 
+var healthTargets = func() []config.HealthEndpoint { return nil }
+var servicesChanged = make(chan struct{}, 1)
 var collectDocker = collectors.GetDockerContainers
 
 var cache = struct {
@@ -58,10 +61,12 @@ func StartCache() {
 	// services refresh independently (slower)
 	go func() {
 		// first run already done above; subsequent independent runs
-		time.Sleep(servicesRefresh)
 		for {
+			select {
+			case <-time.After(servicesRefresh):
+			case <-servicesChanged:
+			}
 			refreshServices()
-			time.Sleep(servicesRefresh)
 		}
 	}()
 }
@@ -191,7 +196,7 @@ func gatherServices() gin.H {
 	wg.Add(3)
 	go func() { defer wg.Done(); containers, dockerErr = collectDocker() }()
 	go func() { defer wg.Done(); units, systemdErr = collectors.GetSystemdUnits() }()
-	go func() { defer wg.Done(); health = collectors.CheckHealthEndpoints() }()
+	go func() { defer wg.Done(); health = collectors.CheckHealthEndpoints(healthTargets()) }()
 	wg.Wait()
 
 	errs := map[string]string{}

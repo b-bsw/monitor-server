@@ -1,18 +1,19 @@
+import Link from "next/link"
 import type { HealthResult } from "@/types"
 
 export function HealthPanel({ health }: { health: HealthResult[] }) {
-  if (health.length === 0) return null
   const healthy = health.filter((h) => h.healthy).length
 
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <span className="text-xs text-zinc-400">Health</span>
-        <span className="text-xs text-zinc-400">{healthy}/{health.length}</span>
+        <span className="text-xs text-zinc-400">Health · {healthy}/{health.length}</span>
+        <Link href="/settings#health-checks" className="text-xs text-zinc-300 hover:underline">{health.length ? "Manage" : "Add health check"}</Link>
       </div>
+      {!health.length && <p className="text-xs text-zinc-400">No active checks</p>}
       <div className="space-y-2">
         {health.map((h) => (
-          <div key={h.url} className="flex items-center gap-2">
+          <div key={h.id} className="flex items-center gap-2">
             <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${h.healthy ? "bg-green-400" : "bg-red-500"}`} />
             <span className="text-sm text-zinc-300 truncate flex-1">{h.name}</span>
             <span className="text-xs text-zinc-400 tabular-nums shrink-0">

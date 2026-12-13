@@ -69,7 +69,7 @@ export function LocalDashboard() {
           network={<NetPanel network={metrics.network ?? []} />}
           disk={<DiskPanel disks={metrics.disks ?? []} />}
           ping={<PingPanel />}
-          health={health.length > 0 ? <HealthPanel health={health} /> : null}
+          health={<HealthPanel health={health} />}
           containers={
             <DockerPanel
               containers={containers}

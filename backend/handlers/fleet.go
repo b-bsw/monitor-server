@@ -84,6 +84,13 @@ func StartFleet(ctx context.Context, r *gin.Engine, protected *gin.RouterGroup) 
 	if e != nil {
 		return e
 	}
+	checks, err := openHealthStore(h.db, config.C.HealthEndpoints)
+	if err != nil {
+		h.db.Close()
+		return err
+	}
+	checks.register(protected)
+	healthTargets = checks.active
 	f.h = h
 	r.GET("/ws", f.WS)
 	r.POST("/api/agent/report", f.ingest)

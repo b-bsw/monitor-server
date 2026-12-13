@@ -7,6 +7,10 @@ metadata:
 
 # Design Decisions
 
+## Editable HTTP health checks (2026-12-13)
+
+The authenticated /api/health-endpoints routes in handlers/health_endpoints.go store versioned settings in fleet.sqlite. Seed from YAML only when the settings row is missing. New URLs follow HEALTH_ALLOW_PRIVATE at dial time. Never return custom header values or carry them to a changed URL. Changes trigger service collection. /healthz remains independent.
+
 ## Fleet monitoring and common UI (2026-12-13)
 
 The default view remains the local live dashboard. Fleet inventory, individual hosts and history use the same page frame. The original header occupies layout space because an absolute header and per-page padding caused overlap. Live cards share the height of the tallest card in their row. Auto-sized rows avoid forcing the same height across the dashboard. Mobile preserves the original reading order.

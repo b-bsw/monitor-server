@@ -42,7 +42,6 @@ func main() {
 	if err := handlers.InitNotifications(); err != nil {
 		log.Fatalf("failed to initialize notification settings: %v", err)
 	}
-	handlers.StartCache()
 	handlers.InitPasskey()
 
 	gin.SetMode(gin.ReleaseMode)
@@ -96,6 +95,7 @@ func main() {
 	if err := handlers.StartFleet(fleetCtx, r, protected); err != nil {
 		log.Fatal(err)
 	}
+	handlers.StartCache()
 	server := &http.Server{
 		Addr:              ":" + port,
 		Handler:           r,

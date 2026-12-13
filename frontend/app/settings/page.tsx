@@ -11,6 +11,7 @@ import {
   deletePasskey,
 } from "@/lib/auth";
 import { MonitorShell, Card } from "@/components/MonitorShell";
+import { HealthSettings } from "@/components/HealthSettings";
 import { NotificationSettings } from "@/components/NotificationSettings";
 import type { PasskeyInfo } from "@/types";
 import { Fingerprint, Trash2 } from "lucide-react";
@@ -107,6 +108,7 @@ export default function SettingsPage() {
   return (
     <MonitorShell page="settings" active="Settings">
       <h1 className="monitor-heading mb-4">Settings</h1>
+      <HealthSettings />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
         <NotificationSettings />
 

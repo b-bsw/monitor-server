@@ -14,7 +14,7 @@ monitor-server/
 │   ├── docker-compose.yml          # PRODUCTION compose (used on server) ← always edit this one
 │   ├── main.go                     # Gin server, routes, calls handlers.StartCache()
 │   ├── go.mod / go.sum
-│   ├── config.yaml                 # health endpoints, optional Proxmox and agent mappings
+│   ├── config.yaml                 # initial health checks, optional Proxmox and agent mappings
 │   ├── Dockerfile                  # multi-stage Alpine
 │   ├── config/
 │   │   └── config.go
@@ -55,6 +55,7 @@ monitor-server/
     │   ├── login/page.tsx
     │   └── dashboard/page.tsx      # live, fleet, machine details and history views
     ├── components/
+    │   ├── HealthSettings.tsx      # HTTP check editor for /api/health-endpoints
     │   ├── MonitorShell.tsx        # shared header, machine picker, navigation and Card
     │   ├── Header.tsx              # clock, connection status, settings and logout
     │   ├── RegisterSW.tsx          # registers /sw.js; reloads once on controllerchange when an updated worker takes over (session 8)

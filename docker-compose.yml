@@ -13,6 +13,7 @@ services:
       - DOCKER_HOST=unix:///run/monitor/docker.sock
       - PASSCODE=${PASSCODE}
       - JWT_SECRET=${JWT_SECRET}
+      - HEALTH_ALLOW_PRIVATE=${HEALTH_ALLOW_PRIVATE:-false}
       - PORT=${PORT:-8000}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:${FRONTEND_PORT:-3000}}
       - PING_ALLOW_PRIVATE=${PING_ALLOW_PRIVATE:-false}

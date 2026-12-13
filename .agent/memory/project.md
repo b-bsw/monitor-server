@@ -47,7 +47,7 @@ Self-hosted server monitoring dashboard.
 - Top 20 processes (by CPU%, sortable in frontend by CPU/MEM/name/PID)
 - Host info: hostname, OS (from bind-mounted `/host/os-release`), kernel, CPU model, local IPs (from `/proc/1/net/fib_trie`)
 - Docker containers (all, failed highlighted)
-- Custom HTTP health endpoints (hardcoded in `config.yaml`)
+- Custom HTTP checks managed in Settings → Health API and stored in fleet.sqlite. YAML seeds the list once.
 
 ## Systemd
 - Service details are available in the machine details view. The agent detects systemd and OpenRC. Other supervisors can run the binary with `--env-file`.

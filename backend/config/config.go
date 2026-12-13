@@ -7,6 +7,8 @@ import (
 )
 
 type HealthEndpoint struct {
+	ID      int64             `yaml:"-"`
+	Trusted bool              `yaml:"-"`
 	Name    string            `yaml:"name"`
 	URL     string            `yaml:"url"`
 	Method  string            `yaml:"method"`
