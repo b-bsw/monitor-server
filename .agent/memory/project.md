@@ -41,6 +41,7 @@ Self-hosted server monitoring dashboard.
 ## Metrics collected
 - Expand the CPU card for live logical CPU usage. Local metrics use cpu.per_core and fleet reports use Extra.cores. Expansion is saved per machine in localStorage.
 - CPU usage % + core count + load avg (1/5/15m) + temperature (sensor-based, optional)
+- Optional ram.speed reports configured MT/s or labeled module ratings from udev or SMBIOS Type 17. Docker can use docker-compose.ram.yml.
 - RAM used/total/free/% + Swap used/total/free/%
 - Disk per-mountpoint used/total/free/%
 - Network per-interface bytes sent/recv + per-second rate deltas

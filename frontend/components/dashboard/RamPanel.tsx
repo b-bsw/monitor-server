@@ -35,6 +35,13 @@ export function RamPanel({ ram, swap }: { ram: RAMInfo; swap?: SwapInfo }) {
         </div>
       </div>
 
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-white/[0.06] pt-3 text-xs">
+        <span className="text-zinc-400">{ram.speed?.rated ? "RAM speed (rated)" : "RAM speed"}</span>
+        <span className="tabular-nums text-zinc-200">
+          {ram.speed?.rates_mts?.length ? ram.speed.rates_mts.join(" / ") + " MT/s" : "—"}
+        </span>
+      </div>
+
       {swap && swap.total > 0 && (
         <div className="mt-3 pt-3 border-t border-white/[0.06]">
           <div className="flex items-center justify-between mb-1.5">

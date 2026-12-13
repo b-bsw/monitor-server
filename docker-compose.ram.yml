@@ -1,0 +1,10 @@
+# Optional for Linux hosts with udev memory metadata.
+services:
+  backend:
+    volumes:
+      - type: bind
+        source: /run/udev/data/+dmi:id
+        target: /host/dmi-memory
+        read_only: true
+        bind:
+          create_host_path: false

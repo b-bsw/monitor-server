@@ -24,10 +24,11 @@ type CPUInfo struct {
 }
 
 type RAMInfo struct {
-	Total       uint64  `json:"total"`
-	Used        uint64  `json:"used"`
-	Free        uint64  `json:"free"`
-	UsedPercent float64 `json:"used_percent"`
+	Speed       *MemorySpeed `json:"speed,omitempty"`
+	Total       uint64       `json:"total"`
+	Used        uint64       `json:"used"`
+	Free        uint64       `json:"free"`
+	UsedPercent float64      `json:"used_percent"`
 }
 
 type DiskInfo struct {
@@ -108,6 +109,7 @@ func GetRAM() (RAMInfo, error) {
 		return RAMInfo{}, err
 	}
 	return RAMInfo{
+		Speed:       memorySpeed(),
 		Total:       v.Total,
 		Used:        v.Used,
 		Free:        v.Free,

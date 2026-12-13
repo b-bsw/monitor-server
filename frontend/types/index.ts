@@ -5,6 +5,7 @@ export interface CPUInfo {
 }
 
 export interface RAMInfo {
+  speed?: { rates_mts: number[]; rated: boolean }
   total: number
   used: number
   free: number

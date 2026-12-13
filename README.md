@@ -97,6 +97,20 @@ Protect the database and backups. Leave the headers field blank to keep saved
 values or enter `{}` to clear them. Changing the URL requires clearing or
 replacing any saved headers.
 
+## RAM speed
+
+The Memory card shows firmware-configured transfer rates in MT/s. If only the
+module rating is available, the card labels it as rated. A dash means the
+machine did not expose a speed. Restart the backend or agent after changing RAM.
+Rebuild remote Linux agents to report this field.
+
+For Docker on Linux, if `/run/udev/data/+dmi:id` exists on the host, include
+the read-only mount when deploying the backend from the project root.
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.ram.yml up -d --build backend
+```
+
 ## Features
 
 - CPU, RAM, swap, disk, network, load average, uptime, CPU temperature

@@ -26,6 +26,7 @@ import { MachineCards } from "@/components/dashboard/MachineCards";
 import { MonitorShell } from "@/components/MonitorShell";
 import { useData } from "@/hooks/useData";
 import { refreshToken } from "@/lib/auth";
+import type { RAMInfo } from "@/types";
 import { formatBytes } from "@/lib/format";
 import {
   ChevronRight,
@@ -393,6 +394,7 @@ function Detail({ id }: { id: string }) {
   if (!n) return <p>{error || "Loading…"}</p>;
   const r = n.Report,
     x = r?.Extra;
+  const memory = r?.RAM as RAMInfo | undefined;
   const groups: Record<string, Row> = {
     Summary: {
       Proxmox: n.Resource,
@@ -414,7 +416,17 @@ function Detail({ id }: { id: string }) {
       MHz: x?.MHz,
     },
     Memory: {
-      RAM: r?.Errors?.ram ? null : r?.RAM,
+      RAM: r?.Errors?.ram
+        ? null
+        : memory?.speed?.rates_mts?.length
+          ? {
+              ...memory,
+              speed:
+                memory.speed.rates_mts.join(" / ") +
+                " MT/s" +
+                (memory.speed.rated ? " (rated)" : ""),
+            }
+          : memory,
       Swap: r?.Swap,
       Available: x?.["available bytes"],
       Pressure: x?.["memory pressure"],
