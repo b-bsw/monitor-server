@@ -23,10 +23,10 @@ export function DiskPanel({ disks }: { disks: DiskInfo[] }) {
           return (
             <div key={d.path}>
               <div className="flex justify-between items-baseline mb-1">
-                <span className="text-sm text-zinc-300 truncate max-w-[140px]">
+                <span className="text-sm text-zinc-300 min-w-0 truncate pr-3">
                   {d.path}
                 </span>
-                <span className={`text-xs tabular-nums ${textColor}`}>
+                <span className={`shrink-0 text-xs tabular-nums ${textColor}`}>
                   {d.used_percent.toFixed(0)}%
                 </span>
               </div>

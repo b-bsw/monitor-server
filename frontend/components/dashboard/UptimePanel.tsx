@@ -6,7 +6,7 @@ export function UptimePanel({ uptime, host }: { uptime: UptimeInfo; host?: HostI
       {/* Uptime */}
       <div>
         <div className="text-xs text-zinc-400 mb-1">Uptime</div>
-        <div className="flex items-baseline gap-1 tabular-nums">
+        <div className="flex flex-wrap items-baseline gap-1 tabular-nums">
           {uptime.days > 0 && (
             <><span className="text-2xl font-semibold text-white">{uptime.days}</span><span className="text-sm text-zinc-400 mr-1">d</span></>
           )}
@@ -37,7 +37,7 @@ function Row({ label, value, truncate }: { label: string; value: string; truncat
   return (
     <div className="flex items-baseline justify-between gap-2">
       <span className="text-xs text-zinc-400 shrink-0">{label}</span>
-      <span className={`text-xs text-zinc-400 text-right ${truncate ? "truncate max-w-[160px]" : ""}`}>{value || "—"}</span>
+      <span className={`text-xs text-zinc-400 text-right ${truncate ? "min-w-0 truncate" : ""}`}>{value || "—"}</span>
     </div>
   )
 }

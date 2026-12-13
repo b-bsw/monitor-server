@@ -48,7 +48,7 @@ function MachineBar({ id, active }: { id: string; active: string }) {
   return (
     <nav
       aria-label="Machines"
-      className="shrink-0 mx-auto w-full max-w-5xl px-4 pt-4"
+      className="w-full shrink-0 pt-4"
     >
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
         <Select
@@ -125,7 +125,7 @@ export function MonitorShell({
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-zinc-100">
       <Header {...header} />
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-hide">
+      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 sm:px-6 scrollbar-hide">
         <MachineBar id={id} active={active} />
         <div className="monitor-content flex-auto">{children}</div>
       </main>

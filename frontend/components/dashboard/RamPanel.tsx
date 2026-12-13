@@ -28,9 +28,9 @@ export function RamPanel({ ram, swap }: { ram: RAMInfo; swap?: SwapInfo }) {
           <div className={`text-2xl font-semibold tabular-nums leading-tight ${color}`}>
             {pct.toFixed(1)}<span className="text-sm text-zinc-400 ml-0.5">%</span>
           </div>
-          <div className="flex items-end justify-between">
-            <span className="text-xs text-zinc-400">{formatBytes(ram.used)} used</span>
-            <Sparkline data={history} height={16} color={pct > 75 ? "#eab308" : "#22c55e"} />
+          <div className="flex items-end justify-between gap-2">
+            <span className="shrink-0 text-xs text-zinc-400">{formatBytes(ram.used)} used</span>
+            <div className="min-w-0 flex-1"><Sparkline data={history} height={16} color={pct > 75 ? "#eab308" : "#22c55e"} /></div>
           </div>
         </div>
       </div>

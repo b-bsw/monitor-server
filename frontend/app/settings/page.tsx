@@ -112,7 +112,7 @@ export default function SettingsPage() {
     <MonitorShell page="settings" active="Settings">
       <h1 className="monitor-heading mb-4">Settings</h1>
       <HealthSettings />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_clamp(300px,25vw,420px)] items-start">
         <NotificationSettings />
 
         <Card>

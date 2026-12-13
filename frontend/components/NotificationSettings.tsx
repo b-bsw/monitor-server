@@ -325,7 +325,7 @@ export function NotificationSettings() {
                   Set 0 to disable a rule
                 </span>
               </div>
-              <div className="grid sm:grid-cols-2 gap-3">
+              <div className="grid sm:grid-cols-2 2xl:grid-cols-3 gap-3">
                 {rules.map(({ key, label, hint, icon: Icon, max }) => (
                   <label
                     key={key}

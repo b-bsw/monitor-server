@@ -21,9 +21,9 @@ export function LiveLayout(panels: Panels) {
 
   return (
     <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-6">
-      <Card className="sm:col-span-2">{panels.cpu}</Card>
-      <Card className="sm:col-span-2">{panels.memory}</Card>
-      <Card className="sm:col-span-2">{panels.uptime}</Card>
+      <Card className="sm:col-span-3 md:col-span-2">{panels.cpu}</Card>
+      <Card className="sm:col-span-3 md:col-span-2">{panels.memory}</Card>
+      <Card className="sm:col-span-6 md:col-span-2">{panels.uptime}</Card>
 
       <Card className="sm:col-span-3">{panels.network}</Card>
       <Card className="sm:col-span-3">{panels.disk}</Card>

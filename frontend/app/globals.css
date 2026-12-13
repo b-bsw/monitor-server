@@ -72,7 +72,7 @@ body {
     @apply text-lg font-semibold leading-7 text-white;
   }
   .monitor-content {
-    @apply mx-auto w-full max-w-5xl min-w-0 p-4;
+    @apply w-full min-w-0 py-4;
     overflow-wrap: anywhere;
   }
 }

@@ -498,7 +498,7 @@ function Detail({ id }: { id: string }) {
             <div
               className={
                 tab === "Summary"
-                  ? "grid gap-4 md:grid-cols-2 items-start"
+                  ? "grid gap-4 md:grid-cols-2 items-stretch"
                   : "space-y-4"
               }
             >
