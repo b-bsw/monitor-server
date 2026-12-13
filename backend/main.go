@@ -39,9 +39,6 @@ func main() {
 		port = "8000"
 	}
 
-	if err := handlers.InitNotifications(); err != nil {
-		log.Fatalf("failed to initialize notification settings: %v", err)
-	}
 	handlers.InitPasskey()
 
 	gin.SetMode(gin.ReleaseMode)

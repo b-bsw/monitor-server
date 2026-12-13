@@ -7,6 +7,9 @@ metadata:
 
 # Design Decisions
 
+## SQLite settings
+The notification worker starts after settings migration on the fleet connection. Legacy notification clients can omit the version. The current UI supplies it to reject stale changes. Dashboard resets store a null payload and advance the revision so old editors cannot recreate removed layouts. Versions track the target scope even when values are inherited.
+
 ## Live per-core CPU usage
 
 Sample logical processors once per collection interval, since gopsutil maintains per-process CPU deltas. Local fleet reports reuse cached samples. Proxmox resources without an agent retain aggregate usage only. The expandable grid uses up to eight columns and scrolls at half the viewport height.

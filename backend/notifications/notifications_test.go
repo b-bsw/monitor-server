@@ -2,10 +2,11 @@ package notifications
 
 import (
 	"context"
+	"database/sql"
 	"io"
+	_ "modernc.org/sqlite"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -13,23 +14,38 @@ import (
 )
 
 func TestSettingsPersistenceAndTokenSemantics(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "data", "notifications.json")
-	store, err := Open(path)
+	dir := t.TempDir()
+	db, err := sql.Open("sqlite", filepath.Join(dir, "fleet.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = Migrate(tx, filepath.Join(dir, "notifications.json")); err != nil {
+		t.Fatal(err)
+	}
+	if err = tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	store, err := Open(db)
 	if err != nil {
 		t.Fatal(err)
 	}
 	s, _ := store.Snapshot()
 	s.Subscribe = "test-topic"
 	token := "secret"
-	if err = store.Save(s, &token); err != nil {
+	if err = store.Save(s, &token, nil); err != nil {
 		t.Fatal(err)
 	}
 	s.Token = ""
 	s.CPU = 80
-	if err = store.Save(s, nil); err != nil {
+	if err = store.Save(s, nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	reopened, err := Open(path)
+	reopened, err := Open(db)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,16 +53,12 @@ func TestSettingsPersistenceAndTokenSemantics(t *testing.T) {
 	if saved.Token != token || saved.CPU != 80 {
 		t.Fatal("settings or token lost")
 	}
-	info, _ := os.Stat(path)
-	if info.Mode().Perm() != 0600 {
-		t.Fatalf("permissions: %v", info.Mode())
-	}
 	s.BaseURL = "https://other.example"
-	if store.Save(s, nil) == nil {
+	if store.Save(s, nil, nil) == nil {
 		t.Fatal("must not forward existing token to changed server")
 	}
 	empty := ""
-	if err = store.Save(s, &empty); err != nil {
+	if err = store.Save(s, &empty, nil); err != nil {
 		t.Fatal(err)
 	}
 	saved, _ = store.Snapshot()
@@ -54,7 +66,7 @@ func TestSettingsPersistenceAndTokenSemantics(t *testing.T) {
 		t.Fatal("token not cleared")
 	}
 	s.RAM = 101
-	if store.Save(s, nil) == nil {
+	if store.Save(s, nil, nil) == nil {
 		t.Fatal("accepted invalid threshold")
 	}
 	saved, _ = store.Snapshot()

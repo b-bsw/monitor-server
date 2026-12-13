@@ -89,6 +89,11 @@ func StartFleet(ctx context.Context, r *gin.Engine, protected *gin.RouterGroup) 
 		h.db.Close()
 		return err
 	}
+	if err = initSettings(h.db, "data/notifications.json", protected); err != nil {
+		h.db.Close()
+		return fmt.Errorf("initialize settings: %w", err)
+	}
+	go notificationLoop()
 	checks.register(protected)
 	healthTargets = checks.active
 	f.h = h

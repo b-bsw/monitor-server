@@ -36,6 +36,7 @@ type Settings = {
   recovery: boolean;
 };
 type Response = {
+  version: number;
   settings: Settings;
   has_token: boolean;
   last_success: string | null;
@@ -140,6 +141,7 @@ export function NotificationSettings() {
         method: "PUT",
         body: JSON.stringify({
           ...form,
+          version: saved?.version,
           ...(clearToken ? { token: "" } : token ? { token } : {}),
         }),
       });

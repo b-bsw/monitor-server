@@ -7,6 +7,7 @@ import (
 	"math"
 	_ "modernc.org/sqlite"
 	"monitor-server/agent"
+	"os"
 	"time"
 )
 
@@ -29,6 +30,16 @@ type history struct {
 }
 
 func openHistory(path string) (*history, error) {
+	// The fleet database now holds credentials as well as time series.
+	file, e := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600)
+	if e != nil {
+		return nil, e
+	}
+	e = file.Chmod(0600)
+	file.Close()
+	if e != nil {
+		return nil, e
+	}
 	db, e := sql.Open("sqlite", path)
 	if e != nil {
 		return nil, e

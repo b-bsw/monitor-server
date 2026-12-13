@@ -1,0 +1,48 @@
+# Monitor Server roadmap
+
+Work on one phase at a time. Status transitions are Pending → In Progress → Testing → Completed. Update this file and the memory index, record verification, make one Git commit per completed phase and stop at each delivery boundary.
+
+## 1. Settings SQLite — Completed
+- [x] Use fleet.sqlite with WAL, transactional migrations and version checks.
+- [x] Import notifications.json once, preserve token and backup, keep notification and health contracts. Leave credentials, passkeys and system configuration in place.
+- [x] Add authenticated preferences, default/TV layouts with per-node overrides and reset, and TV settings endpoints.
+- [x] Verify restart, conflicts, rollback, authentication and notification delivery.
+
+Verification passed with temporary SQLite databases and a local ntfy test server, including import, rollback, restart, conflicts, redaction and reset. Go tests, race tests, vet, TypeScript, lint and the Next.js build passed. Chromium saved notification settings twice at all eight target widths using mocked responses. Production data was not migrated during testing.
+
+## 2. Customizable Dashboard — Pending
+- [ ] Add shadcn and dnd-kit edit mode with pointer, keyboard and touch reorder, visibility, widths, save, cancel and reset.
+- [ ] Use a 12-column grid with 3/4/6/8/12 spans, tablet minimums, single-column mobile, full-row expansions and the original defaults. Reflow unavailable cards without losing configuration.
+- [ ] Resolve node override → shared profile → built-in layout. Separate normal and TV. Honor existing per-machine CPU expansion preferences.
+- [ ] Verify persistence, machine switching and layout restoration.
+
+## 3. Fullscreen / TV Mode — Pending
+- [ ] Add /dashboard?tv=1 with optional browser fullscreen and Wake Lock, hiding the normal header and navigation.
+- [ ] Single machine or ordered rotation at 10/15/30/60/120 seconds, default 30. Show time, machine, connectivity and freshness. Include offline machines.
+- [ ] Auto-hide controls after 5s, previous/next, pause/resume, Escape. Renew authenticated sessions and return to login on failure.
+- [ ] Verify TV layout, browser fallback and subscription cleanup on rotation.
+
+## 4. Command Palette — Pending
+- [ ] Add accessible shadcn Command/Dialog on authenticated screens. Support Cmd/Ctrl+K, arrows, Enter, Escape and touch.
+- [ ] Search in Thai and English by machine name, ID, known IP and menu. Include relevant navigation, monitoring, settings and display actions only.
+- [ ] Verify focus handling and forms. No machine or service control.
+
+## 5. Disk Health — Pending
+- [ ] Expand Disk with model, device type, capacity, filesystems, inodes, SMART, temperature, hours, standard wear, throughput and IOPS.
+- [ ] Reuse agent probes and add optional disk_health for local and agent data. Separate disks, partitions and filesystems. Inventory every minute, SMART every 15 minutes, rates from elapsed time.
+- [ ] Test SATA, NVMe, multiple disks, virtual storage, missing tools and permissions. Preserve SMART alerts.
+
+## 6. Network Details — Pending
+- [ ] Add interface selection and filters, address, link, MTU, traffic, totals, errors, drops, utilization and 60s graphs.
+- [ ] Reuse agent interfaces and counters, extend local fields. Hide loopback by default, handle physical, virtual, VLAN, Proxmox and Docker bridges without double counting.
+- [ ] Test resets, switching and disconnects. Distinguish drops from packet loss.
+
+## 7. CPU Details — Pending
+- [ ] Extend existing expansion with Overview, Cores and Temperature tabs. Include model, architecture, topology, caches, frequency, sensors and CPU time deltas.
+- [ ] Cache static hardware data. Keep current charts and expansion preferences. Report only guest-visible data.
+- [ ] Verify 1–256 logical CPUs, multi-socket, ARM, VM and missing sensors.
+
+## Quality gates
+- Preserve shadcn, Tailwind, pure black, 2px white/8 borders, 48px header, 16px gaps, full-width responsive rows with equal card heights, line-only graphs and all loading/error/stale states.
+- Keep collectors read-only, bounded and compatible with older agents. Reuse API/WebSocket paths. Do not increase privileges or add high-resolution history.
+- Run applicable Go tests, race detector, vet, TypeScript, lint and production build. For changed screens check Chromium at 320/390/640/768/1024/1440/1920/2560px, hydration and regressions.

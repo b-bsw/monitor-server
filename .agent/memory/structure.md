@@ -91,10 +91,13 @@ monitor-server/
 
 ## API Routes
 
-Notifications: `backend/notifications/` contains atomic settings storage, ntfy publication, and the sustained/cooldown/recovery engine. `backend/handlers/notifications.go` connects the worker to cached metrics and authenticated endpoints. `frontend/components/NotificationSettings.tsx` is embedded in Settings. `backend/cmd/watchdog/` and `backend/watchdog.compose.yml` provide independent outage detection. Setup is in `backend/docs/notifications.md`.
+Notifications: `backend/notifications/` contains SQLite settings migration and storage, ntfy publication, and the sustained/cooldown/recovery engine. `backend/handlers/notifications.go` connects the worker to cached metrics and authenticated endpoints. `frontend/components/NotificationSettings.tsx` is embedded in Settings. `backend/cmd/watchdog/` and `backend/watchdog.compose.yml` provide independent outage detection. Setup is in `backend/docs/notifications.md`.
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
+| GET, PUT | /api/settings/preferences | JWT | shared or node-specific expanded cards |
+| GET, PUT, DELETE | /api/settings/dashboard/:profile | JWT | default or tv layout, optional node override |
+| GET, PUT | /api/settings/tv | JWT | rotation settings |
 | GET | /api/notifications | JWT | settings and delivery status; token omitted |
 | PUT | /api/notifications | JWT | persist full settings; optional token replacement/clear |
 | POST | /api/notifications/test | JWT + rate limit | publish a test to saved destination |

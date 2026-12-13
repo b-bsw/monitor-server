@@ -77,6 +77,10 @@ bun run dev
 | `PING_ALLOW_PRIVATE` | backend | allow authenticated host probes to private/LAN addresses | `false` |
 | `HEALTH_ALLOW_PRIVATE` | backend | allow new health checks to reach private and loopback addresses | `false` |
 
+## Settings storage
+
+Dashboard, TV, preferences, HTTP checks and notification settings share `data/fleet.sqlite`. Keep the whole data volume persistent and protect backups. See [notification migration](backend/docs/notifications.md) and the [settings API](backend/docs/settings.md).
+
 ## HTTP health checks
 
 Open **Settings → Health API** or select **Manage** on the local dashboard.

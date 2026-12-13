@@ -15,7 +15,14 @@ import (
 func TestNotificationAPIKeepsSecretsPrivate(t *testing.T) {
 	old := notificationStore
 	defer func() { notificationStore = old }()
-	notificationStore, _ = notifications.Open(filepath.Join(t.TempDir(), "notifications.json"))
+	h, err := openHistory(filepath.Join(t.TempDir(), "fleet.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.db.Close()
+	if err = initSettings(h.db, filepath.Join(t.TempDir(), "notifications.json"), gin.New().Group("/api")); err != nil {
+		t.Fatal(err)
+	}
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	r.PUT("/", SaveNotifications)
