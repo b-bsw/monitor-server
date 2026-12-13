@@ -7,6 +7,10 @@ metadata:
 
 # Design Decisions
 
+## Live per-core CPU usage
+
+Sample logical processors once per collection interval, since gopsutil maintains per-process CPU deltas. Local fleet reports reuse cached samples. Proxmox resources without an agent retain aggregate usage only. The expandable grid uses up to eight columns and scrolls at half the viewport height.
+
 ## Editable HTTP health checks (2026-12-13)
 
 The authenticated /api/health-endpoints routes in handlers/health_endpoints.go store versioned settings in fleet.sqlite. Seed from YAML only when the settings row is missing. New URLs follow HEALTH_ALLOW_PRIVATE at dial time. Never return custom header values or carry them to a changed URL. Changes trigger service collection. /healthz remains independent.

@@ -1,6 +1,7 @@
 export interface CPUInfo {
   usage_percent: number
   cores: number
+  per_core?: number[]
 }
 
 export interface RAMInfo {

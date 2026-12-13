@@ -18,8 +18,9 @@ import (
 )
 
 type CPUInfo struct {
-	UsagePercent float64 `json:"usage_percent"`
-	Cores        int     `json:"cores"`
+	PerCore      []float64 `json:"per_core,omitempty"`
+	UsagePercent float64   `json:"usage_percent"`
+	Cores        int       `json:"cores"`
 }
 
 type RAMInfo struct {
@@ -93,6 +94,12 @@ func GetCPU() (CPUInfo, error) {
 		usage = percents[0]
 	}
 	return CPUInfo{UsagePercent: usage, Cores: count}, nil
+}
+
+// GetPerCoreCPU samples logical CPUs in OS order. Call once per sampling
+// interval, since gopsutil tracks the previous sample within this process.
+func GetPerCoreCPU() ([]float64, error) {
+	return cpu.Percent(0, true)
 }
 
 func GetRAM() (RAMInfo, error) {

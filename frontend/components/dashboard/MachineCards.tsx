@@ -26,6 +26,7 @@ type Report = {
   Containers: ContainerInfo[] | null;
   Errors: Record<string, string>;
   Extra: {
+    cores?: number[];
     network?: Array<{
       interface: string;
       "in bytes": number;
@@ -131,6 +132,8 @@ export function MachineCards({ machine: n }: { machine: Source }) {
         </Card>
       ) : (
         <LiveLayout
+          machineId={n.ID}
+          perCore={active && !r?.Errors?.cores ? r?.Extra?.cores : undefined}
           cpu={
             cpu != null ? (
               <CpuPanel

@@ -93,6 +93,7 @@ func gatherMetrics() gin.H {
 	var wg sync.WaitGroup
 	var (
 		cpuInfo                                                           collectors.CPUInfo
+		coresErr                                                          error
 		ramInfo                                                           collectors.RAMInfo
 		diskInfos                                                         []collectors.DiskInfo
 		netInfos                                                          []collectors.NetworkInfo
@@ -105,7 +106,11 @@ func gatherMetrics() gin.H {
 	)
 
 	wg.Add(9)
-	go func() { defer wg.Done(); cpuInfo, cpuErr = collectors.GetCPU() }()
+	go func() {
+		defer wg.Done()
+		cpuInfo, cpuErr = collectors.GetCPU()
+		cpuInfo.PerCore, coresErr = collectors.GetPerCoreCPU()
+	}()
 	go func() { defer wg.Done(); ramInfo, ramErr = collectors.GetRAM() }()
 	go func() { defer wg.Done(); diskInfos, diskErr = collectors.GetDisks() }()
 	go func() { defer wg.Done(); netInfos, netErr = collectors.GetNetwork() }()
@@ -137,6 +142,10 @@ func gatherMetrics() gin.H {
 	cache.netMu.Unlock()
 
 	errs := map[string]string{}
+	if coresErr != nil {
+		errs["cores"] = coresErr.Error()
+		cpuInfo.PerCore = nil
+	}
 	if cpuErr != nil {
 		errs["cpu"] = cpuErr.Error()
 	}

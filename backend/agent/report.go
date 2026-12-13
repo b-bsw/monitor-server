@@ -118,7 +118,7 @@ func (s *Sampler) Sample() Report {
 	if s.socketErr != nil {
 		r.Errors["ports"] = "unavailable"
 	}
-	r.Extra["cores"] = result[[]float64](&r, "cores")(cpu.Percent(0, true))
+	r.Extra["cores"] = result[[]float64](&r, "cores")(collectors.GetPerCoreCPU())
 	r.Extra["cpu times"] = result[[]cpu.TimesStat](&r, "cpu times")(cpu.Times(false))
 	if v, e := mem.VirtualMemory(); e == nil {
 		r.Extra["available bytes"] = v.Available

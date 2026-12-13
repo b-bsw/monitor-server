@@ -66,6 +66,7 @@ monitor-server/
     │       ├── LocalDashboard.tsx  # local metrics and System Health
     │       ├── LiveLayout.tsx      # shared row-aligned card grid for local and remote machines
     │       ├── MachineCards.tsx    # remote metrics with the original panels
+    │       ├── CpuCoresPanel.tsx   # expandable per-logical-CPU usage bars
     │       ├── CpuPanel.tsx        # CPU% + ring + sparkline + load avg + temp
     │       ├── RamPanel.tsx        # RAM% + sparkline + swap bar
     │       ├── NetPanel.tsx        # upload/download sparklines

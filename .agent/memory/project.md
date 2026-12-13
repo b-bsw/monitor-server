@@ -39,6 +39,7 @@ Self-hosted server monitoring dashboard.
 - Passkey production RP: `server.b-bsw.com` / `https://server.b-bsw.com` (deployment env only; local defaults remain localhost)
 
 ## Metrics collected
+- Expand the CPU card for live logical CPU usage. Local metrics use cpu.per_core and fleet reports use Extra.cores. Expansion is saved per machine in localStorage.
 - CPU usage % + core count + load avg (1/5/15m) + temperature (sensor-based, optional)
 - RAM used/total/free/% + Swap used/total/free/%
 - Disk per-mountpoint used/total/free/%

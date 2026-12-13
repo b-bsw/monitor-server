@@ -34,7 +34,7 @@ export function CpuPanel({
       <div className="flex items-center gap-4">
         <Ring value={pct} size={52} stroke={4} />
         <div className="flex-1 min-w-0">
-          <div className="flex items-baseline justify-between">
+          <div className="flex items-baseline justify-between gap-1 pr-6">
             <span className="text-xs text-zinc-400">CPU</span>
             <span className="text-xs text-zinc-400">{cpu.cores} cores</span>
           </div>

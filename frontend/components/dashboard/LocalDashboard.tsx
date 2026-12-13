@@ -57,6 +57,8 @@ export function LocalDashboard() {
         <p className="py-12 text-center text-sm text-zinc-400">Loading…</p>
       ) : (
         <LiveLayout
+          machineId="local"
+          perCore={metrics.cpu.per_core}
           cpu={
             <CpuPanel
               cpu={metrics.cpu}

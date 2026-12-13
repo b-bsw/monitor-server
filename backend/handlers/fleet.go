@@ -355,6 +355,11 @@ func (f *fleet) local() {
 	r.Containers, _ = s["containers"].([]collectors.ContainerInfo)
 	r.Services, _ = s["systemd"].([]collectors.SystemdUnit)
 	r.Extra = map[string]any{"network": m["network"], "service errors": r.Errors}
+	// Match agent reports without duplicating the array in the CPU summary.
+	if len(r.CPU.PerCore) > 0 {
+		r.Extra["cores"] = r.CPU.PerCore
+		r.CPU.PerCore = nil
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.nodes["local"] = machine{ID: "local", Key: "local", Kind: "backend", Name: r.Host.Hostname, Status: "online", Updated: time.Now().Unix(), Report: &r}
