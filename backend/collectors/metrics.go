@@ -30,6 +30,10 @@ type RAMInfo struct {
 }
 
 type DiskInfo struct {
+	Device      string  `json:"device"`
+	Filesystem  string  `json:"filesystem"`
+	InodesTotal uint64  `json:"inodes_total"`
+	InodesFree  uint64  `json:"inodes_free"`
 	Path        string  `json:"path"`
 	Total       uint64  `json:"total"`
 	Used        uint64  `json:"used"`
@@ -105,22 +109,31 @@ func GetRAM() (RAMInfo, error) {
 }
 
 func GetDisks() ([]DiskInfo, error) {
-	parts, err := disk.Partitions(false)
+	parts, err := disk.Partitions(true)
 	if err != nil {
 		return nil, err
 	}
 	var result []DiskInfo
 	seen := map[string]bool{}
 	for _, p := range parts {
-		if seen[p.Device] {
+		switch p.Fstype {
+		case "proc", "devtmpfs", "devpts", "sysfs", "cgroup", "cgroup2", "debugfs", "securityfs", "tracefs", "squashfs", "autofs", "mqueue", "hugetlbfs", "pstore", "configfs", "fusectl", "rpc_pipefs", "binfmt_misc", "nsfs", "bpf", "efivarfs":
+			continue
+		case "overlay", "tmpfs":
+			if p.Mountpoint != "/" {
+				continue
+			}
+		}
+		if seen[p.Mountpoint] {
 			continue
 		}
-		seen[p.Device] = true
+		seen[p.Mountpoint] = true
 		usage, err := disk.Usage(p.Mountpoint)
-		if err != nil {
+		if err != nil || usage.Total == 0 {
 			continue
 		}
 		result = append(result, DiskInfo{
+			Device: p.Device, Filesystem: p.Fstype, InodesTotal: usage.InodesTotal, InodesFree: usage.InodesFree,
 			Path:        p.Mountpoint,
 			Total:       usage.Total,
 			Used:        usage.Used,

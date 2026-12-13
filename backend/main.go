@@ -47,7 +47,7 @@ func main() {
 
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
-	r.Use(gin.Logger(), gin.Recovery())
+	r.Use(gin.LoggerWithConfig(gin.LoggerConfig{SkipQueryString: true}), gin.Recovery())
 	if err := r.SetTrustedProxies(nil); err != nil {
 		log.Fatalf("failed to configure trusted proxies: %v", err)
 	}
@@ -70,7 +70,6 @@ func main() {
 	authLimit := middleware.NewIPRateLimit(10, time.Minute)
 	passkeyLimit := middleware.NewIPRateLimit(30, time.Minute)
 	r.POST("/auth/login", authLimit, handlers.Login)
-	r.GET("/ws", handlers.WS)
 	r.GET("/passkey/available", handlers.PasskeyAvailable)
 	r.POST("/passkey/login/begin", passkeyLimit, handlers.PasskeyLoginBegin)
 	r.POST("/passkey/login/finish", passkeyLimit, handlers.PasskeyLoginFinish)
@@ -86,13 +85,17 @@ func main() {
 		protected.PUT("/notifications", handlers.SaveNotifications)
 		protected.POST("/notifications/test", middleware.NewIPRateLimit(3, time.Minute), handlers.TestNotification)
 		protected.POST("/ping", handlers.PingHost)
-		protected.POST("/process/kill", handlers.KillProcess)
 		protected.POST("/passkey/register/begin", handlers.PasskeyRegisterBegin)
 		protected.POST("/passkey/register/finish", handlers.PasskeyRegisterFinish)
 		protected.GET("/passkey/list", handlers.PasskeyList)
 		protected.DELETE("/passkey/:id", handlers.PasskeyDelete)
 	}
 
+	fleetCtx, stopFleet := context.WithCancel(context.Background())
+	defer stopFleet()
+	if err := handlers.StartFleet(fleetCtx, r, protected); err != nil {
+		log.Fatal(err)
+	}
 	server := &http.Server{
 		Addr:              ":" + port,
 		Handler:           r,

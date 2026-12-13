@@ -71,7 +71,7 @@ export function DockerPanel({ containers, onRefresh, refreshing, error }: {
                         key={`${p.host_port}-${p.internal}-${i}`}
                         className="text-[10px] text-zinc-600 bg-white/4 rounded px-1.5 py-0.5"
                       >
-                        {p.host_port}→{p.internal}/{p.proto}
+                        {p.host_ip && p.host_ip + ":"}{p.host_port}→{p.internal}/{p.proto}
                       </span>
                     ))}
                   </div>

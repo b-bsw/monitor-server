@@ -1,0 +1,67 @@
+# Proxmox and Linux monitoring
+
+The dashboard starts with the backend machine. Select a machine for details and History.
+Use **Local live view** for the original one-second feed, Docker refresh, ping and HTTP checks.
+In Docker the backend sees its own network and mounts. Use a native agent to measure the host.
+All dashboard logins share the same read access, including addresses and process names.
+
+## Connect Proxmox
+
+1. Manage nodes and guests in the Proxmox UI. Create a dedicated API token with audit access to the intended inventory. Check effective permissions for the user and token. No power, console or configuration privileges are needed by this client.
+2. In `backend/config.yaml`, enable the example `clusters` entry for each independent cluster or standalone PVE server. Use one HTTPS origin per cluster. The ID is a permanent namespace and must use letters, digits, underscores or hyphens. The name `linux` is reserved.
+3. For a private CA, copy its public certificate to `backend/certs/lab-ca.pem` and use the example container path. Omit `ca` when the system trust store already trusts the server. Use a hostname covered by the certificate.
+4. Create `backend/fleet.env` with permissions 0600. Compose loads it on container creation. Use single quotes around values containing special characters. For a native backend export the same variables directly.
+
+```dotenv
+LAB_PVE_TOKEN='monitor@pve!dashboard=REPLACE_WITH_API_SECRET'
+```
+
+From `backend/`, run `docker compose config --quiet` then `docker compose up -d --build`. Recreate the backend after changing credentials. Use a Compose version supporting optional env files.
+Keep the backend behind HTTPS and route `/ws` with WebSocket upgrade support. Avoid logging query strings. Route `/api/agent/report` to the backend with an 8 MiB body limit.
+
+Discovery reads `cluster/resources` every five seconds. Auxiliary cluster status, HA, replication, Ceph, backup jobs and recent tasks refresh about once a minute. Check Clusters for individual errors, including HTTP 403. Failed discovery preserves the last inventory marked stale. A successful response defines the visible inventory. Removing permissions can therefore hide a guest. A disappearance followed by reappearance starts a new history generation. Reusing a VMID between polls without a visible disappearance is indistinguishable from a rename. Rotate the old agent token before reusing that ID.
+
+## Optional Linux agent
+
+Use an agent for physical devices, services, processes, in-guest filesystems and sockets.
+A guest needs no agent for the basic Proxmox view. On each target use a separate random secret generated with `openssl rand -hex 32`. Keep credentials out of templates.
+
+- Add an entry under `agents` in the backend config and set its `token_env` variable in `fleet.env`.
+- Use the ID displayed by discovery, such as `lab.qemu.100`, `lab.lxc.101` or `lab.node.pve1`. For a separate Linux host choose `linux.db`. The server maps each token to one ID. An undiscovered Proxmox target returns 409 until it appears.
+- Build on a development machine from `backend/`. Choose the architecture of the target.
+
+```sh
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o monitor-agent ./cmd/agent
+# For ARM64 use GOARCH=arm64
+```
+
+Copy the binary and `install-agent.sh` to the target. Prepare a private `agent.env` file with mode 0600 containing the same random value used on the server for this agent.
+
+```dotenv
+MONITOR_URL=https://monitor.example.net
+MONITOR_TOKEN=REPLACE_WITH_THIS_MACHINES_RANDOM_SECRET
+```
+
+```sh
+sudo sh install-agent.sh ./monitor-agent ./agent.env
+sudo journalctl -u monitor-agent -n 30
+```
+
+The installer creates a dedicated service account, installs a systemd unit and replaces its environment file. On Linux without systemd, export the two variables in the service manager and run the binary directly. The target must trust the HTTPS certificate. The agent sends outbound reports every five seconds and opens no inbound port. It retries on the next cycle. A missing report for more than 20 seconds marks the agent disconnected.
+
+### Visibility and permissions
+
+- Process ownership and I/O depend on procfs visibility. A missing owner can appear as PID 0. The agent reads its own network namespace. Docker published bindings are separate from socket listeners. Short-lived connections can be missed between ten-second samples.
+- The Compose backend uses an isolated Unix socket proxy allowing ping and container listing only. The native agent supports a separately managed Docker endpoint via `DOCKER_HOST`. Limit it to ping, list, and optionally inspect and one-shot stats. Protect inspection access because it may expose configuration. Avoid granting the service account direct unrestricted Docker access. Podman shows containers visible to the service user.
+- Optional tools include `lsblk`, `ip`, `lvs`, `smartctl`, `zpool`, `zfs`, `ceph`, `systemctl`, `journalctl`, `podman` and `apt`. Install only relevant tools. Device and journal access need separate permissions. Check Summary and Diagnostics for unavailable data. SMART refreshes every 15 minutes. APT checks the local package index every six hours. The reboot flag uses the Debian marker.
+- Storage diagnostics distinguish physical devices, filesystems, logical volumes and pools. Avoid summing overlapping layers. Forecasts use the observed percentage change across the selected time range with at least six hours and 300 samples.
+
+## History and alerts
+
+SQLite uses WAL in `data/fleet.sqlite`. Keep it on local persistent storage, protect the directory and include SQLite state when backing up. Stop the backend before copying files or use a SQLite-aware backup. Cleanup runs hourly and on startup. Summaries retain seven days. Connection sessions are grouped by endpoints, protocol, state and owner, with one-minute checkpoints and a 24-hour query window. Times are approximate. Reports above 8 MiB or 50,000 connections are rejected. Check disk growth under your workload before scaling.
+
+Configure ntfy in Settings. The Alerts tab lists current threshold crossings. Notification delivery uses sustained duration, cooldown and recovery rules. List guests that should stay running in `expected`. Child outage notices are suppressed when their node is offline. Port changes compare with the first observed set after server startup. Backup warnings use the latest completed visible vzdump task per node and task ID and a 48-hour age limit. No backup conclusion can be drawn if the task has aged out of the API. TLS checks use the configured host:port pairs and warn within 14 days of expiry. Keep the external watchdog for loss of the central server.
+
+## Verification
+
+Check inventory against Proxmox, migrate a test guest, and confirm that its history follows its ID. Compare local listeners with `ss -lntu` and devices with `lsblk`. Check agent service memory with `systemctl status monitor-agent` under representative load. The 100-machine test exercises a synthetic inventory and SQLite writes. Sustained throughput, seven-day disk usage and the 30 MB agent target require measurements on the deployment.

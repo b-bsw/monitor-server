@@ -12,7 +12,7 @@ function isWsMessage(value: unknown): value is { type: string; data: unknown } {
   return typeof candidate.type === "string" && "data" in candidate
 }
 
-function getWsUrl(token: string): string {
+export function getWsUrl(token: string): string {
   // Prefer explicit WS URL (set in docker-compose / .env.local)
   const explicit = process.env.NEXT_PUBLIC_WS_URL
   if (explicit) return `${explicit}/ws?token=${encodeURIComponent(token)}`
@@ -22,7 +22,7 @@ function getWsUrl(token: string): string {
   const base = api
     .replace(/^https:\/\//, "wss://")
     .replace(/^http:\/\//, "ws://")
-  const wsBase = base || `ws://${window.location.host}`
+  const wsBase = base || `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}`
   return `${wsBase}/ws?token=${encodeURIComponent(token)}`
 }
 

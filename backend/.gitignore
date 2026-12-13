@@ -6,3 +6,7 @@
 
 monitor-server
 data/
+
+fleet.env
+certs/
+monitor-agent*

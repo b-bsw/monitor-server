@@ -11,8 +11,10 @@ passcode login.
 - **Realtime**: WebSocket (`/ws?token=`) — metrics every ~1s, services every ~5s
 - **Auth**: single shared passcode (JWT, 12h expiry) or WebAuthn passkey
 
-No database is required. Metrics are kept in memory, while WebAuthn passkey
-credentials and ntfy settings persist in `backend/data/`.
+Open `/dashboard` for the fleet or `/dashboard/local` for the original live view.
+SQLite stores seven days of one-minute summaries and 24 hours of sampled
+connection details in `backend/data/` alongside passkeys and ntfy settings.
+See the [Proxmox and Linux agent guide](backend/docs/fleet.md).
 
 ## Architecture
 
@@ -79,7 +81,7 @@ Custom HTTP health checks are configured in `backend/config.yaml`, not env vars.
 ## Features
 
 - CPU, RAM, swap, disk, network, load average, uptime, CPU temperature
-- Top 20 processes, sortable, with terminate/force-kill per process
+- Top 20 processes, sortable and read-only
 - Docker container list + systemd unit status + custom HTTP health checks
 - TCP ping tool with latency sparkline
 - Passkey (WebAuthn) login — register, list, and delete passkeys from
@@ -88,9 +90,8 @@ Custom HTTP health checks are configured in `backend/config.yaml`, not env vars.
 
 ## Notes
 
-- Single server, single shared identity — there is no multi-user or
-  multi-server support by design.
-- No historical data persistence — metrics are live-only.
+- One shared dashboard identity can view all machines. Keep access private.
+- Proxmox inventory is discovered automatically. Linux agents are optional.
 - Back up `backend/data/passkeys.json` when passkey login is enabled. The file
   contains credential public material and metadata (not private keys), but is
   required to retain registered passkeys across restores.

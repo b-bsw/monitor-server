@@ -14,6 +14,10 @@ type HealthEndpoint struct {
 }
 
 type Config struct {
+	Clusters        []Cluster
+	Agents          []Agent
+	Expected        []string
+	Certificates    []string
 	Port            string           `yaml:"port"`
 	HealthEndpoints []HealthEndpoint `yaml:"health_endpoints"`
 }
@@ -27,4 +31,15 @@ func Load() error {
 		return nil
 	}
 	return yaml.Unmarshal(data, &C)
+}
+
+type Cluster struct {
+	ID       string
+	URL      string
+	TokenEnv string `yaml:"token_env"`
+	CA       string
+}
+type Agent struct {
+	ID       string
+	TokenEnv string `yaml:"token_env"`
 }

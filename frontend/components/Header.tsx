@@ -25,7 +25,7 @@ export function Header({
   return (
     <header className="absolute z-999 top-0 inset-x-0 border-b border-white/6 px-6 h-12 flex items-center justify-between backdrop-blur-xs">
       <div className="flex items-center gap-3">
-        <span className="text-sm font-medium text-white">Monitor</span>
+        <button className="text-sm font-medium text-white cursor-pointer" onClick={() => router.push("/dashboard")}>Monitor</button>
         {connected !== undefined && (
           <span
             className={`w-2 h-2 rounded-full ${connected ? "bg-emerald-500" : "bg-yellow-500 animate-pulse"}`}

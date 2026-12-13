@@ -5,7 +5,13 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      - docker-proxy
+    env_file:
+      - path: ./fleet.env
+        required: false
     environment:
+      - DOCKER_HOST=unix:///run/monitor/docker.sock
       - PASSCODE=${PASSCODE:?PASSCODE is required}
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:?FRONTEND_ORIGIN is required}
@@ -14,7 +20,8 @@ services:
       - PASSKEY_RPID=${PASSKEY_RPID:-localhost}
       - PASSKEY_ORIGIN=${PASSKEY_ORIGIN:-http://localhost:3000}
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - proxy-socket:/run/monitor:ro
+      - ./certs:/app/certs:ro
       - ./config.yaml:/app/config.yaml:ro
       - ./data:/app/data
       # Includes private ntfy notification settings; keep this volume persistent.
@@ -23,3 +30,17 @@ services:
     cap_add:
       - SYS_PTRACE
     stop_grace_period: 15s
+
+  docker-proxy:
+    build: ./
+    command: ["./docker-proxy"]
+    network_mode: none
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - proxy-socket:/run/monitor
+
+volumes:
+  proxy-socket:
