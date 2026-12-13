@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go mod *)",
+      "Bash(go get *)",
+      "Bash(go build *)",
+      "Bash(go test *)",
+      "Bash(bun run *)",
+      "Bash(bunx tsc *)",
+      "Bash(docker compose *)",
+      "Bash(go list *)",
+      "Bash(go vet *)"
+    ]
+  }
+}

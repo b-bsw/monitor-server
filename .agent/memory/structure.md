@@ -1,0 +1,106 @@
+---
+name: file-structure
+description: Major file tree and API routes for monitor-server (verified 2026-08-28)
+metadata:
+  type: project
+---
+
+# File Structure
+
+```
+monitor-server/
+├── docker-compose.yml              # dev compose: backend + frontend
+├── backend/
+│   ├── docker-compose.yml          # PRODUCTION compose (used on server) ← always edit this one
+│   ├── main.go                     # Gin server, routes, calls handlers.StartCache()
+│   ├── go.mod / go.sum
+│   ├── config.yaml                 # health endpoint definitions
+│   ├── Dockerfile                  # multi-stage Alpine
+│   ├── config/
+│   │   └── config.go
+│   ├── middleware/
+│   │   └── jwt.go                  # GenerateToken(), Auth() middleware
+│   ├── handlers/
+│   │   ├── auth.go                 # POST /auth/login, POST /api/auth/refresh
+│   │   ├── metrics.go              # GET /api/metrics, GET /api/services — reads cache; POST /api/docker/refresh
+│   │   ├── ws.go                   # GET /ws — pushes metrics every 1s, services every 5s
+│   │   ├── cache.go                # StartCache(), background goroutine, gatherMetrics/Services
+│   │   └── passkey.go              # WebAuthn ceremonies (InitPasskey, session TTL sweep) + PasskeyList/PasskeyDelete (session 6)
+│   ├── store/
+│   │   ├── passkey.go              # PasskeyStore — StoredCredential{Credential, Name, CreatedAt} wrapper, migrates old flat schema on load (session 6)
+│   │   └── passkey_test.go         # unit tests: add/round-trip, delete not-found/match, update preserves metadata, old-format migration + self-heal rewrite (session 6)
+│   ├── docs/
+│   │   └── passkey.md              # passkey setup/usage README: env vars, RPID/origin semantics, prod values, management, limitations (session 6)
+│   └── collectors/
+│       ├── metrics.go              # CPU/RAM/Disk/Network/Uptime/LoadAvg/Swap/CPUTemp
+│       ├── processes.go            # GetTopProcesses(n) — sampled CPU deltas; n=0 evaluates all processes for alerts; REST/WS still top 20. KillProcess refuses pid<300 and self.
+│       ├── hostinfo.go             # GetHostInfo() — hostname/OS/kernel/CPU model/IPs
+│       ├── docker.go               # Docker containers via Docker SDK
+│       ├── systemd.go              # systemctl list-units (collected but not shown in UI)
+│       └── health.go               # HTTP health endpoint checker
+└── frontend/
+    ├── Dockerfile                  # bun dev server
+    ├── next.config.ts              # rewrites: /auth/*, /api/*, /ping → BACKEND_URL
+    ├── public/
+    │   └── sw.js                   # service worker (PWA): network-first pages, cache-first hashed static, SWR other; v2 (session 8 deploy-break fix)
+    ├── app/
+    │   ├── globals.css
+    │   ├── layout.tsx
+    │   ├── page.tsx                # redirect → /login
+    │   ├── login/page.tsx
+    │   └── dashboard/page.tsx      # main dashboard (4-row desktop grid)
+    ├── components/
+    │   ├── RegisterSW.tsx          # registers /sw.js; reloads once on controllerchange when an updated worker takes over (session 8)
+    │   ├── ui/
+    │   │   ├── Ring.tsx            # SVG donut ring with transition
+    │   │   └── Sparkline.tsx       # animated smooth bezier sparkline (slide-left on new point); optional `maxOverride` prop for fixed-scale y-axis (used by PingPanel)
+    │   └── dashboard/
+    │       ├── CpuPanel.tsx        # CPU% + ring + sparkline + load avg + temp
+    │       ├── RamPanel.tsx        # RAM% + sparkline + swap bar
+    │       ├── NetPanel.tsx        # upload/download sparklines
+    │       ├── DiskPanel.tsx       # per-mountpoint bars
+    │       ├── UptimePanel.tsx     # uptime + host info (OS/kernel/IP/CPU model)
+    │       ├── PingPanel.tsx       # latency ping tool; sparkline has 0/100/200ms... y-axis tick labels on the right (session 5)
+    │       ├── DockerPanel.tsx     # containers, failed highlighted red; accessible Refresh button, loading state, local errors
+    │       ├── HealthPanel.tsx     # custom HTTP health endpoints
+    │       ├── ProcessesPanel.tsx  # top processes, sortable by CPU/MEM/name/PID; per-row term/kill buttons (hover-reveal) call killProcess()
+    │       └── SystemHealthPanel.tsx # overall health % gauge bar (avg of cpu/ram/disk/docker/health), bottom row
+    ├── hooks/
+    │   ├── useMetrics.ts           # WebSocket hook (auto-reconnect), initial services fetch, refreshDocker and revision ordering
+    │   └── useAnimatedValue.ts     # useAnimatedValue + useAnimatedSeries (rAF interpolation)
+    ├── app/settings/page.tsx       # Passkey management UI: nickname input + add, list w/ name+date, two-tap delete confirm per row (session 6)
+    ├── lib/
+    │   ├── auth.ts                 # login, refreshToken, apiFetch, token helpers, registerPasskey(name)/listPasskeys()/deletePasskey(id) (session 6)
+    │   └── format.ts               # formatBytes, formatBps, formatUptime
+    └── types/
+        └── index.ts                # all types: MetricsResponse, ServicesResponse, PasskeyInfo{id,name,createdAt}, etc.
+```
+
+## API Routes
+
+Notifications: `backend/notifications/` contains atomic settings storage, ntfy publication, and the sustained/cooldown/recovery engine. `backend/handlers/notifications.go` connects the worker to cached metrics and authenticated endpoints. `frontend/components/NotificationSettings.tsx` is embedded in Settings. `backend/cmd/watchdog/` and `backend/watchdog.compose.yml` provide independent outage detection. Setup is in `backend/docs/notifications.md`.
+
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | /api/notifications | JWT | settings and delivery status; token omitted |
+| PUT | /api/notifications | JWT | persist full settings; optional token replacement/clear |
+| POST | /api/notifications/test | JWT + rate limit | publish a test to saved destination |
+
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| POST | /auth/login | — | exchange passcode for JWT |
+| POST | /api/auth/refresh | JWT | issue new 12hr token |
+| GET | /api/metrics | JWT | reads background cache |
+| GET | /api/services | JWT | reads background cache; includes `docker_revision` |
+| POST | /api/docker/refresh | JWT | directly collect Docker, update only Docker cache fields; returns `{containers, docker_revision}`; 502 on collector failure |
+| GET | /ws | JWT (`?token=`) | WebSocket: `{type:"metrics"}` every 1s, `{type:"services"}` every 5s |
+| GET | /ping | — | latency ping endpoint |
+| POST | /api/ping | JWT | TCP ping to arbitrary host |
+| POST | /api/process/kill | JWT | kill a process by PID (SIGTERM, or SIGKILL if `force`) |
+| GET | /passkey/available | — | whether any passkey is registered |
+| POST | /passkey/login/begin | — | start discoverable passkey login ceremony |
+| POST | /passkey/login/finish | — | finish login ceremony, issues JWT |
+| POST | /api/passkey/register/begin | JWT | start registration ceremony |
+| POST | /api/passkey/register/finish | JWT | finish registration; `?name=` (required) + `?sessionId=` |
+| GET | /api/passkey/list | JWT | list registered passkeys (id/name/createdAt only) |
+| DELETE | /api/passkey/:id | JWT | delete one passkey by base64url credential ID |
