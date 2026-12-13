@@ -23,8 +23,8 @@ export function Header({
   }, []);
 
   return (
-    <header className="relative z-999 shrink-0 border-b border-white/6 px-6 h-12 flex items-center justify-between backdrop-blur-xs">
-      <div className="flex items-center gap-3">
+    <header className="relative z-999 shrink-0 border-b border-white/6 px-4 sm:px-6 h-12 flex items-center justify-between backdrop-blur-xs">
+      <div className="flex items-center gap-3 min-w-0">
         <button className="text-sm font-medium text-white cursor-pointer" onClick={() => router.push("/dashboard")}>Monitor</button>
         {connected !== undefined && (
           <span
@@ -33,8 +33,8 @@ export function Header({
           />
         )}
         {error && (
-          <span className="flex items-center gap-2">
-            <span className="text-xs text-red-400">{error}</span>
+          <span className="flex items-center gap-2 min-w-0">
+            <span className="text-xs text-red-400 truncate">{error}</span>
             {onReconnect && (
               <button
                 onClick={onReconnect}
@@ -46,21 +46,21 @@ export function Header({
           </span>
         )}
       </div>
-      <div className="flex items-center gap-4">
-        <span className="text-xs text-zinc-400 tabular-nums">
+      <div className="flex shrink-0 items-center gap-4">
+        <span className="text-xs text-zinc-400 tabular-nums max-[360px]:hidden">
           {now?.toLocaleTimeString("en-GB") ?? "--:--:--"}
         </span>
         {page === "dashboard" ? (
           <button
             onClick={() => router.push("/settings")}
-            className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors cursor-pointer"
+            className="text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
           >
             settings
           </button>
         ) : (
           <button
             onClick={() => router.push("/dashboard")}
-            className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors cursor-pointer"
+            className="text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
           >
             dashboard
           </button>
@@ -70,7 +70,7 @@ export function Header({
             clearToken();
             router.replace("/login");
           }}
-          className="text-xs text-zinc-600 hover:text-zinc-400 transition-colors cursor-pointer"
+          className="text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
         >
           logout
         </button>

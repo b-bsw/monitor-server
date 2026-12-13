@@ -1,6 +1,6 @@
 ---
 name: file-structure
-description: Major file tree and API routes for monitor-server (verified 2026-08-28)
+description: Major file tree and API routes for monitor-server (updated 2026-12-13)
 metadata:
   type: project
 ---
@@ -14,13 +14,18 @@ monitor-server/
 │   ├── docker-compose.yml          # PRODUCTION compose (used on server) ← always edit this one
 │   ├── main.go                     # Gin server, routes, calls handlers.StartCache()
 │   ├── go.mod / go.sum
-│   ├── config.yaml                 # health endpoint definitions
+│   ├── config.yaml                 # health endpoints, optional Proxmox and agent mappings
 │   ├── Dockerfile                  # multi-stage Alpine
 │   ├── config/
 │   │   └── config.go
 │   ├── middleware/
 │   │   └── jwt.go                  # GenerateToken(), Auth() middleware
+│   ├── agent/                      # native Linux probes and report types
+│   ├── cmd/                        # agent, docker-proxy and watchdog
+│   ├── install-agent.sh            # systemd, OpenRC or manual installation
 │   ├── handlers/
+│   │   ├── fleet.go / fleet_alerts.go # inventory, agent ingestion and alert evaluation
+│   │   ├── history.go / proxmox.go # SQLite retention and read-only PVE polling
 │   │   ├── auth.go                 # POST /auth/login, POST /api/auth/refresh
 │   │   ├── metrics.go              # GET /api/metrics, GET /api/services — reads cache; POST /api/docker/refresh
 │   │   ├── ws.go                   # GET /ws — pushes metrics every 1s, services every 5s
@@ -33,10 +38,10 @@ monitor-server/
 │   │   └── passkey.md              # passkey setup/usage README: env vars, RPID/origin semantics, prod values, management, limitations (session 6)
 │   └── collectors/
 │       ├── metrics.go              # CPU/RAM/Disk/Network/Uptime/LoadAvg/Swap/CPUTemp
-│       ├── processes.go            # GetTopProcesses(n) — sampled CPU deltas; n=0 evaluates all processes for alerts; REST/WS still top 20. KillProcess refuses pid<300 and self.
+│       ├── processes.go            # GetTopProcesses(n) — sampled CPU deltas; n=0 evaluates all processes for alerts; REST/WS still top 20.
 │       ├── hostinfo.go             # GetHostInfo() — hostname/OS/kernel/CPU model/IPs
 │       ├── docker.go               # Docker containers via Docker SDK
-│       ├── systemd.go              # systemctl list-units (collected but not shown in UI)
+│       ├── systemd.go              # systemctl list-units (local service details)
 │       └── health.go               # HTTP health endpoint checker
 └── frontend/
     ├── Dockerfile                  # bun dev server
@@ -46,15 +51,20 @@ monitor-server/
     ├── app/
     │   ├── globals.css
     │   ├── layout.tsx
-    │   ├── page.tsx                # redirect → /login
+    │   ├── page.tsx                # redirect → /dashboard
     │   ├── login/page.tsx
-    │   └── dashboard/page.tsx      # main dashboard (4-row desktop grid)
+    │   └── dashboard/page.tsx      # live, fleet, machine details and history views
     ├── components/
+    │   ├── MonitorShell.tsx        # shared header, machine picker, navigation and Card
+    │   ├── Header.tsx              # clock, connection status, settings and logout
     │   ├── RegisterSW.tsx          # registers /sw.js; reloads once on controllerchange when an updated worker takes over (session 8)
     │   ├── ui/
     │   │   ├── Ring.tsx            # SVG donut ring with transition
     │   │   └── Sparkline.tsx       # animated smooth bezier sparkline (slide-left on new point); optional `maxOverride` prop for fixed-scale y-axis (used by PingPanel)
     │   └── dashboard/
+    │       ├── LocalDashboard.tsx  # local metrics and System Health
+    │       ├── LiveLayout.tsx      # shared row-aligned card grid for local and remote machines
+    │       ├── MachineCards.tsx    # remote metrics with the original panels
     │       ├── CpuPanel.tsx        # CPU% + ring + sparkline + load avg + temp
     │       ├── RamPanel.tsx        # RAM% + sparkline + swap bar
     │       ├── NetPanel.tsx        # upload/download sparklines
@@ -63,9 +73,10 @@ monitor-server/
     │       ├── PingPanel.tsx       # latency ping tool; sparkline has 0/100/200ms... y-axis tick labels on the right (session 5)
     │       ├── DockerPanel.tsx     # containers, failed highlighted red; accessible Refresh button, loading state, local errors
     │       ├── HealthPanel.tsx     # custom HTTP health endpoints
-    │       ├── ProcessesPanel.tsx  # top processes, sortable by CPU/MEM/name/PID; per-row term/kill buttons (hover-reveal) call killProcess()
+    │       ├── ProcessesPanel.tsx  # top processes, sortable by CPU/MEM/name/PID (read-only)
     │       └── SystemHealthPanel.tsx # overall health % gauge bar (avg of cpu/ram/disk/docker/health), bottom row
     ├── hooks/
+    │   ├── useData.ts              # fleet REST + scoped WebSocket updates
     │   ├── useMetrics.ts           # WebSocket hook (auto-reconnect), initial services fetch, refreshDocker and revision ordering
     │   └── useAnimatedValue.ts     # useAnimatedValue + useAnimatedSeries (rAF interpolation)
     ├── app/settings/page.tsx       # Passkey management UI: nickname input + add, list w/ name+date, two-tap delete confirm per row (session 6)
@@ -96,7 +107,10 @@ Notifications: `backend/notifications/` contains atomic settings storage, ntfy p
 | GET | /ws | JWT (`?token=`) | WebSocket: `{type:"metrics"}` every 1s, `{type:"services"}` every 5s |
 | GET | /ping | — | latency ping endpoint |
 | POST | /api/ping | JWT | TCP ping to arbitrary host |
-| POST | /api/process/kill | JWT | kill a process by PID (SIGTERM, or SIGKILL if `force`) |
+| GET | /api/overview, /api/nodes, /api/clusters, /api/alerts | JWT | fleet inventory and status |
+| GET | /api/nodes/:id | JWT | one machine with its available report |
+| GET | /api/nodes/:id/:section | JWT | metrics, history, disks, containers, ports or connections |
+| POST | /api/agent/report | Agent bearer token | submit a report for the mapped machine |
 | GET | /passkey/available | — | whether any passkey is registered |
 | POST | /passkey/login/begin | — | start discoverable passkey login ceremony |
 | POST | /passkey/login/finish | — | finish login ceremony, issues JWT |

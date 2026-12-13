@@ -7,6 +7,12 @@ metadata:
 
 # Design Decisions
 
+## Fleet monitoring and common UI (2026-12-13)
+
+The default view remains the local live dashboard. Fleet inventory, individual hosts and history use the same page frame. The original header occupies layout space because an absolute header and per-page padding caused overlap. Live cards share the height of the tallest card in their row. Auto-sized rows avoid forcing the same height across the dashboard. Mobile preserves the original reading order.
+
+Proxmox owns its inventory. Linux agents are optional and expose only the data accessible to their service accounts. No process termination endpoint or control remains. The older single-server, process control and floating-header entries below describe superseded implementations.
+
 ## Docker manual refresh (2026-10-07)
 
 - Serialize automatic services collection (including startup) and manual Docker collection through cache publication with a dedicated mutex; cache readers remain unblocked during Docker I/O. Publish new maps and error maps rather than mutating snapshots held by REST/WS readers.
@@ -87,7 +93,7 @@ metadata:
 - **Header transparency**: dashboard header (`app/dashboard/page.tsx`) needed a translucent look.
   - v1: `bg-zinc-950/80 backdrop-blur-sm` — looked opaque, alpha over near-identical `bg-zinc-950` page bg gave no contrast
   - v2: `bg-white/5 backdrop-blur-sm` — still not visibly translucent because the header sat in normal flex flow (`shrink-0` in a `flex flex-col` column) with nothing behind it to blur; the content area started below it, not underneath it
-  - v3 (current): header is now `absolute top-0 inset-x-0 z-10` so it floats **over** the dashboard content instead of pushing it down. Outer wrapper changed from `flex flex-col` to `relative`. Content scroll container got `pt-12` (matches header's `h-12`) so cards aren't hidden under it, and its grid height became `sm:h-[calc(100%-3rem)]` instead of `sm:h-full`. Now `bg-white/5 backdrop-blur-md` actually blurs the Row-1 cards as they scroll underneath — NOT YET visually verified in browser (would need PASSCODE/JWT_SECRET env + running the stack); user was asked and declined verification for now
+  - v3 (historical): header is now `absolute top-0 inset-x-0 z-10` so it floats **over** the dashboard content instead of pushing it down. Outer wrapper changed from `flex flex-col` to `relative`. Content scroll container got `pt-12` (matches header's `h-12`) so cards aren't hidden under it, and its grid height became `sm:h-[calc(100%-3rem)]` instead of `sm:h-full`. Now `bg-white/5 backdrop-blur-md` actually blurs the Row-1 cards as they scroll underneath — NOT YET visually verified in browser (would need PASSCODE/JWT_SECRET env + running the stack); user was asked and declined verification for now
 
 ## Session 5 (2026-07-24)
 

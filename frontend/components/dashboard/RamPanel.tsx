@@ -22,14 +22,14 @@ export function RamPanel({ ram, swap }: { ram: RAMInfo; swap?: SwapInfo }) {
         <Ring value={pct} size={52} stroke={4} />
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline justify-between">
-            <span className="text-xs text-zinc-500">Memory</span>
-            <span className="text-xs text-zinc-600">{formatBytes(ram.total)}</span>
+            <span className="text-xs text-zinc-400">Memory</span>
+            <span className="text-xs text-zinc-400">{formatBytes(ram.total)}</span>
           </div>
           <div className={`text-2xl font-semibold tabular-nums leading-tight ${color}`}>
-            {pct.toFixed(1)}<span className="text-sm text-zinc-500 ml-0.5">%</span>
+            {pct.toFixed(1)}<span className="text-sm text-zinc-400 ml-0.5">%</span>
           </div>
           <div className="flex items-end justify-between">
-            <span className="text-xs text-zinc-600">{formatBytes(ram.used)} used</span>
+            <span className="text-xs text-zinc-400">{formatBytes(ram.used)} used</span>
             <Sparkline data={history} height={16} color={pct > 75 ? "#eab308" : "#22c55e"} />
           </div>
         </div>
@@ -38,7 +38,7 @@ export function RamPanel({ ram, swap }: { ram: RAMInfo; swap?: SwapInfo }) {
       {swap && swap.total > 0 && (
         <div className="mt-3 pt-3 border-t border-white/[0.06]">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs text-zinc-600">Swap</span>
+            <span className="text-xs text-zinc-400">Swap</span>
             <span className={`text-xs tabular-nums ${swapColor}`}>
               {formatBytes(swap.used)} / {formatBytes(swap.total)}
             </span>

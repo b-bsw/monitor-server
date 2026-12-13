@@ -4,9 +4,9 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { LocalDashboard } from "@/components/dashboard/LocalDashboard";
 import { MachineCards } from "@/components/dashboard/MachineCards";
-import { Header } from "@/components/Header";
-import { getWsUrl } from "@/hooks/useMetrics";
-import { apiFetch, refreshToken, getToken } from "@/lib/auth";
+import { MonitorShell } from "@/components/MonitorShell";
+import { useData } from "@/hooks/useData";
+import { refreshToken } from "@/lib/auth";
 import { formatBytes } from "@/lib/format";
 import {
   ChevronRight,
@@ -42,68 +42,23 @@ type Point = {
   Time: number;
   Values: Record<string, { Avg: number; Min: number; Max: number }>;
 };
-const panel = "border border-white/10 rounded-xl bg-zinc-950/80";
-const chip =
-  "cursor-pointer rounded-lg px-3 py-2 text-xs whitespace-nowrap text-zinc-400 hover:bg-white/10 hover:text-white aria-pressed:bg-white/10 aria-pressed:text-white";
-const input =
-  "rounded-lg border border-white/10 bg-zinc-950 px-3 py-2 text-sm max-w-full";
+const panel = "monitor-card";
+const chip = "monitor-tab";
+const input = "monitor-field";
 const online = (n: Machine) => ["online", "running"].includes(n.Status);
 const date = (t: number) => (t ? new Date(t * 1000).toLocaleString() : "—");
-const percent = (v?: number) => (v == null ? "—" : v.toFixed(1) + "%");
-function useData<T>(path: string, ms = 5000) {
-  const [state, set] = useState<{ path: string; data?: T; error?: string }>({
-    path: "",
+const shortDate = (seconds: number) =>
+  new Date(seconds * 1000).toLocaleString("en-GB", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   });
-  useEffect(() => {
-    if (!path) return;
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    async function poll() {
-      try {
-        const data = await apiFetch<T>(path, { signal: controller.signal });
-        if (!controller.signal.aborted) set({ path, data });
-      } catch (e) {
-        if (!controller.signal.aborted) set({ path, error: String(e) });
-      }
-      if (!controller.signal.aborted) timer = setTimeout(poll, ms);
-    }
-    let socket: WebSocket | undefined;
-    const token = getToken();
-    const view =
-      path === "/api/overview"
-        ? "overview"
-        : /^\/api\/nodes\/[^/]+$/.test(path)
-          ? "node"
-          : "";
-    poll();
-    if (token && view) {
-      try {
-        socket = new WebSocket(
-          getWsUrl(token) + "&view=" + view + "&id=" + path.split("/").pop(),
-        );
-        socket.onmessage = (event) => {
-          const msg = JSON.parse(event.data);
-          if (!controller.signal.aborted && msg.type === view) {
-            set({ path, data: msg.data });
-            clearTimeout(timer);
-            timer = setTimeout(poll, 15000);
-          }
-        };
-      } catch {
-        /* Keep HTTP polling when a proxy does not allow WebSocket. */
-      }
-    }
-    return () => {
-      controller.abort();
-      socket?.close();
-      clearTimeout(timer);
-    };
-  }, [path, ms]);
-  return state.path === path ? state : { path };
-}
+const percent = (v?: number) => (v == null ? "—" : v.toFixed(1) + "%");
 function cell(k: string, v: unknown): string {
   if (v == null) return "—";
   if (typeof v === "number") {
+    if (/^(used_percent|cpu_percent|mem_percent)$/.test(k)) return percent(v);
     if (["First", "Last", "starttime", "endtime", "created"].includes(k))
       return date(v);
     if (
@@ -140,6 +95,7 @@ function Table({
       (v) =>
         !query || JSON.stringify(v).toLowerCase().includes(query.toLowerCase()),
     );
+
   const keys = [
     ...new Set(rows.slice(0, limit).flatMap((v) => Object.keys(v))),
   ];
@@ -147,12 +103,12 @@ function Table({
     <section className={panel + " overflow-hidden min-w-0"}>
       <h3 className="px-4 py-3 text-sm font-medium">
         {title}{" "}
-        <span className="ml-2 text-xs text-zinc-500">{rows.length}</span>
+        <span className="ml-2 text-xs text-zinc-400">{rows.length}</span>
       </h3>
       {rows.length ? (
         <div className="overflow-auto max-h-[55vh]">
           <table className="text-left w-full text-xs">
-            <thead className="sticky top-0 bg-zinc-900 text-zinc-400">
+            <thead className="sticky top-0 bg-zinc-950 text-zinc-400">
               <tr>
                 {keys.map((k) => (
                   <th className="p-3 whitespace-nowrap font-normal" key={k}>
@@ -170,17 +126,22 @@ function Table({
                   {keys.map((k) => (
                     <td
                       key={k}
-                      className="p-3 max-w-lg whitespace-pre-wrap break-words align-top font-mono text-zinc-300"
+                      className="p-3 max-w-lg whitespace-pre-wrap break-words align-top tabular-nums text-zinc-300"
                     >
                       {typeof r[k] === "object" && r[k] != null ? (
                         <details>
-                          <summary className="cursor-pointer text-teal-300">
+                          <summary className="cursor-pointer text-blue-400">
                             Details
                           </summary>
                           {cell(k, r[k])}
                         </details>
+                      ) : title === "Current metrics" &&
+                        k === "Value" &&
+                        typeof r[k] === "number" &&
+                        /^(CPU$|RAM$|Swap$|Disk( |$))/.test(String(r.Field)) ? (
+                        percent(r[k])
                       ) : (
-                        cell(k, r[k])
+                        cell(k === "Value" ? String(r.Field) : k, r[k])
                       )}
                     </td>
                   ))}
@@ -195,7 +156,13 @@ function Table({
           )}
         </div>
       ) : (
-        <p className="px-4 pb-4 text-zinc-500 text-sm">No matching data</p>
+        <p className="px-4 pb-4 text-zinc-400 text-sm">
+          {title === "Current conditions"
+            ? "No active alerts"
+            : query
+              ? "No matching data"
+              : "No data available"}
+        </p>
       )}
     </section>
   );
@@ -210,7 +177,10 @@ function Tabs({
   change: (s: string) => void;
 }) {
   return (
-    <nav className="flex flex-wrap gap-1">
+    <nav
+      aria-label="Sections"
+      className="flex flex-wrap gap-2 border-y border-white/10 py-1.5"
+    >
       {names.map((name) => (
         <button
           key={name}
@@ -232,7 +202,7 @@ function Meter({ v }: { v?: number }) {
         <div
           className={
             "h-full rounded-full " +
-            ((v ?? 0) > 90 ? "bg-amber-400" : "bg-teal-400")
+            ((v ?? 0) > 90 ? "bg-amber-400" : "bg-blue-500")
           }
           style={{ width: Math.min(100, v ?? 0) + "%" }}
         />
@@ -253,6 +223,12 @@ function History({ id }: { id: string }) {
   const keys = [...new Set(data?.flatMap((p) => Object.keys(p.Values)))];
   const points = data?.filter((p) => p.Values[metric]) ?? [];
   const peak = Math.max(0, ...points.map((p) => p.Values[metric].Max));
+  const display = (v: number) =>
+    /^(CPU$|RAM$|Swap$|Disk( |$))/.test(metric)
+      ? percent(v)
+      : metric.endsWith(" bytes")
+        ? formatBytes(Math.round(v))
+        : v.toLocaleString(undefined, { maximumFractionDigits: 2 });
   const max = Math.max(1, peak);
   const first = points[0],
     last = points.at(-1);
@@ -262,8 +238,8 @@ function History({ id }: { id: string }) {
       ? (last.Values[metric].Avg - first.Values[metric].Avg) / span
       : 0;
   return (
-    <div className={panel + " p-5 space-y-4"}>
-      <div className="flex flex-wrap justify-between gap-3">
+    <div className={panel + " p-4 space-y-4"}>
+      <div className="flex flex-wrap justify-between gap-4">
         <select
           aria-label="Metric"
           className={input}
@@ -285,15 +261,21 @@ function History({ id }: { id: string }) {
           "Waiting for samples"
         ) : (
           <>
-            <p className="text-sm text-zinc-300">
-              Latest minute · Avg {last.Values[metric].Avg.toFixed(2)} · Min{" "}
-              {last.Values[metric].Min.toFixed(2)} · Max{" "}
-              {last.Values[metric].Max.toFixed(2)}
-            </p>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-400">
+              {(["Avg", "Min", "Max"] as const).map((k) => (
+                <span key={k}>
+                  {k}{" "}
+                  <strong className="font-medium text-zinc-100">
+                    {display(last.Values[metric][k])}
+                  </strong>
+                </span>
+              ))}
+              <span className="sm:ml-auto">Peak {display(peak)}</span>
+            </div>
             <svg
               viewBox="0 0 900 180"
               preserveAspectRatio="none"
-              className="w-full h-52 bg-zinc-900/50"
+              className="w-full h-52"
               role="img"
               aria-label={metric + " trend"}
             >
@@ -312,16 +294,15 @@ function History({ id }: { id: string }) {
                         (176 - (p.Values[metric][key] * 170) / max),
                     )
                     .join(" ")}
-                  stroke={key === "Avg" ? "#2dd4bf" : "#52525b"}
+                  stroke={key === "Avg" ? "#3b82f6" : "#52525b"}
                   strokeWidth={key === "Avg" ? 2 : 1}
                   fill="none"
                 />
               ))}
             </svg>
             <div className="flex justify-between text-xs text-zinc-400">
-              <span>{date(first.Time)}</span>
-              <span>Peak {peak.toFixed(2)}</span>
-              <span>{date(last.Time)}</span>
+              <span>{shortDate(first.Time)}</span>
+              <span>{shortDate(last.Time)}</span>
             </div>
             {metric.startsWith("Disk ") &&
               span >= 21600 &&
@@ -371,21 +352,9 @@ function Archive({ id, query }: { id: string; query: string }) {
   );
 }
 function Detail({ id }: { id: string }) {
-  const initial = useSearchParams().get("tab") ?? "";
-  const [tab, set] = useState(
-      [
-        "Ports",
-        "Services",
-        "Containers",
-        "Disks",
-        "History",
-        "Processes",
-        "Network",
-      ].includes(initial)
-        ? initial
-        : "Summary",
-    ),
-    [query, search] = useState("");
+  const router = useRouter();
+  const requested = useSearchParams().get("tab") ?? "Summary";
+  const [query, search] = useState("");
   const { data: n, error } = useData<Machine>("/api/nodes/" + id);
   if (!n) return <p>{error || "Loading…"}</p>;
   const r = n.Report,
@@ -445,57 +414,46 @@ function Detail({ id }: { id: string }) {
     },
     Diagnostics: x ?? {},
   };
+  const tabs = Object.keys(groups).filter(
+    (k) => k === "Summary" || Object.values(groups[k]).some((v) => v != null),
+  );
+  if (n.Agent) tabs.push("Connections · 24h");
+  const tab =
+    requested === "History" || tabs.includes(requested) ? requested : "Summary";
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-semibold">{n.Name || id}</h1>
-          <p className="text-sm text-zinc-400">
-            {id} · {n.Status} · {date(n.Updated)}{" "}
-            {n.Agent && " · Agent " + n.Agent}
-          </p>
-        </div>
-        {id === "local" && (
-          <Link href="/dashboard" className={chip}>
-            Open live dashboard ↗
-          </Link>
-        )}
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-x-3 gap-y-1 items-center">
+        <h1 className="monitor-heading">{n.Name || id}</h1>
+        <span className="text-xs text-zinc-400">
+          {id} · {n.Status} · {date(n.Updated)}
+          {n.Agent && " · Agent " + n.Agent}
+        </span>
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        {["CPU", "RAM"].map((k) => (
-          <div key={k} className={panel + " p-4"}>
-            {k}
-            <Meter v={n.Values[k]} />
-          </div>
-        ))}
-      </div>
-      {!r && (
-        <p className="text-amber-300 text-sm">
-          No current agent data. Available inventory and history are shown.
+      {!r && tab !== "History" && (
+        <p className="text-amber-300 text-xs">
+          No current agent data. Showing available inventory.
         </p>
       )}
-      <Tabs
-        names={[
-          ...Object.keys(groups).filter(
-            (k) =>
-              k === "Summary" ||
-              Object.values(groups[k]).some((v) => v != null),
-          ),
-          ...(n.Agent ? ["Connections · 24h"] : []),
-          "History",
-        ]}
-        current={tab}
-        change={(t) => {
-          set(t);
-          search("");
-        }}
-      />
+      {tab !== "History" && (
+        <Tabs
+          names={tabs}
+          current={tab}
+          change={(t) =>
+            router.push(
+              "/dashboard?node=" + id + "&tab=" + encodeURIComponent(t),
+              { scroll: false },
+            )
+          }
+        />
+      )}
       {tab === "History" ? (
         <History id={id} />
       ) : (
         <>
           <input
-            className={input}
+            className={input + " w-full sm:max-w-xs"}
+            type="search"
+            aria-label="Filter details"
             placeholder="Filter details…"
             value={query}
             onChange={(e) => search(e.target.value)}
@@ -503,11 +461,19 @@ function Detail({ id }: { id: string }) {
           {tab === "Connections · 24h" ? (
             <Archive key={query} id={id} query={query} />
           ) : (
-            Object.entries(groups[tab] ?? {}).map(([k, v]) =>
-              v != null ? (
-                <Table key={k} title={k} query={query} value={v} />
-              ) : null,
-            )
+            <div
+              className={
+                tab === "Summary"
+                  ? "grid gap-4 md:grid-cols-2 items-start"
+                  : "space-y-4"
+              }
+            >
+              {Object.entries(groups[tab] ?? {}).map(([k, v]) =>
+                v != null ? (
+                  <Table key={k} title={k} query={query} value={v} />
+                ) : null,
+              )}
+            </div>
           )}
         </>
       )}
@@ -563,19 +529,11 @@ function OverviewPage({ data }: { data: Overview }) {
   const stale = nodes.filter((n) => n.Status === "stale").length;
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-end">
-        <div>
-          <p className="text-xs text-teal-400 mb-2 uppercase tracking-widest">
-            Infrastructure
-          </p>
-          <h1 className="text-3xl font-medium">Overview</h1>
-        </div>
-        <Link className={chip} href="/dashboard">
-          Local live view ↗
-        </Link>
-      </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div className="space-y-4">
+      <h1 className="monitor-heading">
+        {tab === "Alerts" ? "Alerts" : "All machines"}
+      </h1>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label: "Machines", v: nodes.length, Icon: Server },
           { label: "Online", v: up, Icon: Activity },
@@ -599,7 +557,7 @@ function OverviewPage({ data }: { data: Overview }) {
               {label}
               <Icon size={16} />
             </div>
-            <p className="text-3xl mt-2 tabular-nums">{v}</p>
+            <p className="text-2xl font-semibold mt-1 tabular-nums">{v}</p>
           </div>
         ))}
       </div>
@@ -622,31 +580,33 @@ function OverviewPage({ data }: { data: Overview }) {
             </p>
           ),
       )}
-      <Tabs
-        names={[
-          "Machines",
-          ...(clusters.length ? ["Clusters"] : []),
-          "Storage",
-          "Containers",
-          "Network & ports",
-          "Services",
-          ...(clusters.length ? ["Backups"] : []),
-          "Alerts",
-        ]}
-        current={tab}
-        change={set}
-      />
+      {tab !== "Alerts" && (
+        <Tabs
+          names={[
+            "Machines",
+            ...(clusters.length ? ["Clusters"] : []),
+            "Storage",
+            "Containers",
+            "Network & ports",
+            "Services",
+            ...(clusters.length ? ["Backups"] : []),
+          ]}
+          current={tab}
+          change={set}
+        />
+      )}
       {tab === "Machines" || byTab[tab] ? (
         <>
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-zinc-400">
+          <div className="grid grid-cols-2 sm:grid-cols-[1fr_auto_auto] items-center gap-2">
+            <label className="col-span-2 sm:col-span-1 flex items-center gap-2 text-zinc-400">
               <Search size={16} />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => search(e.target.value)}
                 placeholder="Search machines…"
-                className={input}
+                aria-label="Search machines"
+                className={input + " w-full sm:max-w-xs"}
               />
             </label>
             <select
@@ -661,7 +621,7 @@ function OverviewPage({ data }: { data: Overview }) {
             </select>
             <select
               aria-label="Sort by"
-              className={input + " ml-auto"}
+              className={input}
               value={sort}
               onChange={(e) => order(e.target.value)}
             >
@@ -689,12 +649,12 @@ function OverviewPage({ data }: { data: Overview }) {
                       ? tab
                       : "Live")
                 }
-                className="grid grid-cols-[1fr_auto] md:grid-cols-[2fr_1fr_1fr_1fr_auto] items-center gap-4 p-4 hover:bg-white/5"
+                className="grid grid-cols-2 md:grid-cols-[2fr_1fr_1fr_1fr_auto] items-center gap-4 p-4 hover:bg-white/5"
               >
                 <div className="min-w-0">
                   <p className="font-medium truncate">{n.Name || n.ID}</p>
                   {byTab[tab] && (
-                    <p className="text-teal-400 text-xs">
+                    <p className="text-emerald-400 text-xs">
                       {n.Values[byTab[tab]]} {byTab[tab].toLowerCase()}
                     </p>
                   )}
@@ -703,24 +663,26 @@ function OverviewPage({ data }: { data: Overview }) {
                     {n.Parent && n.Kind !== "node" && " · " + n.Parent}
                   </p>
                 </div>
-                <div className="text-xs">
+                <div className="text-xs text-right md:text-left">
                   <span
-                    className={online(n) ? "text-teal-400" : "text-amber-400"}
+                    className={
+                      online(n) ? "text-emerald-400" : "text-amber-400"
+                    }
                   >
                     {n.Status}
                   </span>
-                  <p className="mt-1 text-zinc-500">
+                  <p className="mt-1 text-zinc-400">
                     {n.Agent ? "Agent " + n.Agent : n.Kind}
                   </p>
                 </div>
                 {["CPU", "RAM"].map((k) => (
                   <div key={k}>
-                    <span className="text-zinc-500 text-xs">{k}</span>
+                    <span className="text-zinc-400 text-xs">{k}</span>
                     <Meter v={n.Values[k]} />
                   </div>
                 ))}
                 <ChevronRight
-                  className="hidden md:block text-zinc-500"
+                  className="hidden md:block text-zinc-400"
                   size={16}
                 />
               </Link>
@@ -740,7 +702,7 @@ function OverviewPage({ data }: { data: Overview }) {
               <Link
                 href={"?node=" + encodeURIComponent(n.ID) + "&tab=Disks"}
                 key={n.ID}
-                className={panel + " block p-4 hover:border-teal-400/40"}
+                className={panel + " block p-4 hover:border-white/25"}
               >
                 <h3 className="text-sm font-medium">
                   {n.Name || n.ID} · {n.ID}
@@ -748,7 +710,7 @@ function OverviewPage({ data }: { data: Overview }) {
                 {disks.map(([key, v]) => (
                   <div
                     key={key}
-                    className="mt-3 grid grid-cols-2 gap-3 text-xs"
+                    className="mt-3 grid grid-cols-2 gap-4 text-xs"
                   >
                     <span className="break-all">{key.slice(5)}</span>
                     <Meter v={v} />
@@ -772,7 +734,11 @@ function OverviewPage({ data }: { data: Overview }) {
             {Object.entries(c.Details ?? {})
               .filter(([key]) => tab === "Clusters" || /backup|tasks/.test(key))
               .map(([key, value]) => (
-                <Table key={key} title={key} value={value} />
+                <Table
+                  key={key}
+                  title={key.replace(/^cluster\//, "").replaceAll("/", " · ")}
+                  value={value}
+                />
               ))}
           </div>
         ))
@@ -783,82 +749,16 @@ function OverviewPage({ data }: { data: Overview }) {
   );
 }
 
-function MachineBar({ id }: { id: string }) {
-  const router = useRouter();
-  const { data: nodes, error } = useData<Machine[]>("/api/nodes", 15000);
-  const current = nodes?.find((n) => n.ID === id);
-  const local = nodes?.find((n) => n.ID === "local");
-  const links = [
-    "Summary",
-    "History",
-    ...(current?.Values.Ports != null ? ["Ports"] : []),
-    ...(current?.Values.Containers != null ? ["Containers"] : []),
-  ];
-  return (
-    <nav
-      aria-label="Machines"
-      className="shrink-0 w-full max-w-5xl mx-auto px-4 pt-3 flex flex-wrap gap-x-4 gap-y-2 items-center text-xs text-zinc-400"
-    >
-      <select
-        aria-label="Select machine"
-        value={id}
-        className="max-w-full sm:max-w-xs truncate rounded-md bg-black border border-white/10 px-2 py-1.5 text-zinc-200"
-        onChange={(e) =>
-          router.push(
-            e.target.value === "local"
-              ? "/dashboard"
-              : "/dashboard?node=" + encodeURIComponent(e.target.value),
-          )
-        }
-      >
-        <option value="local">
-          Local{local?.Name ? " · " + local.Name : ""}
-        </option>
-        {!current && id !== "local" && <option value={id}>{id}</option>}
-        {nodes
-          ?.filter((n) => n.ID !== "local")
-          .map((n) => (
-            <option value={n.ID} key={n.ID}>
-              {n.Name} · {n.ID} · {n.Status}
-            </option>
-          ))}
-      </select>
-      <Link className="hover:text-white" href="/dashboard?view=all">
-        All machines{nodes?.length ? " (" + nodes.length + ")" : ""}
-      </Link>
-      {links.map((t) => (
-        <Link
-          className="hover:text-white"
-          key={t}
-          href={"/dashboard?node=" + id + "&tab=" + t}
-        >
-          {t === "Summary" ? "Details" : t}
-        </Link>
-      ))}
-      <Link
-        className="hover:text-white sm:ml-auto"
-        href="/dashboard?view=all&tab=Alerts"
-      >
-        Alerts
-      </Link>
-      {error && <span className="text-amber-400">Inventory unavailable</span>}
-    </nav>
-  );
-}
 function RemoteLive({ id }: { id: string }) {
   const { data: n, error } = useData<Machine>("/api/nodes/" + id);
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-black text-zinc-100">
-      <Header connected={!!n && online(n)} />
-      <MachineBar id={id} />
-      <main className="min-h-0 flex-1 overflow-y-auto scrollbar-hide">
-        {n ? (
-          <MachineCards machine={n} />
-        ) : (
-          <p className="mx-auto max-w-5xl p-4 text-sm">{error || "Loading…"}</p>
-        )}
-      </main>
-    </div>
+    <MonitorShell id={id} active="Live" connected={!!n && online(n)}>
+      {n ? (
+        <MachineCards machine={n} />
+      ) : (
+        <p className="text-sm text-zinc-400">{error || "Loading…"}</p>
+      )}
+    </MonitorShell>
   );
 }
 function Fleet() {
@@ -869,46 +769,33 @@ function Fleet() {
       ? requested
       : "local";
   const all = params.get("view") === "all";
-  const detail = !!params.get("tab") && params.get("tab") !== "Live";
+  const tab = params.get("tab") || "Live";
   const { data, error } = useData<Overview>(all ? "/api/overview" : "");
-  const local = !all && !detail && id === "local";
+  const local = !all && tab === "Live" && id === "local";
   useEffect(() => {
     if (!local) refreshToken();
   }, [local]);
-  if (local) return <LocalDashboard toolbar={<MachineBar id="local" />} />;
-  if (!all && !detail) return <RemoteLive key={id} id={id} />;
+  if (local) return <LocalDashboard />;
+  if (!all && tab === "Live") return <RemoteLive key={id} id={id} />;
+  const active = all
+    ? tab === "Alerts"
+      ? "Alerts"
+      : "All machines"
+    : ["History", "Ports", "Containers"].includes(tab)
+      ? tab
+      : "Details";
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-black text-zinc-100">
-      <Header />
-      <main key={all ? "all" : id} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-5xl px-4 py-4">
-          <div className="flex gap-4 text-xs text-zinc-400 mb-4">
-            <Link
-              className="hover:text-white"
-              href={
-                all || id === "local" ? "/dashboard" : "/dashboard?node=" + id
-              }
-            >
-              ← Live dashboard
-            </Link>
-            {!all && (
-              <Link className="hover:text-white" href="/dashboard?view=all">
-                All machines
-              </Link>
-            )}
-          </div>
-          {all ? (
-            data ? (
-              <OverviewPage key={params.get("tab")} data={data} />
-            ) : (
-              <p>{error || "Loading…"}</p>
-            )
-          ) : (
-            <Detail key={id + params.get("tab")} id={id} />
-          )}
-        </div>
-      </main>
-    </div>
+    <MonitorShell active={active} id={id} key={id + active}>
+      {all ? (
+        data ? (
+          <OverviewPage data={data} />
+        ) : (
+          <p className="text-sm text-zinc-400">{error || "Loading…"}</p>
+        )
+      ) : (
+        <Detail key={id + tab} id={id} />
+      )}
+    </MonitorShell>
   );
 }
 export default function DashboardPage() {

@@ -4,7 +4,7 @@ import type { DiskInfo } from "@/types"
 export function DiskPanel({ disks }: { disks: DiskInfo[] }) {
   return (
     <div>
-      <div className="text-xs text-zinc-500 mb-3">Disk</div>
+      <div className="text-xs text-zinc-400 mb-3">Disk</div>
       <div className="space-y-3">
         {disks.map((d) => {
           const color =
@@ -27,7 +27,7 @@ export function DiskPanel({ disks }: { disks: DiskInfo[] }) {
                   style={{ width: `${Math.min(d.used_percent, 100)}%` }}
                 />
               </div>
-              <div className="flex justify-between mt-1 text-xs text-zinc-600">
+              <div className="flex justify-between mt-1 text-xs text-zinc-400">
                 <span>{formatBytes(d.used)}</span>
                 <span>{formatBytes(d.total)}</span>
               </div>

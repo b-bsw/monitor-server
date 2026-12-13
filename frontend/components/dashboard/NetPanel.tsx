@@ -22,15 +22,15 @@ export function NetPanel({ network }: { network: NetworkInfo[] }) {
 
   return (
     <div>
-      <div className="text-xs text-zinc-500 mb-3">Network</div>
+      <div className="text-xs text-zinc-400 mb-3">Network</div>
       <div className="grid grid-cols-2 gap-4 mb-3">
         <div>
-          <div className="text-xs text-zinc-600 mb-0.5">↑ Upload</div>
+          <div className="text-xs text-zinc-400 mb-0.5">↑ Upload</div>
           <div className="text-lg font-semibold text-white tabular-nums">{formatBps(total.send)}</div>
           <Sparkline data={sendHist} width={100} height={18} color="#22c55e" />
         </div>
         <div>
-          <div className="text-xs text-zinc-600 mb-0.5">↓ Download</div>
+          <div className="text-xs text-zinc-400 mb-0.5">↓ Download</div>
           <div className="text-lg font-semibold text-white tabular-nums">{formatBps(total.recv)}</div>
           <Sparkline data={recvHist} width={100} height={18} color="#3b82f6" />
         </div>
@@ -38,11 +38,11 @@ export function NetPanel({ network }: { network: NetworkInfo[] }) {
       {network.length > 0 && (
         <div className="space-y-1 pt-2 border-t border-white/5">
           {network.map((n) => (
-            <div key={n.interface} className="flex items-center justify-between text-xs text-zinc-500">
+            <div key={n.interface} className="flex items-center justify-between text-xs text-zinc-400">
               <span className="w-16 truncate">{n.interface}</span>
               <span className="text-green-500">↑ {formatBps(n.send_rate_bps)}</span>
               <span className="text-blue-400">↓ {formatBps(n.recv_rate_bps)}</span>
-              <span className="text-zinc-600">{formatBytes(n.bytes_recv)}</span>
+              <span className="text-zinc-400">{formatBytes(n.bytes_recv)}</span>
             </div>
           ))}
         </div>

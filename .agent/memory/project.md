@@ -1,6 +1,6 @@
 ---
 name: project-overview
-description: monitor-server current architecture, stack, authentication, and deployment configuration (updated 2026-08-28)
+description: monitor-server current architecture, stack, authentication, and deployment configuration (updated 2026-12-13)
 metadata:
   type: project
 ---
@@ -19,11 +19,14 @@ Self-hosted server monitoring dashboard.
 - ntfy notification settings persist in `backend/data/notifications.json` (0600, existing data volume). Authenticated Settings UI configures the destination, token, thresholds, duration, cooldown, and recovery behavior. Tokens are omitted from API responses; omission preserves a saved token, an explicit empty string clears it.
 - Resource alert evaluation and HTTP publication run in a separate bounded-channel worker, without blocking metrics collection. All readable processes are evaluated; dashboard output remains the CPU top 20. Per-process CPU now uses sample deltas and PID creation time.
 - Full host outages use `backend/cmd/watchdog` deployed on another machine through `backend/watchdog.compose.yml`; it requires independent ntfy configuration via `WATCHDOG_URL`, `WATCHDOG_NAME`, `NTFY_BASE_URL`, `NTFY_TOPIC`, `NTFY_TOKEN`. See `backend/docs/notifications.md`.
-- Single server monitored
+- One backend monitors local metrics, independent Linux hosts and optional Proxmox clusters. Users manage guests in Proxmox. Discovery polls the read-only API every five seconds. A failed poll marks the inventory stale.
+- Optional Linux agents send HTTPS reports with separate bearer tokens. The backend maps each token to a configured host, node or guest. Agent data augments inventory with in-guest filesystems, processes, ports, network and storage diagnostics where available.
+- SQLite WAL in `backend/data/fleet.sqlite` stores seven days of minute summaries and 24 hours of sampled connection details. Process control has been removed.
+- The original local view is the default. `MonitorShell` shares navigation, page width and scroll behavior across the signed-in UI. Login uses the same card, button and field styles without authenticated navigation.
 - Backend collects into **background cache** (goroutine) — REST metrics/services reads and WS read immutable cache snapshots. `POST /api/docker/refresh` is an authenticated exception that collects Docker directly using the existing 5-second collector timeout. Metrics cache refreshes every 1s (`metricsRefresh`), services cache every 5s (`servicesRefresh`)
 - WebSocket at `GET /ws?token=` pushes metrics every 1s, services every 5s (both driven by `handlers/cache.go` constants)
 - Docker Refresh updates shared services state immediately (including counts and overall health), disables repeated clicks with a spinning icon, and preserves the list with a panel-local error on failure. Automatic services updates remain every 5s. Services collection and manual refresh serialize through publication; Docker revisions prevent stale REST/WS deliveries from reverting the displayed list. Automatic Docker failures also retain the last successful list.
-- Frontend connects via WebSocket only for ongoing updates; does one REST fetch of `/api/services` on mount as a fill-in before WS connects (no recurring REST poll — removed since WS now pushes services every 5s)
+- Local metrics fall back to HTTP while disconnected. Fleet views use scoped WebSocket messages for overview and node data plus REST polling for history and inventory.
 - Deployed via Cloudflare Tunnel (no direct port exposure)
 
 ## Auth
@@ -47,15 +50,17 @@ Self-hosted server monitoring dashboard.
 - Custom HTTP health endpoints (hardcoded in `config.yaml`)
 
 ## Systemd
-- Systemd panel was **removed** from dashboard (session 2). Backend still collects it (in services response) but frontend no longer shows it.
+- Service details are available in the machine details view. The agent detects systemd and OpenRC. Other supervisors can run the binary with `--env-file`.
 
 ## Key env vars
+- Cluster and agent credential variable names are configured via `token_env` in `backend/config.yaml`. Keep secrets in the deployment environment. Agent settings use `MONITOR_URL` and `MONITOR_TOKEN`.
 - `PASSCODE` — login passcode
 - `JWT_SECRET` — HS256 signing key (min 32 chars)
 - `NEXT_PUBLIC_WS_URL` — WebSocket base URL e.g. `ws://localhost:8080` (frontend)
 - `BACKEND_URL` — internal URL for Next.js rewrites e.g. `http://backend:8080`
 
 ## Docker compose notes
+- The backend reads Docker inventory via a restricted Unix socket proxy. The native Linux agent can use a separately configured Docker endpoint.
 - `backend/docker-compose.yml` — production compose used on the actual server, has the real volume mounts
 - Root `docker-compose.yml` — dev compose, may lag behind backend compose for new mounts
 - Always add new backend volumes to **`backend/docker-compose.yml`** (that's what the server runs)

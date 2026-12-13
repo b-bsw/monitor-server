@@ -49,17 +49,17 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-black flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
+    <main className="min-h-dvh bg-black flex items-center justify-center p-4">
+      <div className="monitor-card w-full max-w-sm p-5">
+        <div className="mb-5 text-center">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-white/5 border border-white/10 mb-4">
             <svg className="w-6 h-6 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
                 d="M5 12h14M12 5l7 7-7 7" />
             </svg>
           </div>
-          <h1 className="text-xl font-semibold text-white">Server Monitor</h1>
-          <p className="text-sm text-zinc-500 mt-1">Enter your passcode to continue</p>
+          <h1 className="monitor-heading">Server Monitor</h1>
+          <p className="text-sm text-zinc-400 mt-1">Enter your passcode to continue</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -67,9 +67,9 @@ export default function LoginPage() {
             type="password"
             value={passcode}
             onChange={(e) => setPasscode(e.target.value)}
-            placeholder="Passcode"
+            aria-label="Passcode" autoComplete="current-password" placeholder="Passcode"
             autoFocus
-            className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-zinc-600 outline-none focus:border-white/20 transition-colors"
+            className="monitor-field w-full"
           />
 
           {error && (
@@ -81,7 +81,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading || !passcode}
-            className="w-full rounded-xl bg-white text-zinc-950 py-3 text-sm font-semibold transition-all hover:bg-zinc-100 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="monitor-primary w-full"
           >
             {loading ? "Authenticating…" : "Enter"}
           </button>
@@ -92,7 +92,7 @@ export default function LoginPage() {
             type="button"
             onClick={handlePasskeyLogin}
             disabled={passkeyLoading}
-            className="mt-3 w-full rounded-xl border border-white/10 bg-white/5 text-zinc-200 py-3 text-sm font-medium transition-colors hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="mt-3 w-full monitor-secondary"
           >
             {passkeyLoading ? "Waiting for passkey…" : "Sign in with passkey"}
           </button>

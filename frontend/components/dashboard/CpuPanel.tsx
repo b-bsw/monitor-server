@@ -35,14 +35,14 @@ export function CpuPanel({
         <Ring value={pct} size={52} stroke={4} />
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline justify-between">
-            <span className="text-xs text-zinc-500">CPU</span>
-            <span className="text-xs text-zinc-600">{cpu.cores} cores</span>
+            <span className="text-xs text-zinc-400">CPU</span>
+            <span className="text-xs text-zinc-400">{cpu.cores} cores</span>
           </div>
           <div
             className={`text-2xl font-semibold tabular-nums leading-tight ${color}`}
           >
             {pct.toFixed(1)}
-            <span className="text-sm text-zinc-500 ml-0.5">%</span>
+            <span className="text-sm text-zinc-400 ml-0.5">%</span>
           </div>
           <Sparkline
             data={history}
@@ -52,38 +52,40 @@ export function CpuPanel({
         </div>
       </div>
 
-      <div className="mt-3 pt-3 border-t border-white/[0.06] grid grid-cols-2 gap-x-4 gap-y-1">
-        {load && (
-          <>
+      {(load || temp?.available) && (
+        <div className="mt-3 pt-3 border-t border-white/[0.06] grid grid-cols-2 gap-x-4 gap-y-1">
+          {load && (
+            <>
+              <div className="flex justify-between">
+                <span className="text-xs text-zinc-400">Load 1m</span>
+                <span className="text-xs tabular-nums text-zinc-400">
+                  {load.load1.toFixed(2)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-xs text-zinc-400">Load 5m</span>
+                <span className="text-xs tabular-nums text-zinc-400">
+                  {load.load5.toFixed(2)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-xs text-zinc-400">Load 15m</span>
+                <span className="text-xs tabular-nums text-zinc-400">
+                  {load.load15.toFixed(2)}
+                </span>
+              </div>
+            </>
+          )}
+          {temp?.available && (
             <div className="flex justify-between">
-              <span className="text-xs text-zinc-600">Load 1m</span>
-              <span className="text-xs tabular-nums text-zinc-400">
-                {load.load1.toFixed(2)}
+              <span className="text-xs text-zinc-400">Temp</span>
+              <span className={`text-xs tabular-nums ${tempColor}`}>
+                {temp.celsius.toFixed(0)}°C
               </span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-xs text-zinc-600">Load 5m</span>
-              <span className="text-xs tabular-nums text-zinc-400">
-                {load.load5.toFixed(2)}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-xs text-zinc-600">Load 15m</span>
-              <span className="text-xs tabular-nums text-zinc-400">
-                {load.load15.toFixed(2)}
-              </span>
-            </div>
-          </>
-        )}
-        {temp?.available && (
-          <div className="flex justify-between">
-            <span className="text-xs text-zinc-600">Temp</span>
-            <span className={`text-xs tabular-nums ${tempColor}`}>
-              {temp.celsius.toFixed(0)}°C
-            </span>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

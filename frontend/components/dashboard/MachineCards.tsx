@@ -3,7 +3,8 @@
 import Link from "next/link";
 import type { MetricsResponse, ContainerInfo } from "@/types";
 import { formatBytes } from "@/lib/format";
-import { Card } from "./LocalDashboard";
+import { LiveLayout } from "./LiveLayout";
+import { Card } from "@/components/MonitorShell";
 import { CpuPanel } from "./CpuPanel";
 import { RamPanel } from "./RamPanel";
 import { UptimePanel } from "./UptimePanel";
@@ -102,9 +103,9 @@ export function MachineCards({ machine: n }: { machine: Source }) {
         ]
       : [];
   return (
-    <div className="max-w-5xl mx-auto px-4 py-4 space-y-3">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
-        <h1 className="text-sm font-medium text-white">{n.Name || n.ID}</h1>
+        <h1 className="monitor-heading">{n.Name || n.ID}</h1>
         <span>{n.ID}</span>
         {n.Parent && n.Kind !== "node" && (
           <Link
@@ -129,94 +130,82 @@ export function MachineCards({ machine: n }: { machine: Source }) {
           </Link>
         </Card>
       ) : (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Card>
-              {cpu != null ? (
-                <CpuPanel
-                  cpu={{
-                    usage_percent: cpu,
-                    cores: r?.CPU?.cores || Number(p?.MaxCPU) || 0,
-                  }}
-                  load={!r?.Errors?.load ? r?.Load : undefined}
-                  temp={r?.Temperature}
-                />
-              ) : (
-                <Missing name="CPU" />
-              )}
-            </Card>
-            <Card>
-              {ram != null && memory ? (
-                <RamPanel
-                  ram={memory}
-                  swap={!r?.Errors?.swap ? r?.Swap : undefined}
-                />
-              ) : (
-                <Missing name="Memory" />
-              )}
-            </Card>
-            <Card>
-              {uptime ? (
-                <UptimePanel uptime={uptime} host={r?.Host} />
-              ) : (
-                <Missing name="Uptime" />
-              )}
-            </Card>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Card>
-              {network?.length ? (
-                <NetPanel network={network} />
-              ) : p && active && n.Kind !== "node" ? (
-                <>
-                  <p className="text-xs text-zinc-500 mb-3">
-                    Network · cumulative
-                  </p>
-                  <p className="text-lg font-semibold">
-                    ↑ {formatBytes(Number(p.NetOut))} · ↓{" "}
-                    {formatBytes(Number(p.NetIn))}
-                  </p>
-                </>
-              ) : (
-                <Missing name="Network" />
-              )}
-            </Card>
-            <Card>
-              {disks.length ? (
-                <DiskPanel disks={disks} />
-              ) : capacity > 0 ? (
-                <>
-                  <p className="text-xs text-zinc-500 mb-3">Disk · allocated</p>
-                  <p className="text-lg font-semibold">
-                    {formatBytes(capacity)}
-                  </p>
-                </>
-              ) : (
-                <Missing name="Disk" />
-              )}
-            </Card>
-          </div>
-          {r && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {r.Containers && (
-                <Card>
-                  <DockerPanel
-                    containers={r.Containers}
-                    refreshing={false}
-                    error={null}
-                  />
-                </Card>
-              )}
-              {r.Processes?.length > 0 && (
-                <Card
-                  className={r.Containers ? "sm:col-span-2" : "sm:col-span-3"}
-                >
-                  <ProcessesPanel processes={r.Processes} />
-                </Card>
-              )}
-            </div>
-          )}
-          <Card>
+        <LiveLayout
+          cpu={
+            cpu != null ? (
+              <CpuPanel
+                cpu={{
+                  usage_percent: cpu,
+                  cores: r?.CPU?.cores || Number(p?.MaxCPU) || 0,
+                }}
+                load={!r?.Errors?.load ? r?.Load : undefined}
+                temp={r?.Temperature}
+              />
+            ) : (
+              <Missing name="CPU" />
+            )
+          }
+          memory={
+            ram != null && memory ? (
+              <RamPanel
+                ram={memory}
+                swap={!r?.Errors?.swap ? r?.Swap : undefined}
+              />
+            ) : (
+              <Missing name="Memory" />
+            )
+          }
+          uptime={
+            uptime ? (
+              <UptimePanel uptime={uptime} host={r?.Host} />
+            ) : (
+              <Missing name="Uptime" />
+            )
+          }
+          network={
+            network?.length ? (
+              <NetPanel network={network} />
+            ) : p && active && n.Kind !== "node" ? (
+              <>
+                <p className="text-xs text-zinc-500 mb-3">
+                  Network · cumulative
+                </p>
+                <p className="text-lg font-semibold">
+                  ↑ {formatBytes(Number(p.NetOut))} · ↓{" "}
+                  {formatBytes(Number(p.NetIn))}
+                </p>
+              </>
+            ) : (
+              <Missing name="Network" />
+            )
+          }
+          disk={
+            disks.length ? (
+              <DiskPanel disks={disks} />
+            ) : capacity > 0 ? (
+              <>
+                <p className="text-xs text-zinc-500 mb-3">Disk · allocated</p>
+                <p className="text-lg font-semibold">{formatBytes(capacity)}</p>
+              </>
+            ) : (
+              <Missing name="Disk" />
+            )
+          }
+          containers={
+            r?.Containers ? (
+              <DockerPanel
+                containers={r.Containers}
+                refreshing={false}
+                error={null}
+              />
+            ) : null
+          }
+          processes={
+            r?.Processes?.length ? (
+              <ProcessesPanel processes={r.Processes} />
+            ) : null
+          }
+          footer={
             <div className="flex flex-wrap gap-4 text-xs text-zinc-400">
               {Object.entries({
                 Ports: "Ports",
@@ -242,8 +231,8 @@ export function MachineCards({ machine: n }: { machine: Source }) {
                 All details →
               </Link>
             </div>
-          </Card>
-        </>
+          }
+        />
       )}
     </div>
   );

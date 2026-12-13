@@ -50,7 +50,7 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
             onClick={() => handleSort(col.key)}
             className={`text-xs transition-colors cursor-pointer select-none
               ${col.key === "name" ? "flex-1 text-left" : "w-16 text-right shrink-0"}
-              ${sortKey === col.key ? "text-zinc-300" : "text-zinc-600 hover:text-zinc-400"}`}
+              ${sortKey === col.key ? "text-zinc-300" : "text-zinc-400 hover:text-white"}`}
           >
             {col.label}
             {sortKey === col.key && (
@@ -88,10 +88,10 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
             <span className="text-xs tabular-nums text-zinc-400 w-16 text-right shrink-0">
               {p.cpu_percent.toFixed(1)}%
             </span>
-            <span className="text-xs tabular-nums text-zinc-600 w-16 text-right shrink-0">
+            <span className="text-xs tabular-nums text-zinc-400 w-16 text-right shrink-0">
               {formatBytes(p.mem_rss)}
             </span>
-            <span className="text-xs tabular-nums text-zinc-700 w-16 text-right shrink-0">
+            <span className="text-xs tabular-nums text-zinc-400 w-16 text-right shrink-0">
               {p.pid}
             </span>
           </div>

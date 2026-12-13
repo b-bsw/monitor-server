@@ -2,13 +2,13 @@
 
 ## Language
 
-All content in `.claude/` (this file and everything under `.claude/memory/`) must be written in English, regardless of what language the user's prompts are in. If the user writes in Thai, respond in Thai, but persist memory in English.
+All content in `.agent/` (this file and everything under `.agent/memory/`) must be written in English, regardless of what language the user's prompts are in. If the user writes in Thai, respond in Thai, but persist memory in English.
 
 ## Read memory before project work
 
 Before changing or investigating the project:
 
-1. Read `MEMORY.md` for an overview
+1. Read `.agent/memory/MEMORY.md` for an overview
 2. Read only the memory files relevant to the task
 3. Verify volatile facts against the current code; code and configuration are the source of truth
 
@@ -16,7 +16,7 @@ Skip this for unrelated conversation or simple questions that do not depend on t
 
 ## Keep memory current
 
-Update `.claude/memory/` when a change materially affects future work:
+Update `.agent/memory/` when a change materially affects future work:
 - Adding/removing a component, route, dependency, or environment variable
 - Adding an API route or changing a data structure
 - Making an architecture or design decision
@@ -33,7 +33,7 @@ Memory files to maintain:
 
 ## Stack
 
-- **Backend**: Go + Gin, Alpine Docker
+- **Backend**: Go + Gin, SQLite, Alpine Docker, optional Linux agent and Proxmox API
 - **Frontend**: Next.js 16, Tailwind CSS v4, TypeScript, bun
 - **Realtime**: WebSocket (`/ws?token=`)
 - **Deploy**: `backend/docker-compose.yml` is the real production config
@@ -46,7 +46,7 @@ Memory files to maintain:
 | Styling | Tailwind utility classes | CSS-in-JS, inline styles |
 | Graph | Line only | gradient fill, shadow |
 | Docker config | Edit `backend/docker-compose.yml` first | Edit only the root compose file |
-| Desktop layout | `h-screen` + 4-row grid | Change layout without asking |
+| Desktop layout | Shared `MonitorShell`, 48px header, equal card heights within each row + health footer | Change layout without asking |
 
 ## Verification
 
