@@ -38,6 +38,7 @@ var cache = struct {
 	ready    bool
 }{}
 
+var cpuSampler collectors.CPUSampler
 var latestDisk atomic.Pointer[agent.DiskHealth]
 
 func StartCache() {
@@ -115,6 +116,7 @@ func gatherMetrics() gin.H {
 	go func() {
 		defer wg.Done()
 		cpuInfo, cpuErr = collectors.GetCPU()
+		cpuInfo.Details, _, _ = cpuSampler.Sample()
 		cpuInfo.PerCore, coresErr = collectors.GetPerCoreCPU()
 	}()
 	go func() { defer wg.Done(); ramInfo, ramErr = collectors.GetRAM() }()

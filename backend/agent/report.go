@@ -90,6 +90,7 @@ func Sockets() ([]Socket, []Socket, error) {
 }
 
 type Sampler struct {
+	cpuSampler         collectors.CPUSampler
 	last               time.Time
 	io                 blockSampler
 	network            []collectors.NetworkInfo
@@ -121,12 +122,14 @@ func (s *Sampler) Sample() Report {
 		r.Errors["ports"] = "unavailable"
 	}
 	r.Extra["cores"] = result[[]float64](&r, "cores")(collectors.GetPerCoreCPU())
-	r.Extra["cpu times"] = result[[]cpu.TimesStat](&r, "cpu times")(cpu.Times(false))
+	details, times, err := s.cpuSampler.Sample()
+	r.CPU.Details = details
+	r.Extra["cpu times"] = result[[]cpu.TimesStat](&r, "cpu times")(times, err)
 	if v, e := mem.VirtualMemory(); e == nil {
 		r.Extra["available bytes"] = v.Available
 	}
-	if v, e := cpu.Info(); e == nil && len(v) > 0 {
-		r.Extra["MHz"] = v[0].Mhz
+	if details.MHz > 0 {
+		r.Extra["MHz"] = details.MHz
 	}
 	for _, p := range r.Processes {
 		if proc, e := process.NewProcess(p.PID); e == nil {

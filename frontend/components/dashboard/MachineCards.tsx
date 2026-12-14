@@ -146,6 +146,15 @@ export function MachineCards({
         <LiveLayout
           tv={tv}
           machineId={n.ID}
+          cpuInfo={
+            active
+              ? (r?.CPU ??
+                (p?.MaxCPU && cpu != null
+                  ? { cores: Number(p.MaxCPU), usage_percent: cpu }
+                  : undefined))
+              : undefined
+          }
+          temperature={active ? r?.Temperature : undefined}
           perCore={active && !r?.Errors?.cores ? r?.Extra?.cores : undefined}
           cpu={
             cpu != null ? (

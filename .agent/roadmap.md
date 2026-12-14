@@ -47,10 +47,12 @@ Go tests, race tests, vet, Linux cross-build, layout tests, TypeScript, lint and
 
 Go tests, race detector, vet, Linux cross-build, layout tests, TypeScript, lint and production build passed. Chromium at all eight widths exercised local and agent views with mocked samples, graph updates, interface changes, loss and return of interfaces, bridge and loopback filters. No live Proxmox traffic was used.
 
-## 7. CPU Details — Pending
-- [ ] Extend existing expansion with Overview, Cores and Temperature tabs. Include model, architecture, topology, caches, frequency, sensors and CPU time deltas.
-- [ ] Cache static hardware data. Keep current charts and expansion preferences. Report only guest-visible data.
-- [ ] Verify 1–256 logical CPUs, multi-socket, ARM, VM and missing sensors.
+## 7. CPU Details — Completed
+- [x] Extend existing expansion with Overview, Cores and Temperature tabs. Include model, architecture, topology, caches, frequency, sensors and CPU time deltas.
+- [x] Cache static hardware data. Keep current charts and expansion preferences. Report only guest-visible data.
+- [x] Verify 1–256 logical CPUs, multi-socket, ARM, VM and missing sensors.
+
+Go tests, race detector, vet, Linux amd64 and arm64 cross-builds, layout tests, TypeScript, lint and production build passed. Tests covered multi-socket and ARM topology, counter resets and sensor filtering. Chromium at all eight widths exercised 1 and 256 logical CPUs, a guest without an agent, missing sensors and expansion after reload with mocked data. No physical server verification.
 
 ## Quality gates
 - Preserve shadcn, Tailwind, pure black, 2px white/8 borders, 48px header, 16px gaps, full-width responsive rows with equal card heights, line-only graphs and all loading/error/stale states.

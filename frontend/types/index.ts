@@ -1,4 +1,13 @@
 export interface CPUInfo {
+  details?: {
+    model?: string
+    arch?: string
+    sockets?: number
+    physical?: number
+    caches?: string[]
+    mhz?: number
+    times?: Record<string, number>
+  }
   usage_percent: number
   cores: number
   per_core?: number[]
@@ -104,6 +113,7 @@ export interface SwapInfo {
 }
 
 export interface CPUTempInfo {
+  sensors?: { name: string; celsius: number }[]
   celsius: number
   available: boolean
 }

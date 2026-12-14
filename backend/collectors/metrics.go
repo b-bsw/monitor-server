@@ -3,9 +3,6 @@ package collectors
 import (
 	"context"
 	stdnet "net"
-	"os"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/shirou/gopsutil/v4/cpu"
@@ -13,13 +10,13 @@ import (
 	"github.com/shirou/gopsutil/v4/host"
 	"github.com/shirou/gopsutil/v4/load"
 	"github.com/shirou/gopsutil/v4/mem"
-	"github.com/shirou/gopsutil/v4/sensors"
 )
 
 type CPUInfo struct {
-	PerCore      []float64 `json:"per_core,omitempty"`
-	UsagePercent float64   `json:"usage_percent"`
-	Cores        int       `json:"cores"`
+	Details      *CPUDetails `json:"details,omitempty"`
+	PerCore      []float64   `json:"per_core,omitempty"`
+	UsagePercent float64     `json:"usage_percent"`
+	Cores        int         `json:"cores"`
 }
 
 type RAMInfo struct {
@@ -94,8 +91,9 @@ type SwapInfo struct {
 }
 
 type CPUTempInfo struct {
-	Celsius   float64 `json:"celsius"`
-	Available bool    `json:"available"`
+	Sensors   []CPUSensor `json:"sensors,omitempty"`
+	Celsius   float64     `json:"celsius"`
+	Available bool        `json:"available"`
 }
 
 func GetCPU() (CPUInfo, error) {
@@ -187,46 +185,6 @@ func GetSwap() (SwapInfo, error) {
 		Free:        s.Free,
 		UsedPercent: s.UsedPercent,
 	}, nil
-}
-
-func GetCPUTemp() CPUTempInfo {
-	// Try gopsutil sensors first
-	if temps, err := sensors.SensorsTemperatures(); err == nil {
-		for _, t := range temps {
-			if strings.Contains(t.SensorKey, "coretemp") ||
-				strings.Contains(t.SensorKey, "k10temp") ||
-				strings.Contains(t.SensorKey, "cpu") {
-				if t.Temperature > 0 {
-					return CPUTempInfo{Celsius: t.Temperature, Available: true}
-				}
-			}
-		}
-		// fallback: first sensor with reasonable range
-		for _, t := range temps {
-			if t.Temperature > 20 && t.Temperature < 120 {
-				return CPUTempInfo{Celsius: t.Temperature, Available: true}
-			}
-		}
-	}
-
-	// Try /sys/class/thermal/thermal_zone*/temp (Linux, host pid namespace)
-	for i := 0; i < 8; i++ {
-		path := "/sys/class/thermal/thermal_zone" + strconv.Itoa(i) + "/temp"
-		data, err := os.ReadFile(path)
-		if err != nil {
-			continue
-		}
-		v, err := strconv.ParseFloat(strings.TrimSpace(string(data)), 64)
-		if err != nil {
-			continue
-		}
-		celsius := v / 1000.0
-		if celsius > 20 && celsius < 120 {
-			return CPUTempInfo{Celsius: celsius, Available: true}
-		}
-	}
-
-	return CPUTempInfo{Available: false}
 }
 
 func GetUptime() (UptimeInfo, error) {

@@ -8,7 +8,13 @@ import {
 import { Collapsible } from "radix-ui";
 import { ChevronDown } from "lucide-react";
 import { NetworkDetails } from "./NetworkDetails";
-import type { DiskInfo, DiskHealth, NetworkInfo } from "@/types";
+import type {
+  CPUInfo,
+  CPUTempInfo,
+  DiskInfo,
+  DiskHealth,
+  NetworkInfo,
+} from "@/types";
 import { DiskDetails } from "./DiskDetails";
 import { CpuCoresPanel } from "./CpuCoresPanel";
 import {
@@ -40,6 +46,8 @@ type Panels = {
   tv?: boolean;
   machineId: string;
   perCore?: number[];
+  cpuInfo?: CPUInfo;
+  temperature?: CPUTempInfo;
   cpu: ReactNode;
   memory: ReactNode;
   uptime: ReactNode;
@@ -203,7 +211,9 @@ export function LiveLayout(panels: Panels) {
                 if (row === cpuRow)
                   items.push(
                     <CpuCoresPanel
-                      key="cpu-details"
+                      key={"cpu-details-" + panels.machineId}
+                      cpu={panels.cpuInfo}
+                      temperature={panels.temperature}
                       values={
                         Array.isArray(panels.perCore)
                           ? panels.perCore

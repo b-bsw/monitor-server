@@ -166,3 +166,9 @@ The backend and updated Linux agent use lsblk every minute and read SMART with s
 ## Network details
 
 Expand Network to select an interface and filter by type or link state. Choose All interfaces to include loopback. The summary counts physical links only, or one named interface when no physical links are identified. The compact list shows up to five interfaces. Details include addresses, link information, counters and a rolling 60-second traffic graph from live samples. Utilization uses reported link speed per direction. Interface drops do not measure end-to-end packet loss. Older agents may supply traffic only.
+
+## CPU details
+
+Expand CPU to view Cores, Overview and Temperature. The dashboard remembers expansion per machine. Overview uses the topology visible to the operating system. Frequency and cache labels refer to CPU 0. CPU time percentages use differences between consecutive samples and omit the first interval or a counter reset. The summary shows the hottest recognized CPU or SoC temperature. Missing readings stay unavailable.
+
+Upgrade the Linux agent alongside the backend for detailed CPU and network fields. Proxmox guests without agents show only information reported by the API.

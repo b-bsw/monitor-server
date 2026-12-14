@@ -67,6 +67,8 @@ export function LocalPanels({
         <LiveLayout
           tv={tv}
           machineId="local"
+          cpuInfo={metrics.cpu}
+          temperature={metrics.cpu_temp}
           perCore={metrics.cpu.per_core}
           cpu={
             <CpuPanel

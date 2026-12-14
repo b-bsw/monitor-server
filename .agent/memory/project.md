@@ -77,3 +77,5 @@ Self-hosted server monitoring dashboard.
 - LiveLayout opens DiskDetails independently of CPU cores. Optional disk_health comes from the local metrics cache or agent Report. Hardware probes are asynchronous. Filesystems stay in the original disks/Disks fields.
 
 - collectors/network.go normalizes local and agent interfaces with sample timestamps, reset-aware rates and optional sysfs metadata. NetworkDetails.tsx keeps a 60-second graph for the selected interface in memory. The agent retains Extra.network for existing history readers.
+
+- collectors/cpu_details.go provides process-cached topology and per-sampler CPU time shares. CPUInfo.details and CPUTempInfo.sensors are optional. CpuCoresPanel exposes Overview, Cores and Temperature tabs. Cores remains the default.
