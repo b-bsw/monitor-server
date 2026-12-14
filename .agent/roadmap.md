@@ -40,10 +40,12 @@ Go tests, race tests, vet, layout tests, TypeScript, lint and production build p
 
 Go tests, race tests, vet, Linux cross-build, layout tests, TypeScript, lint and production build passed. Simulated probes covered SATA, NVMe, virtual disks, missing tools, denied access and counter resets. Chromium verified local and agent expansions, concurrent CPU details and a Proxmox guest without an agent at all eight widths with mocked responses. No physical disk or live Proxmox verification.
 
-## 6. Network Details — Pending
-- [ ] Add interface selection and filters, address, link, MTU, traffic, totals, errors, drops, utilization and 60s graphs.
-- [ ] Reuse agent interfaces and counters, extend local fields. Hide loopback by default, handle physical, virtual, VLAN, Proxmox and Docker bridges without double counting.
-- [ ] Test resets, switching and disconnects. Distinguish drops from packet loss.
+## 6. Network Details — Completed
+- [x] Add interface selection and filters, address, link, MTU, traffic, totals, errors, drops, utilization and 60s graphs.
+- [x] Reuse agent interfaces and counters, extend local fields. Hide loopback by default, handle physical, virtual, VLAN, Proxmox and Docker bridges without double counting.
+- [x] Test resets, switching and disconnects. Distinguish drops from packet loss.
+
+Go tests, race detector, vet, Linux cross-build, layout tests, TypeScript, lint and production build passed. Chromium at all eight widths exercised local and agent views with mocked samples, graph updates, interface changes, loss and return of interfaces, bridge and loopback filters. No live Proxmox traffic was used.
 
 ## 7. CPU Details — Pending
 - [ ] Extend existing expansion with Overview, Cores and Temperature tabs. Include model, architecture, topology, caches, frequency, sensors and CPU time deltas.

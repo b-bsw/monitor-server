@@ -374,6 +374,7 @@ func (f *fleet) local() {
 			r.Errors[k] = "unavailable"
 		}
 	}
+	r.Network, _ = m["network"].([]collectors.NetworkInfo)
 	r.DiskHealth, _ = m["disk_health"].(*agent.DiskHealth)
 	r.Disks, _ = m["disks"].([]collectors.DiskInfo)
 	r.Processes, _ = m["processes"].([]collectors.ProcessInfo)

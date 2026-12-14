@@ -162,3 +162,7 @@ Press Cmd+K or Ctrl+K or tap Search to switch machines by name, ID or reported I
 Expand Disk on the live dashboard to inspect devices, partitions and mounted filesystems separately. Read and write throughput use decimal MB/s and IOPS from consecutive samples. A dash means the value is unavailable. A device can have multiple mounts or share storage with other devices, so capacities are displayed separately.
 
 The backend and updated Linux agent use lsblk every minute and read SMART with smartctl every 15 minutes. Device type is inferred from Linux device names, model and rotation flags. NVMe wear uses Percentage Used when reported. SMART requires smartmontools and device access. Containers and guests may have limited visibility. No elevated privileges or device mounts are added. For host health, use the host agent. Older agents can still show mounted filesystems.
+
+## Network details
+
+Expand Network to select an interface and filter by type or link state. Choose All interfaces to include loopback. The summary counts physical links only, or one named interface when no physical links are identified. The compact list shows up to five interfaces. Details include addresses, link information, counters and a rolling 60-second traffic graph from live samples. Utilization uses reported link speed per direction. Interface drops do not measure end-to-end packet loss. Older agents may supply traffic only.

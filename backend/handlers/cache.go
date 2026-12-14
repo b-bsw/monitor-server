@@ -119,7 +119,7 @@ func gatherMetrics() gin.H {
 	}()
 	go func() { defer wg.Done(); ramInfo, ramErr = collectors.GetRAM() }()
 	go func() { defer wg.Done(); diskInfos, diskErr = collectors.GetDisks() }()
-	go func() { defer wg.Done(); netInfos, netErr = collectors.GetNetwork() }()
+	go func() { defer wg.Done(); netInfos, _, netErr = collectors.GetNetwork() }()
 	go func() { defer wg.Done(); uptimeInfo, upErr = collectors.GetUptime() }()
 	go func() { defer wg.Done(); processes, procErr = collectors.GetTopProcesses(0) }()
 	go func() { defer wg.Done(); loadAvg, loadErr = collectors.GetLoadAvg() }()
@@ -130,19 +130,7 @@ func gatherMetrics() gin.H {
 	// network rate delta
 	cache.netMu.Lock()
 	now := time.Now()
-	if len(cache.prevNet) > 0 && now.Sub(cache.prevNetAt).Seconds() > 0 {
-		elapsed := now.Sub(cache.prevNetAt).Seconds()
-		prevMap := map[string]collectors.NetworkInfo{}
-		for _, n := range cache.prevNet {
-			prevMap[n.Interface] = n
-		}
-		for i, n := range netInfos {
-			if p, ok := prevMap[n.Interface]; ok {
-				netInfos[i].SendRate = float64(n.BytesSent-p.BytesSent) / elapsed
-				netInfos[i].RecvRate = float64(n.BytesRecv-p.BytesRecv) / elapsed
-			}
-		}
-	}
+	collectors.NetworkRates(netInfos, cache.prevNet, now, cache.prevNetAt)
 	cache.prevNet = netInfos
 	cache.prevNetAt = now
 	cache.netMu.Unlock()

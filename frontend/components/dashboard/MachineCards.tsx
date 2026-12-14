@@ -14,6 +14,7 @@ import { ProcessesPanel } from "./ProcessesPanel";
 import { DockerPanel } from "./DockerPanel";
 
 type Report = {
+  network?: MetricsResponse["network"];
   Host: MetricsResponse["host"];
   CPU: MetricsResponse["cpu"];
   RAM: MetricsResponse["ram"];
@@ -79,20 +80,18 @@ export function MachineCards({
             minutes: Math.floor(seconds / 60) % 60,
           }
         : null;
-  const network = r?.Extra?.network
-    ?.filter(
-      (row) =>
-        row.interface !== "lo" &&
-        row["in B/s"] != null &&
-        row["out B/s"] != null,
-    )
-    .map((row) => ({
-      interface: row.interface,
-      bytes_recv: row["in bytes"],
-      bytes_sent: row["out bytes"],
-      send_rate_bps: row["out B/s"]!,
-      recv_rate_bps: row["in B/s"]!,
-    }));
+  const network =
+    r?.network ??
+    r?.Extra?.network
+      ?.filter((row) => row["in B/s"] != null && row["out B/s"] != null)
+      .map((row) => ({
+        interface: row.interface,
+        sample_ms: (n.Seen || n.Updated || 0) * 1000 || undefined,
+        bytes_recv: row["in bytes"],
+        bytes_sent: row["out bytes"],
+        send_rate_bps: row["out B/s"]!,
+        recv_rate_bps: row["in B/s"]!,
+      }));
   const memory =
     r?.RAM?.total && !r.Errors?.ram
       ? r.RAM
@@ -179,6 +178,7 @@ export function MachineCards({
               <Missing name="Uptime" />
             )
           }
+          interfaces={active ? network : undefined}
           network={
             network?.length ? (
               <NetPanel network={network} />

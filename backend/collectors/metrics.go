@@ -13,7 +13,6 @@ import (
 	"github.com/shirou/gopsutil/v4/host"
 	"github.com/shirou/gopsutil/v4/load"
 	"github.com/shirou/gopsutil/v4/mem"
-	psnet "github.com/shirou/gopsutil/v4/net"
 	"github.com/shirou/gopsutil/v4/sensors"
 )
 
@@ -44,9 +43,25 @@ type DiskInfo struct {
 }
 
 type NetworkInfo struct {
-	Interface string `json:"interface"`
-	BytesSent uint64 `json:"bytes_sent"`
-	BytesRecv uint64 `json:"bytes_recv"`
+	Index     int      `json:"index"`
+	Kind      string   `json:"kind"`
+	State     string   `json:"state,omitempty"`
+	Addresses []string `json:"addresses,omitempty"`
+	MAC       string   `json:"mac,omitempty"`
+	MTU       int      `json:"mtu,omitempty"`
+	Speed     int      `json:"speed_mbps,omitempty"`
+	Duplex    string   `json:"duplex,omitempty"`
+	RXErrors  uint64   `json:"rx_errors"`
+	TXErrors  uint64   `json:"tx_errors"`
+	RXDrops   uint64   `json:"rx_drops"`
+	TXDrops   uint64   `json:"tx_drops"`
+	RXPackets uint64   `json:"rx_packets"`
+	TXPackets uint64   `json:"tx_packets"`
+	SampleMS  int64    `json:"sample_ms"`
+	RateValid bool     `json:"rate_valid"`
+	Interface string   `json:"interface"`
+	BytesSent uint64   `json:"bytes_sent"`
+	BytesRecv uint64   `json:"bytes_recv"`
 	// per-second deltas (computed by caller with two snapshots)
 	SendRate float64 `json:"send_rate_bps"`
 	RecvRate float64 `json:"recv_rate_bps"`
@@ -148,25 +163,6 @@ func GetDisks() ([]DiskInfo, error) {
 			Used:        usage.Used,
 			Free:        usage.Free,
 			UsedPercent: usage.UsedPercent,
-		})
-	}
-	return result, nil
-}
-
-func GetNetwork() ([]NetworkInfo, error) {
-	counters, err := psnet.IOCounters(true)
-	if err != nil {
-		return nil, err
-	}
-	var result []NetworkInfo
-	for _, c := range counters {
-		if c.Name == "lo" {
-			continue
-		}
-		result = append(result, NetworkInfo{
-			Interface: c.Name,
-			BytesSent: c.BytesSent,
-			BytesRecv: c.BytesRecv,
 		})
 	}
 	return result, nil

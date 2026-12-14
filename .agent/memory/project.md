@@ -75,3 +75,5 @@ Self-hosted server monitoring dashboard.
 
 - CommandPalette.tsx uses cmdk and Radix Dialog in MonitorShell and TV controls. Authenticated /api/nodes exposes reported local IPs and supported monitoring sections without full reports.
 - LiveLayout opens DiskDetails independently of CPU cores. Optional disk_health comes from the local metrics cache or agent Report. Hardware probes are asynchronous. Filesystems stay in the original disks/Disks fields.
+
+- collectors/network.go normalizes local and agent interfaces with sample timestamps, reset-aware rates and optional sysfs metadata. NetworkDetails.tsx keeps a 60-second graph for the selected interface in memory. The agent retains Extra.network for existing history readers.

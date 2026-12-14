@@ -41,6 +41,22 @@ export interface DiskInfo {
 }
 
 export interface NetworkInfo {
+  index?: number
+  kind?: string
+  state?: string
+  addresses?: string[]
+  mac?: string
+  mtu?: number
+  speed_mbps?: number
+  duplex?: string
+  rx_errors?: number
+  tx_errors?: number
+  rx_drops?: number
+  tx_drops?: number
+  rx_packets?: number
+  tx_packets?: number
+  sample_ms?: number
+  rate_valid?: boolean
   interface: string
   bytes_sent: number
   bytes_recv: number

@@ -77,6 +77,7 @@ export function LocalPanels({
           }
           memory={<RamPanel ram={metrics.ram} swap={metrics.swap} />}
           uptime={<UptimePanel uptime={metrics.uptime} host={metrics.host} />}
+          interfaces={metrics.network}
           network={<NetPanel network={metrics.network ?? []} />}
           filesystems={metrics.disks}
           diskHealth={metrics.disk_health}

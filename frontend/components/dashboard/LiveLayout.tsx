@@ -7,7 +7,8 @@ import {
 } from "react";
 import { Collapsible } from "radix-ui";
 import { ChevronDown } from "lucide-react";
-import type { DiskInfo, DiskHealth } from "@/types";
+import { NetworkDetails } from "./NetworkDetails";
+import type { DiskInfo, DiskHealth, NetworkInfo } from "@/types";
 import { DiskDetails } from "./DiskDetails";
 import { CpuCoresPanel } from "./CpuCoresPanel";
 import {
@@ -43,6 +44,7 @@ type Panels = {
   memory: ReactNode;
   uptime: ReactNode;
   network: ReactNode;
+  interfaces?: NetworkInfo[];
   disk: ReactNode;
   diskHealth?: DiskHealth;
   filesystems?: DiskInfo[];
@@ -91,6 +93,9 @@ export function LiveLayout(panels: Panels) {
     draft?.scope === "shared" ? new Set(Object.keys(names)) : available,
     size,
   );
+  const [openNetwork, setOpenNetwork] = useState<string>();
+  const netExpanded = openNetwork === panels.machineId;
+  const netRow = grid.find((c) => c.id === "network")?.row;
   const [openDisk, setOpenDisk] = useState<string>();
   const diskExpanded = openDisk === panels.machineId;
   const diskRow = grid.find((c) => c.id === "disk")?.row;
@@ -152,28 +157,33 @@ export function LiveLayout(panels: Panels) {
                         Unavailable on this machine
                       </span>
                     )}
-                    {id === "disk" &&
-                      !draft &&
-                      (panels.diskHealth || !!panels.filesystems?.length) && (
-                        <button
-                          type="button"
-                          aria-label="Disk health"
-                          aria-expanded={diskExpanded}
-                          aria-controls={
-                            diskExpanded ? "disk-details" : undefined
+                    {!draft &&
+                      id === "network" &&
+                      !!panels.interfaces?.length && (
+                        <DetailsButton
+                          label="Network details"
+                          target="network-details"
+                          expanded={netExpanded}
+                          toggle={() =>
+                            setOpenNetwork(
+                              netExpanded ? undefined : panels.machineId,
+                            )
                           }
-                          onClick={() =>
+                        />
+                      )}
+                    {!draft &&
+                      id === "disk" &&
+                      (panels.diskHealth || !!panels.filesystems?.length) && (
+                        <DetailsButton
+                          label="Disk health"
+                          target="disk-details"
+                          expanded={diskExpanded}
+                          toggle={() =>
                             setOpenDisk(
                               diskExpanded ? undefined : panels.machineId,
                             )
                           }
-                          className="absolute -inset-4 rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                        >
-                          <ChevronDown
-                            aria-hidden
-                            className={`absolute top-4 right-4 size-4 motion-safe:transition-transform ${diskExpanded ? "rotate-180" : ""}`}
-                          />
-                        </button>
+                        />
                       )}
                     {id === "cpu" && !draft && (
                       <Collapsible.Trigger
@@ -201,6 +211,18 @@ export function LiveLayout(panels: Panels) {
                       }
                     />,
                   );
+                if (
+                  row === netRow &&
+                  netExpanded &&
+                  !draft &&
+                  panels.interfaces?.length
+                )
+                  items.push(
+                    <NetworkDetails
+                      key={"network-" + panels.machineId}
+                      interfaces={panels.interfaces}
+                    />,
+                  );
                 if (row === diskRow && diskExpanded && !draft)
                   items.push(
                     <DiskDetails
@@ -223,5 +245,33 @@ export function LiveLayout(panels: Panels) {
         </DragOverlay>
       </DndContext>
     </>
+  );
+}
+
+function DetailsButton({
+  label,
+  target,
+  expanded,
+  toggle,
+}: {
+  label: string;
+  target: string;
+  expanded: boolean;
+  toggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-expanded={expanded}
+      aria-controls={expanded ? target : undefined}
+      onClick={toggle}
+      className="absolute -inset-4 rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <ChevronDown
+        aria-hidden
+        className={`absolute top-4 right-4 size-4 motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`}
+      />
+    </button>
   );
 }

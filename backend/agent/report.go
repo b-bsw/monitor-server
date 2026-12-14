@@ -18,6 +18,7 @@ type Socket struct {
 	PID                                     int32
 }
 type Report struct {
+	Network            []collectors.NetworkInfo `json:"network,omitempty"`
 	blockRates         map[string]*Rates
 	DiskHealth         *DiskHealth `json:"disk_health,omitempty"`
 	Host               collectors.HostInfo
@@ -91,7 +92,7 @@ func Sockets() ([]Socket, []Socket, error) {
 type Sampler struct {
 	last               time.Time
 	io                 blockSampler
-	network            map[string]psnet.IOCountersStat
+	network            []collectors.NetworkInfo
 	ports, connections []Socket
 	socketErr          error
 	socketAt           time.Time
@@ -141,24 +142,17 @@ func (s *Sampler) Sample() Report {
 			r.Extra["process IO"] = append(rows, info)
 		}
 	}
-	now := time.Now()
-	elapsed := now.Sub(s.last).Seconds()
-	rate := func(a, b uint64) float64 {
-		if a < b {
-			return 0
-		}
-		return float64(a-b) / elapsed
-	}
 	s.io.sample(&r)
-	r.Extra["interfaces"] = result[psnet.InterfaceStatList](&r, "interfaces")(psnet.Interfaces())
-	network := map[string]psnet.IOCountersStat{}
+	network, interfaces, err := collectors.GetNetwork()
+	r.Network = result[[]collectors.NetworkInfo](&r, "network")(network, err)
+	r.Extra["interfaces"] = interfaces
+	now := time.Now()
+	collectors.NetworkRates(network, s.network, now, s.last)
 	var rows []map[string]any
-	for _, v := range result[[]psnet.IOCountersStat](&r, "network")(psnet.IOCounters(true)) {
-		network[v.Name] = v
-		row := map[string]any{"interface": v.Name, "in bytes": v.BytesRecv, "out bytes": v.BytesSent, "packets": v.PacketsRecv + v.PacketsSent, "drops": v.Dropin + v.Dropout, "errors": v.Errin + v.Errout}
-		if prev, ok := s.network[v.Name]; ok {
-			row["in B/s"] = rate(v.BytesRecv, prev.BytesRecv)
-			row["out B/s"] = rate(v.BytesSent, prev.BytesSent)
+	for _, v := range network {
+		row := map[string]any{"interface": v.Interface, "in bytes": v.BytesRecv, "out bytes": v.BytesSent, "packets": v.RXPackets + v.TXPackets, "drops": v.RXDrops + v.TXDrops, "errors": v.RXErrors + v.TXErrors}
+		if v.RateValid {
+			row["in B/s"], row["out B/s"] = v.RecvRate, v.SendRate
 		}
 		rows = append(rows, row)
 	}
