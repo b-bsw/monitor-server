@@ -12,7 +12,27 @@ export interface RAMInfo {
   used_percent: number
 }
 
+export interface DiskHealth {
+  devices: {
+    name: string
+    kind: "disk" | "part"
+    media?: string
+    model?: string
+    size?: number
+    passed?: boolean
+    temperature?: number
+    hours?: number
+    wear?: number
+    rates?: { read: number; write: number; read_ops: number; write_ops: number }
+  }[]
+  errors?: Record<string, string>
+}
+
 export interface DiskInfo {
+  device?: string
+  filesystem?: string
+  inodes_total?: number
+  inodes_free?: number
   path: string
   total: number
   used: number
@@ -75,6 +95,7 @@ export interface CPUTempInfo {
 export interface MetricsResponse {
   cpu: CPUInfo
   ram: RAMInfo
+  disk_health?: DiskHealth
   disks: DiskInfo[]
   network: NetworkInfo[]
   uptime: UptimeInfo

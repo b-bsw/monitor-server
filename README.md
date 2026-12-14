@@ -156,3 +156,9 @@ Configure ntfy in **Settings → Notifications** for sustained CPU, RAM, disk, l
 ## Command palette
 
 Press Cmd+K or Ctrl+K or tap Search to switch machines by name, ID or reported IP. Search in Thai or English. Use arrows and Enter to select, Escape to dismiss. Shortcuts leave form inputs alone.
+
+## Disk health
+
+Expand Disk on the live dashboard to inspect devices, partitions and mounted filesystems separately. Read and write throughput use decimal MB/s and IOPS from consecutive samples. A dash means the value is unavailable. A device can have multiple mounts or share storage with other devices, so capacities are displayed separately.
+
+The backend and updated Linux agent use lsblk every minute and read SMART with smartctl every 15 minutes. Device type is inferred from Linux device names, model and rotation flags. NVMe wear uses Percentage Used when reported. SMART requires smartmontools and device access. Containers and guests may have limited visibility. No elevated privileges or device mounts are added. For host health, use the host agent. Older agents can still show mounted filesystems.

@@ -3,7 +3,6 @@ package agent
 import (
 	"errors"
 	"github.com/shirou/gopsutil/v4/cpu"
-	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/mem"
 	psnet "github.com/shirou/gopsutil/v4/net"
 	"github.com/shirou/gopsutil/v4/process"
@@ -19,6 +18,8 @@ type Socket struct {
 	PID                                     int32
 }
 type Report struct {
+	blockRates         map[string]*Rates
+	DiskHealth         *DiskHealth `json:"disk_health,omitempty"`
 	Host               collectors.HostInfo
 	CPU                collectors.CPUInfo
 	RAM                collectors.RAMInfo
@@ -89,7 +90,7 @@ func Sockets() ([]Socket, []Socket, error) {
 
 type Sampler struct {
 	last               time.Time
-	io                 map[string]disk.IOCountersStat
+	io                 blockSampler
 	network            map[string]psnet.IOCountersStat
 	ports, connections []Socket
 	socketErr          error
@@ -148,27 +149,10 @@ func (s *Sampler) Sample() Report {
 		}
 		return float64(a-b) / elapsed
 	}
-	ios := result[map[string]disk.IOCountersStat](&r, "block IO")(disk.IOCounters())
-	rows := []map[string]any{}
-	for name, v := range ios {
-		row := map[string]any{"device": name, "read bytes": v.ReadBytes, "write bytes": v.WriteBytes}
-		if prev, ok := s.io[name]; ok {
-			row["read B/s"] = rate(v.ReadBytes, prev.ReadBytes)
-			row["write B/s"] = rate(v.WriteBytes, prev.WriteBytes)
-			ops := rate(v.ReadCount+v.WriteCount, prev.ReadCount+prev.WriteCount)
-			row["IOPS"] = ops
-			row["util %"] = rate(v.IoTime, prev.IoTime) / 10
-			if ops > 0 {
-				row["latency ms"] = rate(v.ReadTime+v.WriteTime, prev.ReadTime+prev.WriteTime) / ops
-			}
-		}
-		rows = append(rows, row)
-	}
-	r.Extra["block IO"] = rows
-	s.io = ios
+	s.io.sample(&r)
 	r.Extra["interfaces"] = result[psnet.InterfaceStatList](&r, "interfaces")(psnet.Interfaces())
 	network := map[string]psnet.IOCountersStat{}
-	rows = nil
+	var rows []map[string]any
 	for _, v := range result[[]psnet.IOCountersStat](&r, "network")(psnet.IOCounters(true)) {
 		network[v.Name] = v
 		row := map[string]any{"interface": v.Name, "in bytes": v.BytesRecv, "out bytes": v.BytesSent, "packets": v.PacketsRecv + v.PacketsSent, "drops": v.Dropin + v.Dropout, "errors": v.Errin + v.Errout}

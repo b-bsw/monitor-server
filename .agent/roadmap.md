@@ -33,10 +33,12 @@ Verification passed for lint, TypeScript, production build, layout tests and the
 
 Go tests, race tests, vet, layout tests, TypeScript, lint and production build passed. Chromium exercised IP search, Thai keywords, keyboard shortcuts, touch and editing at all eight widths with mocked APIs. Settings form focus and arrow navigation passed at 390px.
 
-## 5. Disk Health — Pending
-- [ ] Expand Disk with model, device type, capacity, filesystems, inodes, SMART, temperature, hours, standard wear, throughput and IOPS.
-- [ ] Reuse agent probes and add optional disk_health for local and agent data. Separate disks, partitions and filesystems. Inventory every minute, SMART every 15 minutes, rates from elapsed time.
-- [ ] Test SATA, NVMe, multiple disks, virtual storage, missing tools and permissions. Preserve SMART alerts.
+## 5. Disk Health — Completed
+- [x] Expand Disk with model, device type, capacity, filesystems, inodes, SMART, temperature, hours, standard wear, throughput and IOPS.
+- [x] Reuse agent probes and add optional disk_health for local and agent data. Separate disks, partitions and filesystems. Inventory every minute, SMART every 15 minutes, rates from elapsed time.
+- [x] Test SATA, NVMe, multiple disks, virtual storage, missing tools and permissions. Preserve SMART alerts.
+
+Go tests, race tests, vet, Linux cross-build, layout tests, TypeScript, lint and production build passed. Simulated probes covered SATA, NVMe, virtual disks, missing tools, denied access and counter resets. Chromium verified local and agent expansions, concurrent CPU details and a Proxmox guest without an agent at all eight widths with mocked responses. No physical disk or live Proxmox verification.
 
 ## 6. Network Details — Pending
 - [ ] Add interface selection and filters, address, link, MTU, traffic, totals, errors, drops, utilization and 60s graphs.

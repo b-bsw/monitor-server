@@ -21,6 +21,7 @@ type Report = {
   Swap: MetricsResponse["swap"];
   Temperature: MetricsResponse["cpu_temp"];
   Uptime: MetricsResponse["uptime"];
+  disk_health?: MetricsResponse["disk_health"];
   Disks: MetricsResponse["disks"];
   Processes: MetricsResponse["processes"];
   Containers: ContainerInfo[] | null;
@@ -195,6 +196,8 @@ export function MachineCards({
               <Missing name="Network" />
             )
           }
+          filesystems={r?.Disks}
+          diskHealth={active ? r?.disk_health : undefined}
           disk={
             disks.length ? (
               <DiskPanel disks={disks} />

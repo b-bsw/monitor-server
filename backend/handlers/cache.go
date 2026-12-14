@@ -1,9 +1,12 @@
 package handlers
 
 import (
+	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 
+	"monitor-server/agent"
 	"monitor-server/collectors"
 	"monitor-server/config"
 
@@ -35,7 +38,10 @@ var cache = struct {
 	ready    bool
 }{}
 
+var latestDisk atomic.Pointer[agent.DiskHealth]
+
 func StartCache() {
+	go agent.WatchDisks(context.Background(), latestDisk.Store)
 	// host info never changes — collect once
 	if hi, err := collectors.GetHostInfo(); err == nil {
 		cache.hostInfo = hi
@@ -187,6 +193,9 @@ func gatherMetrics() gin.H {
 		"cpu_temp":  cpuTemp,
 		"host":      cache.hostInfo,
 		"errors":    errs,
+	}
+	if d := latestDisk.Load(); d != nil {
+		result["disk_health"] = d
 	}
 	queueNotificationSample(result, allProcesses)
 	return result

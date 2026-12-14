@@ -74,3 +74,4 @@ Self-hosted server monitoring dashboard.
 - `pid: "host"` — for process listing + `/proc/1/net/fib_trie` host IP access
 
 - CommandPalette.tsx uses cmdk and Radix Dialog in MonitorShell and TV controls. Authenticated /api/nodes exposes reported local IPs and supported monitoring sections without full reports.
+- LiveLayout opens DiskDetails independently of CPU cores. Optional disk_health comes from the local metrics cache or agent Report. Hardware probes are asynchronous. Filesystems stay in the original disks/Disks fields.

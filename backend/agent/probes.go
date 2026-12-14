@@ -19,9 +19,12 @@ type Probes struct {
 }
 
 func (p *Probes) Start(ctx context.Context) {
+	p.start(ctx, map[time.Duration]func(*Report){5 * time.Second: p.services, time.Minute: storage, 15 * time.Minute: smart, 6 * time.Hour: updates})
+}
+func (p *Probes) start(ctx context.Context, jobs map[time.Duration]func(*Report)) {
 	p.parts = map[time.Duration]Report{}
 	p.previous = map[string]dockerSample{}
-	for d, fn := range map[time.Duration]func(*Report){5 * time.Second: p.services, time.Minute: storage, 15 * time.Minute: smart, 6 * time.Hour: updates} {
+	for d, fn := range jobs {
 		go func() {
 			tick := time.NewTicker(d)
 			defer tick.Stop()
@@ -60,6 +63,7 @@ func (p *Probes) Merge(r *Report) {
 			r.Containers = part.Containers
 		}
 	}
+	r.DiskHealth = diskSnapshot(r)
 }
 func run(r *Report, key, bin string, args ...string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
@@ -145,8 +149,11 @@ func (p *Probes) services(r *Report) {
 	}
 	r.Extra["service restarts"] = rows
 }
-func storage(r *Report) {
+func inventory(r *Report) {
 	probeJSON(r, "devices", "lsblk", "-J", "-b", "-o", "NAME,TYPE,SIZE,ROTA,MODEL,FSTYPE,MOUNTPOINT")
+}
+func storage(r *Report) {
+	inventory(r)
 	probeJSON(r, "links", "ip", "-j", "-d", "link", "show")
 	probeJSON(r, "LVM", "lvs", "--reportformat", "json", "-o", "vg_name,lv_name,lv_size,segtype,data_percent,metadata_percent")
 	probeJSON(r, "Ceph", "ceph", "status", "--format", "json")
@@ -172,7 +179,11 @@ func storage(r *Report) {
 	}
 }
 func smart(r *Report) {
-	for _, line := range strings.Split(run(r, "SMART", "smartctl", "--scan"), "\n") {
+	scan := run(r, "SMART", "smartctl", "--scan")
+	if scan == "" && r.Errors["SMART"] == "" {
+		r.Errors["SMART"] = "unavailable"
+	}
+	for _, line := range strings.Split(scan, "\n") {
 		f := strings.Fields(line)
 		if len(f) == 0 || !strings.HasPrefix(f[0], "/dev/") {
 			continue
@@ -183,6 +194,9 @@ func smart(r *Report) {
 			args = append(args, "-d", f[2])
 		}
 		raw := run(r, key, "smartctl", append(args, f[0])...)
+		if strings.Contains(strings.ToLower(raw), "permission denied") || strings.Contains(strings.ToLower(raw), "operation not permitted") {
+			r.Errors[key] = "permission denied"
+		}
 		var data map[string]any
 		if json.Unmarshal([]byte(raw), &data) != nil {
 			continue

@@ -7,6 +7,8 @@ import {
 } from "react";
 import { Collapsible } from "radix-ui";
 import { ChevronDown } from "lucide-react";
+import type { DiskInfo, DiskHealth } from "@/types";
+import { DiskDetails } from "./DiskDetails";
 import { CpuCoresPanel } from "./CpuCoresPanel";
 import {
   DndContext,
@@ -42,6 +44,8 @@ type Panels = {
   uptime: ReactNode;
   network: ReactNode;
   disk: ReactNode;
+  diskHealth?: DiskHealth;
+  filesystems?: DiskInfo[];
   ping?: ReactNode;
   health?: ReactNode;
   containers?: ReactNode;
@@ -87,6 +91,9 @@ export function LiveLayout(panels: Panels) {
     draft?.scope === "shared" ? new Set(Object.keys(names)) : available,
     size,
   );
+  const [openDisk, setOpenDisk] = useState<string>();
+  const diskExpanded = openDisk === panels.machineId;
+  const diskRow = grid.find((c) => c.id === "disk")?.row;
   const cpuRow = grid.find((c) => c.id === "cpu")?.row;
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -145,6 +152,29 @@ export function LiveLayout(panels: Panels) {
                         Unavailable on this machine
                       </span>
                     )}
+                    {id === "disk" &&
+                      !draft &&
+                      (panels.diskHealth || !!panels.filesystems?.length) && (
+                        <button
+                          type="button"
+                          aria-label="Disk health"
+                          aria-expanded={diskExpanded}
+                          aria-controls={
+                            diskExpanded ? "disk-details" : undefined
+                          }
+                          onClick={() =>
+                            setOpenDisk(
+                              diskExpanded ? undefined : panels.machineId,
+                            )
+                          }
+                          className="absolute -inset-4 rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <ChevronDown
+                            aria-hidden
+                            className={`absolute top-4 right-4 size-4 motion-safe:transition-transform ${diskExpanded ? "rotate-180" : ""}`}
+                          />
+                        </button>
+                      )}
                     {id === "cpu" && !draft && (
                       <Collapsible.Trigger
                         aria-label="CPU cores"
@@ -158,9 +188,10 @@ export function LiveLayout(panels: Panels) {
                     )}
                   </LayoutTile>
                 );
-                if (row === cpuRow && grid[index + 1]?.row !== row)
-                  return [
-                    tile,
+                const items = [tile];
+                if (grid[index + 1]?.row === row) return items;
+                if (row === cpuRow)
+                  items.push(
                     <CpuCoresPanel
                       key="cpu-details"
                       values={
@@ -169,8 +200,16 @@ export function LiveLayout(panels: Panels) {
                           : undefined
                       }
                     />,
-                  ];
-                return [tile];
+                  );
+                if (row === diskRow && diskExpanded && !draft)
+                  items.push(
+                    <DiskDetails
+                      key="disk-details"
+                      health={panels.diskHealth}
+                      filesystems={panels.filesystems ?? []}
+                    />,
+                  );
+                return items;
               })}
             </div>
           </Collapsible.Root>

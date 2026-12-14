@@ -128,3 +128,6 @@ Notifications: `backend/notifications/` contains SQLite settings migration and s
 | POST | /api/passkey/register/finish | JWT | finish registration; `?name=` (required) + `?sessionId=` |
 | GET | /api/passkey/list | JWT | list registered passkeys (id/name/createdAt only) |
 | DELETE | /api/passkey/:id | JWT | delete one passkey by base64url credential ID |
+
+- frontend/components/CommandPalette.tsx handles authenticated search and shortcuts.
+- backend/agent/disk.go shares block rates and device inventory between agent and local cache. frontend/components/dashboard/DiskDetails.tsx renders the expansion.

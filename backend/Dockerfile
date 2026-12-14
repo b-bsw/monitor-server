@@ -10,7 +10,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o docker-proxy ./cmd/doc
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o monitor-agent ./cmd/agent
 
 FROM alpine:3.21
-RUN apk add --no-cache ca-certificates tzdata util-linux
+RUN apk add --no-cache ca-certificates tzdata util-linux smartmontools
 WORKDIR /app
 COPY --from=builder /app/monitor-server .
 COPY --from=builder /app/watchdog .
