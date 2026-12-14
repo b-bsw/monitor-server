@@ -1,10 +1,14 @@
 package handlers
 
 import (
+	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 
+	"monitor-server/agent"
 	"monitor-server/collectors"
+	"monitor-server/config"
 
 	"github.com/gin-gonic/gin"
 )
@@ -17,6 +21,8 @@ const (
 // Serializes service collection through publication, including manual Docker refreshes.
 var servicesCollectMu sync.Mutex
 
+var healthTargets = func() []config.HealthEndpoint { return nil }
+var servicesChanged = make(chan struct{}, 1)
 var collectDocker = collectors.GetDockerContainers
 
 var cache = struct {
@@ -32,7 +38,11 @@ var cache = struct {
 	ready    bool
 }{}
 
+var cpuSampler collectors.CPUSampler
+var latestDisk atomic.Pointer[agent.DiskHealth]
+
 func StartCache() {
+	go agent.WatchDisks(context.Background(), latestDisk.Store)
 	// host info never changes — collect once
 	if hi, err := collectors.GetHostInfo(); err == nil {
 		cache.hostInfo = hi
@@ -58,10 +68,12 @@ func StartCache() {
 	// services refresh independently (slower)
 	go func() {
 		// first run already done above; subsequent independent runs
-		time.Sleep(servicesRefresh)
 		for {
+			select {
+			case <-time.After(servicesRefresh):
+			case <-servicesChanged:
+			}
 			refreshServices()
-			time.Sleep(servicesRefresh)
 		}
 	}()
 }
@@ -88,6 +100,7 @@ func gatherMetrics() gin.H {
 	var wg sync.WaitGroup
 	var (
 		cpuInfo                                                           collectors.CPUInfo
+		coresErr                                                          error
 		ramInfo                                                           collectors.RAMInfo
 		diskInfos                                                         []collectors.DiskInfo
 		netInfos                                                          []collectors.NetworkInfo
@@ -100,10 +113,15 @@ func gatherMetrics() gin.H {
 	)
 
 	wg.Add(9)
-	go func() { defer wg.Done(); cpuInfo, cpuErr = collectors.GetCPU() }()
+	go func() {
+		defer wg.Done()
+		cpuInfo, cpuErr = collectors.GetCPU()
+		cpuInfo.Details, _, _ = cpuSampler.Sample()
+		cpuInfo.PerCore, coresErr = collectors.GetPerCoreCPU()
+	}()
 	go func() { defer wg.Done(); ramInfo, ramErr = collectors.GetRAM() }()
 	go func() { defer wg.Done(); diskInfos, diskErr = collectors.GetDisks() }()
-	go func() { defer wg.Done(); netInfos, netErr = collectors.GetNetwork() }()
+	go func() { defer wg.Done(); netInfos, _, netErr = collectors.GetNetwork() }()
 	go func() { defer wg.Done(); uptimeInfo, upErr = collectors.GetUptime() }()
 	go func() { defer wg.Done(); processes, procErr = collectors.GetTopProcesses(0) }()
 	go func() { defer wg.Done(); loadAvg, loadErr = collectors.GetLoadAvg() }()
@@ -114,24 +132,16 @@ func gatherMetrics() gin.H {
 	// network rate delta
 	cache.netMu.Lock()
 	now := time.Now()
-	if len(cache.prevNet) > 0 && now.Sub(cache.prevNetAt).Seconds() > 0 {
-		elapsed := now.Sub(cache.prevNetAt).Seconds()
-		prevMap := map[string]collectors.NetworkInfo{}
-		for _, n := range cache.prevNet {
-			prevMap[n.Interface] = n
-		}
-		for i, n := range netInfos {
-			if p, ok := prevMap[n.Interface]; ok {
-				netInfos[i].SendRate = float64(n.BytesSent-p.BytesSent) / elapsed
-				netInfos[i].RecvRate = float64(n.BytesRecv-p.BytesRecv) / elapsed
-			}
-		}
-	}
+	collectors.NetworkRates(netInfos, cache.prevNet, now, cache.prevNetAt)
 	cache.prevNet = netInfos
 	cache.prevNetAt = now
 	cache.netMu.Unlock()
 
 	errs := map[string]string{}
+	if coresErr != nil {
+		errs["cores"] = coresErr.Error()
+		cpuInfo.PerCore = nil
+	}
 	if cpuErr != nil {
 		errs["cpu"] = cpuErr.Error()
 	}
@@ -174,6 +184,9 @@ func gatherMetrics() gin.H {
 		"host":      cache.hostInfo,
 		"errors":    errs,
 	}
+	if d := latestDisk.Load(); d != nil {
+		result["disk_health"] = d
+	}
 	queueNotificationSample(result, allProcesses)
 	return result
 }
@@ -191,7 +204,7 @@ func gatherServices() gin.H {
 	wg.Add(3)
 	go func() { defer wg.Done(); containers, dockerErr = collectDocker() }()
 	go func() { defer wg.Done(); units, systemdErr = collectors.GetSystemdUnits() }()
-	go func() { defer wg.Done(); health = collectors.CheckHealthEndpoints() }()
+	go func() { defer wg.Done(); health = collectors.CheckHealthEndpoints(healthTargets()) }()
 	wg.Wait()
 
 	errs := map[string]string{}

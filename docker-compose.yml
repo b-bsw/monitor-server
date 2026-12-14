@@ -4,17 +4,25 @@ services:
     restart: unless-stopped
     ports:
       - "${BACKEND_PORT:-8000}:${PORT:-8000}"
+    depends_on:
+      - docker-proxy
+    env_file:
+      - path: ./backend/fleet.env
+        required: false
     environment:
+      - DOCKER_HOST=unix:///run/monitor/docker.sock
       - PASSCODE=${PASSCODE}
       - JWT_SECRET=${JWT_SECRET}
-      - PORT=${PORT}
+      - HEALTH_ALLOW_PRIVATE=${HEALTH_ALLOW_PRIVATE:-false}
+      - PORT=${PORT:-8000}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:${FRONTEND_PORT:-3000}}
       - PING_ALLOW_PRIVATE=${PING_ALLOW_PRIVATE:-false}
       # See backend/docs/passkey.md for PASSKEY_RPID / PASSKEY_ORIGIN semantics and production values.
       - PASSKEY_RPID=${PASSKEY_RPID:-localhost}
       - PASSKEY_ORIGIN=${PASSKEY_ORIGIN:-http://localhost:${FRONTEND_PORT:-3000}}
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - proxy-socket:/run/monitor:ro
+      - ./backend/certs:/app/certs:ro
       - ./backend/config.yaml:/app/config.yaml:ro
       - ./backend/data:/app/data
       # Includes private ntfy notification settings; keep this volume persistent.
@@ -44,3 +52,17 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+  docker-proxy:
+    build: ./backend/
+    command: ["./docker-proxy"]
+    network_mode: none
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - proxy-socket:/run/monitor
+
+volumes:
+  proxy-socket:

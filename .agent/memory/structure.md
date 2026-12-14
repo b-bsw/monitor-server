@@ -1,6 +1,6 @@
 ---
 name: file-structure
-description: Major file tree and API routes for monitor-server (verified 2026-08-28)
+description: Major file tree and API routes for monitor-server (updated 2026-12-13)
 metadata:
   type: project
 ---
@@ -14,13 +14,18 @@ monitor-server/
 │   ├── docker-compose.yml          # PRODUCTION compose (used on server) ← always edit this one
 │   ├── main.go                     # Gin server, routes, calls handlers.StartCache()
 │   ├── go.mod / go.sum
-│   ├── config.yaml                 # health endpoint definitions
+│   ├── config.yaml                 # initial health checks, optional Proxmox and agent mappings
 │   ├── Dockerfile                  # multi-stage Alpine
 │   ├── config/
 │   │   └── config.go
 │   ├── middleware/
 │   │   └── jwt.go                  # GenerateToken(), Auth() middleware
+│   ├── agent/                      # native Linux probes and report types
+│   ├── cmd/                        # agent, docker-proxy and watchdog
+│   ├── install-agent.sh            # systemd, OpenRC or manual installation
 │   ├── handlers/
+│   │   ├── fleet.go / fleet_alerts.go # inventory, agent ingestion and alert evaluation
+│   │   ├── history.go / proxmox.go # SQLite retention and read-only PVE polling
 │   │   ├── auth.go                 # POST /auth/login, POST /api/auth/refresh
 │   │   ├── metrics.go              # GET /api/metrics, GET /api/services — reads cache; POST /api/docker/refresh
 │   │   ├── ws.go                   # GET /ws — pushes metrics every 1s, services every 5s
@@ -33,28 +38,40 @@ monitor-server/
 │   │   └── passkey.md              # passkey setup/usage README: env vars, RPID/origin semantics, prod values, management, limitations (session 6)
 │   └── collectors/
 │       ├── metrics.go              # CPU/RAM/Disk/Network/Uptime/LoadAvg/Swap/CPUTemp
-│       ├── processes.go            # GetTopProcesses(n) — sampled CPU deltas; n=0 evaluates all processes for alerts; REST/WS still top 20. KillProcess refuses pid<300 and self.
+│       ├── processes.go            # GetTopProcesses(n) — sampled CPU deltas; n=0 evaluates all processes for alerts; REST/WS still top 20.
 │       ├── hostinfo.go             # GetHostInfo() — hostname/OS/kernel/CPU model/IPs
 │       ├── docker.go               # Docker containers via Docker SDK
-│       ├── systemd.go              # systemctl list-units (collected but not shown in UI)
+│       ├── systemd.go              # systemctl list-units (local service details)
 │       └── health.go               # HTTP health endpoint checker
 └── frontend/
     ├── Dockerfile                  # bun dev server
     ├── next.config.ts              # rewrites: /auth/*, /api/*, /ping → BACKEND_URL
     ├── public/
-    │   └── sw.js                   # service worker (PWA): network-first pages, cache-first hashed static, SWR other; v2 (session 8 deploy-break fix)
+    │   └── sw.js                   # production PWA v4, network-first pages and immutable Next assets with offline fallback
     ├── app/
     │   ├── globals.css
     │   ├── layout.tsx
-    │   ├── page.tsx                # redirect → /login
+    │   ├── page.tsx                # redirect → /dashboard
     │   ├── login/page.tsx
-    │   └── dashboard/page.tsx      # main dashboard (4-row desktop grid)
+    │   └── dashboard/page.tsx      # live, fleet, machine details and history views
     ├── components/
+    │   ├── HealthSettings.tsx      # HTTP check editor for /api/health-endpoints
+    │   ├── MonitorShell.tsx        # shared header, machine picker and navigation
+    │   ├── Header.tsx              # clock, connection status, settings and logout
     │   ├── RegisterSW.tsx          # registers /sw.js; reloads once on controllerchange when an updated worker takes over (session 8)
-    │   ├── ui/
+    │   ├── ui/                     # shadcn/ui components and custom charts
     │   │   ├── Ring.tsx            # SVG donut ring with transition
     │   │   └── Sparkline.tsx       # animated smooth bezier sparkline (slide-left on new point); optional `maxOverride` prop for fixed-scale y-axis (used by PingPanel)
     │   └── dashboard/
+    │       ├── LocalDashboard.tsx  # local metrics and System Health
+    │       ├── TVMode.tsx          # fullscreen, rotation, status and session lifecycle
+    │       ├── TVSettings.tsx      # ordered playlist and interval dialog
+    │       ├── LayoutEditor.tsx    # profile controls and sortable dashboard cards
+    │       ├── layoutModel.ts      # default widths, responsive rows and panel registry
+    │       ├── useDashboardLayout.ts # versioned layout reads, drafts, save and reset
+    │       ├── LiveLayout.tsx      # shared row-aligned card grid for local and remote machines
+    │       ├── MachineCards.tsx    # remote metrics with the original panels
+    │       ├── CpuCoresPanel.tsx   # CPU overview, logical CPU usage and temperatures
     │       ├── CpuPanel.tsx        # CPU% + ring + sparkline + load avg + temp
     │       ├── RamPanel.tsx        # RAM% + sparkline + swap bar
     │       ├── NetPanel.tsx        # upload/download sparklines
@@ -63,9 +80,10 @@ monitor-server/
     │       ├── PingPanel.tsx       # latency ping tool; sparkline has 0/100/200ms... y-axis tick labels on the right (session 5)
     │       ├── DockerPanel.tsx     # containers, failed highlighted red; accessible Refresh button, loading state, local errors
     │       ├── HealthPanel.tsx     # custom HTTP health endpoints
-    │       ├── ProcessesPanel.tsx  # top processes, sortable by CPU/MEM/name/PID; per-row term/kill buttons (hover-reveal) call killProcess()
+    │       ├── ProcessesPanel.tsx  # top processes, sortable by CPU/MEM/name/PID (read-only)
     │       └── SystemHealthPanel.tsx # overall health % gauge bar (avg of cpu/ram/disk/docker/health), bottom row
     ├── hooks/
+    │   ├── useData.ts              # fleet REST + scoped WebSocket updates
     │   ├── useMetrics.ts           # WebSocket hook (auto-reconnect), initial services fetch, refreshDocker and revision ordering
     │   └── useAnimatedValue.ts     # useAnimatedValue + useAnimatedSeries (rAF interpolation)
     ├── app/settings/page.tsx       # Passkey management UI: nickname input + add, list w/ name+date, two-tap delete confirm per row (session 6)
@@ -78,10 +96,13 @@ monitor-server/
 
 ## API Routes
 
-Notifications: `backend/notifications/` contains atomic settings storage, ntfy publication, and the sustained/cooldown/recovery engine. `backend/handlers/notifications.go` connects the worker to cached metrics and authenticated endpoints. `frontend/components/NotificationSettings.tsx` is embedded in Settings. `backend/cmd/watchdog/` and `backend/watchdog.compose.yml` provide independent outage detection. Setup is in `backend/docs/notifications.md`.
+Notifications: `backend/notifications/` contains SQLite settings migration and storage, ntfy publication, and the sustained/cooldown/recovery engine. `backend/handlers/notifications.go` connects the worker to cached metrics and authenticated endpoints. `frontend/components/NotificationSettings.tsx` is embedded in Settings. `backend/cmd/watchdog/` and `backend/watchdog.compose.yml` provide independent outage detection. Setup is in `backend/docs/notifications.md`.
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
+| GET, PUT | /api/settings/preferences | JWT | shared or node-specific expanded cards |
+| GET, PUT, DELETE | /api/settings/dashboard/:profile | JWT | default or tv layout, optional node override |
+| GET, PUT | /api/settings/tv | JWT | rotation settings |
 | GET | /api/notifications | JWT | settings and delivery status; token omitted |
 | PUT | /api/notifications | JWT | persist full settings; optional token replacement/clear |
 | POST | /api/notifications/test | JWT + rate limit | publish a test to saved destination |
@@ -96,7 +117,10 @@ Notifications: `backend/notifications/` contains atomic settings storage, ntfy p
 | GET | /ws | JWT (`?token=`) | WebSocket: `{type:"metrics"}` every 1s, `{type:"services"}` every 5s |
 | GET | /ping | — | latency ping endpoint |
 | POST | /api/ping | JWT | TCP ping to arbitrary host |
-| POST | /api/process/kill | JWT | kill a process by PID (SIGTERM, or SIGKILL if `force`) |
+| GET | /api/overview, /api/nodes, /api/clusters, /api/alerts | JWT | fleet inventory and status |
+| GET | /api/nodes/:id | JWT | one machine with its available report |
+| GET | /api/nodes/:id/:section | JWT | metrics, history, disks, containers, ports or connections |
+| POST | /api/agent/report | Agent bearer token | submit a report for the mapped machine |
 | GET | /passkey/available | — | whether any passkey is registered |
 | POST | /passkey/login/begin | — | start discoverable passkey login ceremony |
 | POST | /passkey/login/finish | — | finish login ceremony, issues JWT |
@@ -104,3 +128,6 @@ Notifications: `backend/notifications/` contains atomic settings storage, ntfy p
 | POST | /api/passkey/register/finish | JWT | finish registration; `?name=` (required) + `?sessionId=` |
 | GET | /api/passkey/list | JWT | list registered passkeys (id/name/createdAt only) |
 | DELETE | /api/passkey/:id | JWT | delete one passkey by base64url credential ID |
+
+- frontend/components/CommandPalette.tsx handles authenticated search and shortcuts.
+- backend/agent/disk.go shares block rates and device inventory between agent and local cache. frontend/components/dashboard/DiskDetails.tsx renders the expansion.

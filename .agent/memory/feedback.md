@@ -31,11 +31,11 @@ Production server runs `backend/docker-compose.yml`. Root `docker-compose.yml` i
 **Why:** container name was `backend-backend-1` not `monitor-server-backend-1` — reveals server runs from backend/ dir
 **How to apply:** when adding volumes/env/config to backend service, always edit `backend/docker-compose.yml`. Also update root compose for dev parity.
 
-## Desktop layout: fixed 4-row grid filling viewport
-User asked to restore `h-screen` + `gridTemplateRows: "1fr 1fr 1fr 1fr"` after responsive refactor changed it.
+## Keep the original dashboard and header across views
 
-**Why:** user said "keep the original desktop layout"
-**How to apply:** keep `h-screen overflow-hidden` on outer wrapper, `sm:grid sm:h-full` with fixed row template for desktop. Mobile stacks with `flex flex-col`.
+The user wants one consistent interface for Proxmox and independent Linux. Align live cards by row. Cards in the same row match the tallest card in that row. Each row sizes independently. Keep ping and process panels wide and System Health at the bottom. Stack panels on mobile. Keep the existing 48px header in normal flow above the scroll area so content never starts behind it.
+
+Keep the original rounded 2px card border at 8% white on black. Give cards 16px gaps and tabs 8px gaps. Avoid outlines around every navigation tab. Use `MonitorShell` for signed-in views. Keep the machine picker and navigation in the same position, show the current view and use shared Tailwind card, tab, field and button styles. Keep fleet management read-only. Add machines through Proxmox or configuration, without an Add Machine screen.
 
 ## Table-like panels: header row must mirror data row's flex spacing exactly
 In `ProcessesPanel.tsx`, the header row was missing `gap-2` that the data rows had, so columns silently drifted misaligned once an actions column was added.
@@ -55,11 +55,9 @@ When adding y-axis tick labels to a sparkline (`PingPanel.tsx`, session 5), firs
 **Why:** user said "the line graph must look the same as before" and "the y-axis must be on the far right, with real spacing" — meaning the first pass didn't get this right upfront
 **How to apply:** for any future sparkline/chart that gains axis labels or a legend, default to: labels/legend on the right, real gap (not flush) between graph and labels, and if space is tight, expand the panel/card/grid-row instead of shrinking the graph — even if that means adjusting desktop grid row-height ratios (e.g. `1fr` → `1.4fr`). See [[session-decisions]] session 5.
 
-## Always `.catch()` promises tied to user-triggered mutations (kill, delete, etc.), never rely on `.finally()` alone
-`handleKill()` in `ProcessesPanel.tsx` had only `.finally()`, so a rejected fetch (backend 400 from the PID safety guard) became an unhandled promise rejection and Next.js's dev overlay showed a full-page "Runtime Error" for what should've been a small inline failure.
+## Handle failed mutations locally
 
-**Why:** user reported the crash as a runtime error report, not a stated preference — but it revealed a real gap: destructive/mutating actions in this codebase need local error handling, not just loading-state cleanup
-**How to apply:** for any action button that calls a mutating API (kill process, future delete/restart actions), always add `.catch(e => setSomeLocalErrorState(...))` and render the error scoped to that row/item — never let it bubble up uncaught. Also make `apiFetch` surface the backend's actual `{error: "..."}` message instead of a generic `API error ${status}`.
+Catch rejected promises from actions such as deleting a passkey. Show the API error beside the relevant control instead of leaving an unhandled rejection.
 
 ## Named entities (passkeys, and likely future list items) should be user-typed, never auto-generated
 When asked whether new passkeys should get an auto-generated label or a user-typed nickname, user chose user-typed explicitly ("let the user type their own name").
@@ -67,14 +65,12 @@ When asked whether new passkeys should get an auto-generated label or a user-typ
 **Why:** user picked this over the "Recommended" auto-generated option offered — a list of items (passkeys, and probably any future named-item list) is only useful if the names are meaningful to the user, not device-fingerprint-derived boilerplate
 **How to apply:** for any future feature that lets the user register/create multiple named items they'll need to tell apart later, default to a required user-typed name field, not an auto-generated placeholder. See [[session-decisions]] session 6.
 
-## Pure black theme with unified `bg-white/3` card surfaces
+## Pure black theme with original dashboard card borders
 User asked for pure black (`ดำสนิท`) background, then asked to make all "block" components (cards/panels) match the black theme consistently, then asked for the cards even darker.
 
 **Why:** user explicitly requested the black background, then unifying block/card colors to match it, then darkening further because `/5` still looked too bright — iterative refinement in session 7
-**How to apply:** page background is `bg-black` / `--background: #000000`. Any card-like resting surface sitting on it uses `bg-white/3 border-white/6` — not `bg-zinc-900`/`bg-zinc-800`, not `/5` (too bright per user). Floating/transient elements like tooltips can stay brighter (e.g. `bg-white/10`) since they need to read over arbitrary content, not blend with the page. Status-indicator dots (running/stopped colors like `bg-zinc-600`/`bg-zinc-700`) are a separate concern, don't get swept into surface-color changes.
+**How to apply:** page background is `bg-black` / `--background: #000000`. Any card-like resting surface sitting on it uses the shadcn `Card` with `bg-card border-2 border-border` (black with 8% white border) — not `bg-zinc-900`/`bg-zinc-800`, not `/5` (too bright per user). Floating/transient elements like tooltips can stay brighter (e.g. `bg-white/10`) since they need to read over arbitrary content, not blend with the page. Status-indicator dots (running/stopped colors like `bg-zinc-600`/`bg-zinc-700`) are a separate concern, don't get swept into surface-color changes.
 
-## Delete confirmation: two-tap inline confirm, not native `confirm()` or no-confirm
-For the passkey list (session 6), destructive per-item delete uses a two-tap pattern (trash icon → row swaps to Confirm/Cancel buttons in place) rather than a browser `confirm()` dialog or an immediate no-confirmation delete (which is what process-kill uses per an earlier explicit user choice).
+## Delete confirmation
 
-**Why:** process-kill is intentionally zero-confirmation per user's session-4 choice ("kill it immediately, no confirm needed"), but that's a recoverable-ish action on a transient process; deleting a passkey is a durable credential removal with no undo, so a lighter but still-present confirm step was chosen without being asked — not yet confirmed by user, flag if they push back
-**How to apply:** default new destructive-delete UI (not kill/terminate-style actions) to the two-tap inline confirm pattern already in `frontend/app/settings/page.tsx`'s `handleDelete`/`confirmingId` state, rather than native `confirm()` or zero-confirm.
+Keep passkey deletion as a two-step inline Confirm/Cancel action with errors scoped to the selected credential.

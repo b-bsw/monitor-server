@@ -1,16 +1,47 @@
 export interface CPUInfo {
+  details?: {
+    model?: string
+    arch?: string
+    sockets?: number
+    physical?: number
+    caches?: string[]
+    mhz?: number
+    times?: Record<string, number>
+  }
   usage_percent: number
   cores: number
+  per_core?: number[]
 }
 
 export interface RAMInfo {
+  speed?: { rates_mts: number[]; rated: boolean }
   total: number
   used: number
   free: number
   used_percent: number
 }
 
+export interface DiskHealth {
+  devices: {
+    name: string
+    kind: "disk" | "part"
+    media?: string
+    model?: string
+    size?: number
+    passed?: boolean
+    temperature?: number
+    hours?: number
+    wear?: number
+    rates?: { read: number; write: number; read_ops: number; write_ops: number }
+  }[]
+  errors?: Record<string, string>
+}
+
 export interface DiskInfo {
+  device?: string
+  filesystem?: string
+  inodes_total?: number
+  inodes_free?: number
   path: string
   total: number
   used: number
@@ -19,6 +50,22 @@ export interface DiskInfo {
 }
 
 export interface NetworkInfo {
+  index?: number
+  kind?: string
+  state?: string
+  addresses?: string[]
+  mac?: string
+  mtu?: number
+  speed_mbps?: number
+  duplex?: string
+  rx_errors?: number
+  tx_errors?: number
+  rx_drops?: number
+  tx_drops?: number
+  rx_packets?: number
+  tx_packets?: number
+  sample_ms?: number
+  rate_valid?: boolean
   interface: string
   bytes_sent: number
   bytes_recv: number
@@ -66,6 +113,7 @@ export interface SwapInfo {
 }
 
 export interface CPUTempInfo {
+  sensors?: { name: string; celsius: number }[]
   celsius: number
   available: boolean
 }
@@ -73,6 +121,7 @@ export interface CPUTempInfo {
 export interface MetricsResponse {
   cpu: CPUInfo
   ram: RAMInfo
+  disk_health?: DiskHealth
   disks: DiskInfo[]
   network: NetworkInfo[]
   uptime: UptimeInfo
@@ -110,6 +159,7 @@ export interface SystemdUnit {
 }
 
 export interface HealthResult {
+  id: number
   name: string
   url: string
   status_code: number

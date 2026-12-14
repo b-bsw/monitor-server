@@ -57,7 +57,7 @@ func GetDockerContainers() ([]ContainerInfo, error) {
 			if p.PublicPort == 0 {
 				continue
 			}
-			key := fmt.Sprintf("%d->%d/%s", p.PublicPort, p.PrivatePort, p.Type)
+			key := fmt.Sprintf("%s:%d->%d/%s", p.IP, p.PublicPort, p.PrivatePort, p.Type)
 			if seen[key] {
 				continue
 			}

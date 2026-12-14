@@ -1,0 +1,8 @@
+.env*
+fleet.env
+certs
+data
+monitor-server
+monitor-agent*
+*.pem
+*.key

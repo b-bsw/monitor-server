@@ -34,7 +34,7 @@ type wsMessage struct {
 	Data any    `json:"data"`
 }
 
-func WS(c *gin.Context) {
+func (f *fleet) WS(c *gin.Context) {
 	tokenStr := c.Query("token")
 	if tokenStr == "" {
 		h := c.GetHeader("Authorization")
@@ -62,12 +62,19 @@ func WS(c *gin.Context) {
 		return
 	}
 
+	expiry, err := tok.Claims.GetExpirationTime()
+	if err != nil || expiry == nil {
+		c.AbortWithStatus(401)
+		return
+	}
 	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
 		log.Printf("ws upgrade error: %v", err)
 		return
 	}
 	defer conn.Close()
+	expire := time.AfterFunc(time.Until(expiry.Time), func() { conn.Close() })
+	defer expire.Stop()
 	conn.SetReadLimit(1024)
 	_ = conn.SetReadDeadline(time.Now().Add(wsPongWait))
 	conn.SetPongHandler(func(string) error {
@@ -99,6 +106,46 @@ func WS(c *gin.Context) {
 			}
 		}
 	}()
+
+	if view := c.Query("view"); view != "" {
+		if view != "overview" && view != "node" {
+			return
+		}
+		id := c.Query("id")
+		tick := time.NewTicker(servicesRefresh)
+		defer tick.Stop()
+		keepalive := time.NewTicker(wsPingPeriod)
+		defer keepalive.Stop()
+		for {
+			nodes, clusters, alerts, dbErr := f.snapshot()
+			var payload any
+			if view == "overview" {
+				for i := range nodes {
+					nodes[i].Report = nil
+				}
+				payload = gin.H{"nodes": nodes, "clusters": clusters, "alerts": alerts, "error": dbErr}
+			} else {
+				for _, n := range nodes {
+					if n.ID == id {
+						payload = n
+						break
+					}
+				}
+			}
+			if payload == nil || !write(wsMessage{Type: view, Data: payload}) {
+				return
+			}
+			select {
+			case <-done:
+				return
+			case <-tick.C:
+			case <-keepalive.C:
+				if !ping() {
+					return
+				}
+			}
+		}
+	}
 
 	// send immediately from cache (no blocking collect)
 	if !write(wsMessage{Type: "metrics", Data: GetCachedMetrics()}) {

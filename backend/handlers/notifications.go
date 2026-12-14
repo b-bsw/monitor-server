@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"monitor-server/collectors"
@@ -19,29 +20,22 @@ var delivery = struct {
 	LastError   string
 }{}
 
-func InitNotifications() error {
-	var err error
-	notificationStore, err = notifications.Open("data/notifications.json")
-	if err != nil {
-		return err
-	}
-	go notificationLoop()
-	return nil
-}
 func notificationView() gin.H {
-	s, _ := notificationStore.Snapshot()
+	s, version := notificationStore.Snapshot()
 	hasToken := s.Token != ""
 	s.Token = ""
 	delivery.RLock()
 	defer delivery.RUnlock()
-	return gin.H{"settings": s, "has_token": hasToken, "last_success": delivery.LastSuccess, "last_error": delivery.LastError}
+	return gin.H{"version": version, "settings": s, "has_token": hasToken, "last_success": delivery.LastSuccess, "last_error": delivery.LastError}
 }
 func GetNotifications(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	c.JSON(200, notificationView())
 }
 func SaveNotifications(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
 	var body struct {
+		Version *uint64 `json:"version"`
 		notifications.Settings
 		Token *string `json:"token"`
 	}
@@ -50,8 +44,14 @@ func SaveNotifications(c *gin.Context) {
 		c.JSON(400, gin.H{"error": "invalid notification settings"})
 		return
 	}
-	if err := notificationStore.Save(body.Settings, body.Token); err != nil {
-		c.JSON(400, gin.H{"error": err.Error()})
+	if err := notificationStore.Save(body.Settings, body.Token, body.Version); err != nil {
+		status := 400
+		if errors.Is(err, notifications.ErrConflict) {
+			status = 409
+		} else if errors.Is(err, notifications.ErrPersist) {
+			status = 500
+		}
+		c.JSON(status, gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(200, notificationView())

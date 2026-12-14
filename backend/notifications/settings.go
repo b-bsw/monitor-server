@@ -1,12 +1,12 @@
 package notifications
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
@@ -61,28 +61,62 @@ func (s Settings) Validate() error {
 
 type Store struct {
 	mu       sync.RWMutex
-	path     string
+	db       *sql.DB
 	settings Settings
 	version  uint64
 }
 
-func Open(path string) (*Store, error) {
-	s := &Store{path: path, settings: Defaults()}
+var ErrConflict = errors.New("settings changed in another session. Reload before editing")
+var ErrPersist = errors.New("could not persist notification settings")
+
+// Migrate only consults the legacy file if there is no SQLite row yet.
+// Even an unconfigured installation gets a row so a later file cannot override it.
+func Migrate(tx *sql.Tx, path string) error {
+	if _, err := tx.Exec("CREATE TABLE IF NOT EXISTS notification_settings (id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL, settings BLOB NOT NULL)"); err != nil {
+		return err
+	}
+	var exists bool
+	if err := tx.QueryRow("SELECT EXISTS(SELECT 1 FROM notification_settings WHERE id=1)").Scan(&exists); err != nil || exists {
+		return err
+	}
+	settings := Defaults()
 	b, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
-		return s, nil
+	if err == nil {
+		if json.Unmarshal(b, &settings) != nil {
+			return errors.New("invalid notifications.json")
+		}
+		if err = settings.Validate(); err != nil {
+			return err
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
 	}
+	raw, err := json.Marshal(settings)
 	if err != nil {
+		return err
+	}
+	_, err = tx.Exec("INSERT INTO notification_settings(id,version,settings) VALUES(1,1,?)", raw)
+	return err
+}
+
+func Open(db *sql.DB) (*Store, error) {
+	s := &Store{db: db}
+	var raw []byte
+	if err := db.QueryRow("SELECT version,settings FROM notification_settings WHERE id=1").Scan(&s.version, &raw); err != nil {
 		return nil, err
 	}
-	if err = json.Unmarshal(b, &s.settings); err != nil {
-		return nil, err
+	if json.Unmarshal(raw, &s.settings) != nil {
+		return nil, errors.New("invalid stored notification settings")
 	}
-	if err = s.settings.Validate(); err != nil {
-		return nil, err
+	// Fresh defaults do not have a topic until the first save.
+	if s.settings != Defaults() {
+		if err := s.settings.Validate(); err != nil {
+			return nil, err
+		}
 	}
 	return s, nil
 }
+
 func (s *Store) Snapshot() (Settings, uint64) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -90,9 +124,12 @@ func (s *Store) Snapshot() (Settings, uint64) {
 }
 
 // A nil token preserves the saved secret. An explicit empty string clears it.
-func (s *Store) Save(next Settings, token *string) error {
+func (s *Store) Save(next Settings, token *string, expected *uint64) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if expected != nil && *expected != s.version {
+		return ErrConflict
+	}
 	next.BaseURL = strings.TrimRight(strings.TrimSpace(next.BaseURL), "/")
 	next.Subscribe = strings.TrimSpace(next.Subscribe)
 	next.Token = s.settings.Token
@@ -104,30 +141,18 @@ func (s *Store) Save(next Settings, token *string) error {
 	if err := next.Validate(); err != nil {
 		return err
 	}
-	b, err := json.MarshalIndent(next, "", "  ")
+	raw, err := json.Marshal(next)
 	if err != nil {
-		return err
+		return ErrPersist
 	}
-	if err = os.MkdirAll(filepath.Dir(s.path), 0700); err != nil {
-		return errors.New("could not create notification settings directory")
-	}
-	f, err := os.CreateTemp(filepath.Dir(s.path), ".ntfy-*")
+	result, err := s.db.Exec("UPDATE notification_settings SET settings=?, version=version+1 WHERE id=1 AND version=?", raw, s.version)
 	if err != nil {
-		return errors.New("could not write notification settings")
+		return ErrPersist
 	}
-	defer os.Remove(f.Name())
-	if _, err = f.Write(b); err == nil {
-		err = f.Sync()
-	}
-	closeErr := f.Close()
-	if err == nil {
-		err = closeErr
-	}
-	if err == nil {
-		err = os.Rename(f.Name(), s.path)
-	}
-	if err != nil {
-		return errors.New("could not persist notification settings")
+	if n, err := result.RowsAffected(); err != nil {
+		return ErrPersist
+	} else if n != 1 {
+		return ErrConflict
 	}
 	s.settings = next
 	s.version++

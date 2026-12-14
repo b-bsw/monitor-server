@@ -5,7 +5,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/shirou/gopsutil/v4/cpu"
 	"github.com/shirou/gopsutil/v4/host"
 )
 
@@ -36,18 +35,13 @@ func GetHostInfo() (HostInfo, error) {
 		}
 	}
 
-	cpuModel := ""
-	if cpuInfos, err := cpu.Info(); err == nil && len(cpuInfos) > 0 {
-		cpuModel = cpuInfos[0].ModelName
-	}
-
 	return HostInfo{
 		Hostname:        info.Hostname,
 		OS:              info.OS,
 		Platform:        platform,
 		PlatformVersion: platformVersion,
 		KernelVersion:   info.KernelVersion,
-		CPUModel:        cpuModel,
+		CPUModel:        hardware().Model,
 		LocalIPs:        hostLocalIPs(),
 	}, nil
 }

@@ -1,0 +1,81 @@
+---
+name: project-overview
+description: monitor-server current architecture, stack, authentication, and deployment configuration (updated 2026-12-13)
+metadata:
+  type: project
+---
+
+# monitor-server
+
+Self-hosted server monitoring dashboard.
+
+- TV mode at /dashboard?tv=1 uses the TV layout and the authenticated /api/settings/tv playlist. The active screen picks up saves immediately, other screens on reopening. The player renews the signed-in session on entry and every 30 minutes. Playback does not require fullscreen or screen wake lock.
+
+- Live dashboards use @dnd-kit/core and @dnd-kit/sortable with a 12-column layout. Edit either the shared or per-machine layout for the normal or TV profile. Changes and resets are drafts until Save. The normal dashboard never applies the TV profile. CPU expansion remains a per-machine browser preference.
+
+## Stack
+- **Backend**: Go (Gin) — binary inside Alpine Docker container
+- **Frontend**: Next.js 16 + Tailwind CSS v4 + shadcn/ui (New York, zinc) + TypeScript
+- **Package manager (frontend)**: bun
+- **Compose**: two files — `backend/docker-compose.yml` (production, used on server) and root `docker-compose.yml` (dev, both services)
+
+## Architecture
+- ntfy settings use the shared fleet.sqlite database (0600). A transaction seeds notification_settings once from notifications.json or defaults, preserving any legacy backup. Layout, preferences and TV settings use separate versioned tables. Authenticated Settings UI configures the destination, token, thresholds, duration, cooldown, and recovery behavior. Tokens are omitted from API responses; omission preserves a saved token, an explicit empty string clears it.
+- Resource alert evaluation and HTTP publication run in a separate bounded-channel worker, without blocking metrics collection. All readable processes are evaluated; dashboard output remains the CPU top 20. Per-process CPU now uses sample deltas and PID creation time.
+- Full host outages use `backend/cmd/watchdog` deployed on another machine through `backend/watchdog.compose.yml`; it requires independent ntfy configuration via `WATCHDOG_URL`, `WATCHDOG_NAME`, `NTFY_BASE_URL`, `NTFY_TOPIC`, `NTFY_TOKEN`. See `backend/docs/notifications.md`.
+- One backend monitors local metrics, independent Linux hosts and optional Proxmox clusters. Users manage guests in Proxmox. Discovery polls the read-only API every five seconds. A failed poll marks the inventory stale.
+- Optional Linux agents send HTTPS reports with separate bearer tokens. The backend maps each token to a configured host, node or guest. Agent data augments inventory with in-guest filesystems, processes, ports, network and storage diagnostics where available.
+- SQLite WAL in `backend/data/fleet.sqlite` stores seven days of minute summaries and 24 hours of sampled connection details. Process control has been removed.
+- The original local view is the default. `MonitorShell` shares navigation, page width and scroll behavior across the signed-in UI. Login uses the same card, button and field styles without authenticated navigation.
+- Backend collects into **background cache** (goroutine) — REST metrics/services reads and WS read immutable cache snapshots. `POST /api/docker/refresh` is an authenticated exception that collects Docker directly using the existing 5-second collector timeout. Metrics cache refreshes every 1s (`metricsRefresh`), services cache every 5s (`servicesRefresh`)
+- WebSocket at `GET /ws?token=` pushes metrics every 1s, services every 5s (both driven by `handlers/cache.go` constants)
+- Docker Refresh updates shared services state immediately (including counts and overall health), disables repeated clicks with a spinning icon, and preserves the list with a panel-local error on failure. Automatic services updates remain every 5s. Services collection and manual refresh serialize through publication; Docker revisions prevent stale REST/WS deliveries from reverting the displayed list. Automatic Docker failures also retain the last successful list.
+- Local metrics fall back to HTTP while disconnected. Fleet views use scoped WebSocket messages for overview and node data plus REST polling for history and inventory.
+- Deployed via Cloudflare Tunnel (no direct port exposure)
+
+## Auth
+- Single passcode stored in `PASSCODE` env var on backend
+- JWT HS256, 12hr expiry
+- Silent refresh on page load if token still valid
+- Force re-login if token expired
+- WS auth: JWT via `?token=` query param (can't send custom headers in WS upgrade)
+- Optional WebAuthn passkey login and management; credentials are persisted in `backend/data/passkeys.json`
+- Passkey production RP: `server.b-bsw.com` / `https://server.b-bsw.com` (deployment env only; local defaults remain localhost)
+
+## Metrics collected
+- Expand the CPU card for live logical CPU usage. Local metrics use cpu.per_core and fleet reports use Extra.cores. Expansion is saved per machine in localStorage.
+- CPU usage % + core count + load avg (1/5/15m) + temperature (sensor-based, optional)
+- Optional ram.speed reports configured MT/s or labeled module ratings from udev or SMBIOS Type 17. Docker can use docker-compose.ram.yml.
+- RAM used/total/free/% + Swap used/total/free/%
+- Disk per-mountpoint used/total/free/%
+- Network per-interface bytes sent/recv + per-second rate deltas
+- Uptime (days/hours/minutes)
+- Top 20 processes (by CPU%, sortable in frontend by CPU/MEM/name/PID)
+- Host info: hostname, OS (from bind-mounted `/host/os-release`), kernel, CPU model, local IPs (from `/proc/1/net/fib_trie`)
+- Docker containers (all, failed highlighted)
+- Custom HTTP checks managed in Settings → Health API and stored in fleet.sqlite. YAML seeds the list once.
+
+## Systemd
+- Service details are available in the machine details view. The agent detects systemd and OpenRC. Other supervisors can run the binary with `--env-file`.
+
+## Key env vars
+- Cluster and agent credential variable names are configured via `token_env` in `backend/config.yaml`. Keep secrets in the deployment environment. Agent settings use `MONITOR_URL` and `MONITOR_TOKEN`.
+- `PASSCODE` — login passcode
+- `JWT_SECRET` — HS256 signing key (min 32 chars)
+- `NEXT_PUBLIC_WS_URL` — WebSocket base URL e.g. `ws://localhost:8080` (frontend)
+- `BACKEND_URL` — internal URL for Next.js rewrites e.g. `http://backend:8080`
+
+## Docker compose notes
+- The backend reads Docker inventory via a restricted Unix socket proxy. The native Linux agent can use a separately configured Docker endpoint.
+- `backend/docker-compose.yml` — production compose used on the actual server, has the real volume mounts
+- Root `docker-compose.yml` — dev compose, may lag behind backend compose for new mounts
+- Always add new backend volumes to **`backend/docker-compose.yml`** (that's what the server runs)
+- `/etc/os-release:/host/os-release:ro` — bind-mount for host OS detection
+- `pid: "host"` — for process listing + `/proc/1/net/fib_trie` host IP access
+
+- CommandPalette.tsx uses cmdk and Radix Dialog in MonitorShell and TV controls. Authenticated /api/nodes exposes reported local IPs and supported monitoring sections without full reports.
+- LiveLayout opens DiskDetails independently of CPU cores. Optional disk_health comes from the local metrics cache or agent Report. Hardware probes are asynchronous. Filesystems stay in the original disks/Disks fields.
+
+- collectors/network.go normalizes local and agent interfaces with sample timestamps, reset-aware rates and optional sysfs metadata. NetworkDetails.tsx keeps a 60-second graph for the selected interface in memory. The agent retains Extra.network for existing history readers.
+
+- collectors/cpu_details.go provides process-cached topology and per-sampler CPU time shares. CPUInfo.details and CPUTempInfo.sensors are optional. CpuCoresPanel exposes Overview, Cores and Temperature tabs. Cores remains the default.

@@ -1,0 +1,166 @@
+package agent
+
+import (
+	"errors"
+	"github.com/shirou/gopsutil/v4/cpu"
+	"github.com/shirou/gopsutil/v4/mem"
+	psnet "github.com/shirou/gopsutil/v4/net"
+	"github.com/shirou/gopsutil/v4/process"
+	"monitor-server/collectors"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+type Socket struct {
+	Protocol, Local, Remote, State, Process string
+	PID                                     int32
+}
+type Report struct {
+	Network            []collectors.NetworkInfo `json:"network,omitempty"`
+	blockRates         map[string]*Rates
+	DiskHealth         *DiskHealth `json:"disk_health,omitempty"`
+	Host               collectors.HostInfo
+	CPU                collectors.CPUInfo
+	RAM                collectors.RAMInfo
+	Swap               collectors.SwapInfo
+	Load               collectors.LoadAvgInfo
+	Uptime             collectors.UptimeInfo
+	Temperature        collectors.CPUTempInfo
+	Disks              []collectors.DiskInfo
+	Processes          []collectors.ProcessInfo
+	Containers         []collectors.ContainerInfo
+	Services           []collectors.SystemdUnit
+	Ports, Connections []Socket
+	Extra              map[string]any
+	Errors             map[string]string
+	Checks             map[string]bool
+}
+
+func result[T any](r *Report, key string) func(T, error) T {
+	return func(v T, err error) T {
+		if err != nil {
+			r.Errors[key] = "unavailable"
+			if errors.Is(err, os.ErrPermission) {
+				r.Errors[key] = "permission denied"
+			}
+		}
+		return v
+	}
+}
+func Sockets() ([]Socket, []Socket, error) {
+	all, err := psnet.Connections("inet")
+	ports, active := []Socket{}, []Socket{}
+	names := map[int32]string{}
+	for _, s := range all {
+		proto := "TCP"
+		if s.Type == 2 {
+			proto = "UDP"
+		}
+		if _, ok := names[s.Pid]; !ok && s.Pid > 0 {
+			names[s.Pid] = ""
+			if p, e := process.NewProcess(s.Pid); e == nil {
+				names[s.Pid], _ = p.Name()
+			}
+		}
+		addr := func(a psnet.Addr) string {
+			ip := a.IP
+			if strings.Contains(ip, ":") {
+				ip = "[" + ip + "]"
+			}
+			return ip + ":" + strconv.Itoa(int(a.Port))
+		}
+		row := Socket{proto, addr(s.Laddr), "", s.Status, names[s.Pid], s.Pid}
+		if proto == "UDP" && s.Raddr.Port == 0 {
+			row.State = "BOUND"
+		}
+		if proto == "UDP" && s.Raddr.Port != 0 {
+			row.State = "CONNECTED"
+		}
+		if s.Status == "LISTEN" || proto == "UDP" {
+			ports = append(ports, row)
+		}
+		if s.Raddr.Port != 0 {
+			row.Remote = addr(s.Raddr)
+			active = append(active, row)
+		}
+	}
+	return ports, active, err
+}
+
+type Sampler struct {
+	cpuSampler         collectors.CPUSampler
+	last               time.Time
+	io                 blockSampler
+	network            []collectors.NetworkInfo
+	ports, connections []Socket
+	socketErr          error
+	socketAt           time.Time
+}
+
+func (s *Sampler) Sample() Report {
+	r := Report{Errors: map[string]string{}, Extra: map[string]any{}, Checks: map[string]bool{}}
+	r.Host = result[collectors.HostInfo](&r, "host")(collectors.GetHostInfo())
+	if r.Host.Hostname == "" {
+		r.Host.Hostname, _ = os.Hostname()
+	}
+	r.CPU = result[collectors.CPUInfo](&r, "cpu")(collectors.GetCPU())
+	r.RAM = result[collectors.RAMInfo](&r, "ram")(collectors.GetRAM())
+	r.Load = result[collectors.LoadAvgInfo](&r, "load")(collectors.GetLoadAvg())
+	r.Swap = result[collectors.SwapInfo](&r, "swap")(collectors.GetSwap())
+	r.Uptime = result[collectors.UptimeInfo](&r, "uptime")(collectors.GetUptime())
+	r.Temperature = collectors.GetCPUTemp()
+	r.Processes = result[[]collectors.ProcessInfo](&r, "processes")(collectors.GetTopProcesses(0))
+	r.Disks = result[[]collectors.DiskInfo](&r, "disk")(collectors.GetDisks())
+	if time.Since(s.socketAt) >= 9500*time.Millisecond {
+		s.ports, s.connections, s.socketErr = Sockets()
+		s.socketAt = time.Now()
+	}
+	r.Ports, r.Connections = s.ports, s.connections
+	if s.socketErr != nil {
+		r.Errors["ports"] = "unavailable"
+	}
+	r.Extra["cores"] = result[[]float64](&r, "cores")(collectors.GetPerCoreCPU())
+	details, times, err := s.cpuSampler.Sample()
+	r.CPU.Details = details
+	r.Extra["cpu times"] = result[[]cpu.TimesStat](&r, "cpu times")(times, err)
+	if v, e := mem.VirtualMemory(); e == nil {
+		r.Extra["available bytes"] = v.Available
+	}
+	if details.MHz > 0 {
+		r.Extra["MHz"] = details.MHz
+	}
+	for _, p := range r.Processes {
+		if proc, e := process.NewProcess(p.PID); e == nil {
+			info := map[string]any{"pid": p.PID, "process": p.Name}
+			if u, e := proc.Username(); e == nil {
+				info["user"] = u
+			}
+			if io, e := proc.IOCounters(); e == nil {
+				info["read bytes"] = io.ReadBytes
+				info["write bytes"] = io.WriteBytes
+			}
+			rows, _ := r.Extra["process IO"].([]map[string]any)
+			r.Extra["process IO"] = append(rows, info)
+		}
+	}
+	s.io.sample(&r)
+	network, interfaces, err := collectors.GetNetwork()
+	r.Network = result[[]collectors.NetworkInfo](&r, "network")(network, err)
+	r.Extra["interfaces"] = interfaces
+	now := time.Now()
+	collectors.NetworkRates(network, s.network, now, s.last)
+	var rows []map[string]any
+	for _, v := range network {
+		row := map[string]any{"interface": v.Interface, "in bytes": v.BytesRecv, "out bytes": v.BytesSent, "packets": v.RXPackets + v.TXPackets, "drops": v.RXDrops + v.TXDrops, "errors": v.RXErrors + v.TXErrors}
+		if v.RateValid {
+			row["in B/s"], row["out B/s"] = v.RecvRate, v.SendRate
+		}
+		rows = append(rows, row)
+	}
+	r.Extra["network"] = rows
+	s.network = network
+	s.last = now
+	return r
+}

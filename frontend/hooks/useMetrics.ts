@@ -12,7 +12,7 @@ function isWsMessage(value: unknown): value is { type: string; data: unknown } {
   return typeof candidate.type === "string" && "data" in candidate
 }
 
-function getWsUrl(token: string): string {
+export function getWsUrl(token: string): string {
   // Prefer explicit WS URL (set in docker-compose / .env.local)
   const explicit = process.env.NEXT_PUBLIC_WS_URL
   if (explicit) return `${explicit}/ws?token=${encodeURIComponent(token)}`
@@ -22,7 +22,7 @@ function getWsUrl(token: string): string {
   const base = api
     .replace(/^https:\/\//, "wss://")
     .replace(/^http:\/\//, "ws://")
-  const wsBase = base || `ws://${window.location.host}`
+  const wsBase = base || `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}`
   return `${wsBase}/ws?token=${encodeURIComponent(token)}`
 }
 
@@ -162,9 +162,38 @@ export function useMetrics() {
       unmounted.current = true
       clearTimeout(initialFetch)
       clearTimeout(reconnectTimer.current ?? undefined)
-      wsRef.current?.close()
+      const socket = wsRef.current
+      if (socket) {
+        socket.onclose = socket.onmessage = socket.onopen = socket.onerror = null
+        socket.close()
+        wsRef.current = null
+      }
     }
   }, [fetchServices, reconnectNonce, applyServices])
+
+  // Keep the live view usable behind proxies without WebSocket upgrades.
+  useEffect(() => {
+    if (connected || !getToken()) return
+    const controller = new AbortController()
+    const { signal } = controller
+    let timer: ReturnType<typeof setTimeout>
+    async function poll() {
+      try {
+        const snapshot = await apiFetch<MetricsResponse | null>("/api/metrics", { signal })
+        if (snapshot && !signal.aborted) {
+          setMetrics(snapshot)
+          setLastUpdated(new Date())
+        }
+        const services = await apiFetch<ServicesResponse | null>("/api/services", { signal })
+        if (services && !signal.aborted) applyServices(services)
+      } catch {
+        // The WebSocket reconnect loop and this poll retry independently.
+      }
+      if (!signal.aborted) timer = setTimeout(poll, 5000)
+    }
+    timer = setTimeout(poll, 1200)
+    return () => { controller.abort(); clearTimeout(timer) }
+  }, [connected, applyServices])
 
   return { metrics, services, error, lastUpdated, connected, reconnect, refetchServices: fetchServices, refreshDocker, dockerRefreshing, dockerError }
 }
@@ -181,6 +210,7 @@ export function usePing() {
   const [sent, setSent] = useState(0)
   const [running, setRunning] = useState(false)
   const stopRef = useRef(false)
+  useEffect(() => () => { stopRef.current = true }, [])
 
   const stop = useCallback(() => {
     stopRef.current = true

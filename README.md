@@ -11,8 +11,10 @@ passcode login.
 - **Realtime**: WebSocket (`/ws?token=`) — metrics every ~1s, services every ~5s
 - **Auth**: single shared passcode (JWT, 12h expiry) or WebAuthn passkey
 
-No database is required. Metrics are kept in memory, while WebAuthn passkey
-credentials and ntfy settings persist in `backend/data/`.
+Open `/dashboard` for the original live cards. Use the machine picker to switch hosts, or **All machines** for the fleet. The old `/dashboard/local` link redirects to the local cards.
+SQLite stores seven days of one-minute summaries and 24 hours of sampled
+connection details in `backend/data/` alongside passkeys and ntfy settings.
+See the [Proxmox and Linux agent guide](backend/docs/fleet.md).
 
 ## Architecture
 
@@ -73,13 +75,66 @@ bun run dev
 | `NEXT_PUBLIC_WS_URL` | frontend | WebSocket base URL | `ws://localhost:8000` |
 | `BACKEND_URL` | frontend | internal URL for Next.js rewrites | `http://backend:8000` |
 | `PING_ALLOW_PRIVATE` | backend | allow authenticated host probes to private/LAN addresses | `false` |
+| `HEALTH_ALLOW_PRIVATE` | backend | allow new health checks to reach private and loopback addresses | `false` |
 
-Custom HTTP health checks are configured in `backend/config.yaml`, not env vars.
+## Customize the live dashboard
+
+Open **Edit layout** on a local or remote Live dashboard. Choose Dashboard or TV and select **This machine** or **All machines** before changing anything. TV saves an independent layout used by TV mode.
+
+Drag a grip, or focus it and use Space, the arrow keys and Space again. Select a width or hide a card with the eye button. Hidden cards can be restored from the editor. Phones stack cards and tablets use minimum widths without changing the saved desktop configuration.
+
+**Save** applies the draft. **Cancel** discards it. **Reset** previews the inherited layout for one machine or the built-in layout for all machines. Save to confirm. Machine-specific layouts take priority over shared settings.
+
+## TV mode
+
+Choose **TV mode** next to Edit layout or visit `/dashboard?tv=1`. Move the pointer, tap the screen or press a key to reveal the controls. They hide after five seconds. Use **Fullscreen** to fill a supported display, and **Exit TV mode** or Escape to return to Live. The browser can deny fullscreen or the optional screen wake lock without stopping playback.
+
+Open **TV settings** in the bottom toolbar to add, order or remove machines. Leave the list empty to follow the starting machine, or turn off auto rotation to hold the first machine. Choose two or more machines for automatic rotation every 10, 15, 30, 60 or 120 seconds. The default is 30 seconds. Previous, next and pause are local controls. The shared order and interval are saved in SQLite. Reopen TV mode on other screens to apply changes.
+
+TV mode uses the signed-in session and refreshes it every 30 minutes. Only use it on trusted displays. An unavailable machine keeps its time slot. The current status and sample age remain visible.
+
+## Settings storage
+
+Dashboard, TV, preferences, HTTP checks and notification settings share `data/fleet.sqlite`. Keep the whole data volume persistent and protect backups. See [notification migration](backend/docs/notifications.md) and the [settings API](backend/docs/settings.md).
+
+## HTTP health checks
+
+Open **Settings → Health API** or select **Manage** on the local dashboard.
+Add, edit, pause, resume or delete checks without restarting the server.
+The backend imports `health_endpoints` from `backend/config.yaml` once into
+`data/fleet.sqlite` (table `health_settings`). Later YAML changes have no effect,
+even if you delete all checks. Keep the data volume across deployments.
+
+Checks run from the backend using GET or HEAD with a five-second timeout.
+HTTP 200–399 counts as healthy. Redirects are reported without following them.
+For LAN or localhost checks, set `HEALTH_ALLOW_PRIVATE=true` and restart the
+backend. Imported URLs retain their original access until the URL changes.
+Only enable private access if you trust everyone who can edit checks.
+
+Put credentials in request headers. URLs are visible to dashboard users.
+Headers are stored in plaintext in SQLite and omitted from API responses.
+Protect the database and backups. Leave the headers field blank to keep saved
+values or enter `{}` to clear them. Changing the URL requires clearing or
+replacing any saved headers.
+
+## RAM speed
+
+The Memory card shows firmware-configured transfer rates in MT/s. If only the
+module rating is available, the card labels it as rated. A dash means the
+machine did not expose a speed. Restart the backend or agent after changing RAM.
+Rebuild remote Linux agents to report this field.
+
+For Docker on Linux, if `/run/udev/data/+dmi:id` exists on the host, include
+the read-only mount when deploying the backend from the project root.
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.ram.yml up -d --build backend
+```
 
 ## Features
 
 - CPU, RAM, swap, disk, network, load average, uptime, CPU temperature
-- Top 20 processes, sortable, with terminate/force-kill per process
+- Top 20 processes, sortable and read-only
 - Docker container list + systemd unit status + custom HTTP health checks
 - TCP ping tool with latency sparkline
 - Passkey (WebAuthn) login — register, list, and delete passkeys from
@@ -88,9 +143,8 @@ Custom HTTP health checks are configured in `backend/config.yaml`, not env vars.
 
 ## Notes
 
-- Single server, single shared identity — there is no multi-user or
-  multi-server support by design.
-- No historical data persistence — metrics are live-only.
+- One shared dashboard identity can view all machines. Keep access private.
+- Proxmox inventory is discovered automatically. Linux agents are optional.
 - Back up `backend/data/passkeys.json` when passkey login is enabled. The file
   contains credential public material and metadata (not private keys), but is
   required to retain registered passkeys across restores.
@@ -98,3 +152,23 @@ Custom HTTP health checks are configured in `backend/config.yaml`, not env vars.
 ## Notifications
 
 Configure ntfy in **Settings → Notifications** for sustained CPU, RAM, disk, load, and per-process alerts, including recovery messages. Full host outage detection uses a watchdog on a separate machine. See [setup and deployment](backend/docs/notifications.md).
+
+## Command palette
+
+Press Cmd+K or Ctrl+K or tap Search to switch machines by name, ID or reported IP. Search in Thai or English. Use arrows and Enter to select, Escape to dismiss. Shortcuts leave form inputs alone.
+
+## Disk health
+
+Expand Disk on the live dashboard to inspect devices, partitions and mounted filesystems separately. Read and write throughput use decimal MB/s and IOPS from consecutive samples. A dash means the value is unavailable. A device can have multiple mounts or share storage with other devices, so capacities are displayed separately.
+
+The backend and updated Linux agent use lsblk every minute and read SMART with smartctl every 15 minutes. Device type is inferred from Linux device names, model and rotation flags. NVMe wear uses Percentage Used when reported. SMART requires smartmontools and device access. Containers and guests may have limited visibility. No elevated privileges or device mounts are added. For host health, use the host agent. Older agents can still show mounted filesystems.
+
+## Network details
+
+Expand Network to select an interface and filter by type or link state. Choose All interfaces to include loopback. The summary counts physical links only, or one named interface when no physical links are identified. The compact list shows up to five interfaces. Details include addresses, link information, counters and a rolling 60-second traffic graph from live samples. Utilization uses reported link speed per direction. Interface drops do not measure end-to-end packet loss. Older agents may supply traffic only.
+
+## CPU details
+
+Expand CPU to view Cores, Overview and Temperature. The dashboard remembers expansion per machine. Overview uses the topology visible to the operating system. Frequency and cache labels refer to CPU 0. CPU time percentages use differences between consecutive samples and omit the first interval or a counter reset. The summary shows the hottest recognized CPU or SoC temperature. Missing readings stay unavailable.
+
+Upgrade the Linux agent alongside the backend for detailed CPU and network fields. Proxmox guests without agents show only information reported by the API.

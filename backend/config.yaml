@@ -2,7 +2,7 @@ port: "8000"
 
 health_endpoints:
   - name: "Example API"
-    url: "http://localhost:3000/health"
+    url: "https://example.com"
     method: GET
     headers: {}
   # - name: "Service with auth"
@@ -11,3 +11,21 @@ health_endpoints:
   #   headers:
   #     Authorization: "Bearer your-token-here"
   #     X-API-Key: "your-api-key"
+
+# Optional fleet settings. See docs/fleet.md. Secrets go in fleet.env.
+# clusters:
+#   - id: lab
+#     url: https://pve.example.net:8006
+#     token_env: LAB_PVE_TOKEN
+#     ca: /app/certs/lab-ca.pem
+# agents:
+#   - id: lab.qemu.100
+#     token_env: VM100_TOKEN
+#   - id: lab.lxc.101
+#     token_env: LXC101_TOKEN
+#   - id: lab.node.pve1
+#     token_env: PVE1_AGENT_TOKEN
+#   - id: linux.db
+#     token_env: DB_AGENT_TOKEN
+# expected: [lab.qemu.100]
+# certificates: ["example.net:443"]

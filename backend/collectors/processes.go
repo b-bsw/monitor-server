@@ -1,18 +1,12 @@
 package collectors
 
 import (
-	"fmt"
-	"os"
 	"sort"
 	"sync"
 	"time"
 
 	"github.com/shirou/gopsutil/v4/process"
 )
-
-// minKillablePID guards against killing low-numbered host processes
-// (init, kernel workers, sshd, dockerd) that a container should never touch.
-const minKillablePID = 300
 
 type ProcessInfo struct {
 	CreatedAt int64   `json:"-"`
@@ -94,25 +88,4 @@ func GetTopProcesses(n int) ([]ProcessInfo, error) {
 		list = list[:n]
 	}
 	return list, nil
-}
-
-// KillProcess sends SIGTERM (or SIGKILL if force is true) to pid.
-// Refuses low-numbered PIDs and its own PID to avoid taking down the host.
-func KillProcess(pid int32, force bool) error {
-	if pid < minKillablePID {
-		return fmt.Errorf("refusing to kill protected pid %d", pid)
-	}
-	if pid == int32(os.Getpid()) {
-		return fmt.Errorf("refusing to kill self")
-	}
-
-	p, err := process.NewProcess(pid)
-	if err != nil {
-		return err
-	}
-
-	if force {
-		return p.Kill()
-	}
-	return p.Terminate()
 }
