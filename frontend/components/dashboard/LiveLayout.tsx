@@ -1,9 +1,37 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { Collapsible } from "radix-ui";
 import { ChevronDown } from "lucide-react";
 import { CpuCoresPanel } from "./CpuCoresPanel";
-import { Card } from "@/components/ui/card";
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+} from "@dnd-kit/sortable";
+import {
+  arrange,
+  cardsOf,
+  names,
+  screen,
+  subscribe,
+  type PanelId,
+} from "./layoutModel";
+import { LayoutEditor, LayoutTile } from "./LayoutEditor";
+import { useDashboardLayout } from "./useDashboardLayout";
 
 type Panels = {
   machineId: string;
@@ -42,56 +70,104 @@ export function LiveLayout(panels: Panels) {
       // The control still works for this visit.
     }
   }
-  const pairedChecks = panels.ping && panels.health;
-  const pairedWorkloads = panels.containers && panels.processes;
-
+  const editor = useDashboardLayout(panels.machineId);
+  const { draft } = editor;
+  const [drag, setDrag] = useState<PanelId>();
+  const size = useSyncExternalStore(subscribe, screen, () => "phone" as const);
+  const available = new Set<string>(
+    Object.keys(names).filter((id) => panels[id as PanelId] != null),
+  );
+  const cards = draft?.cards ?? cardsOf(editor.live);
+  const grid = arrange(
+    cards,
+    draft?.scope === "shared" ? new Set(Object.keys(names)) : available,
+    size,
+  );
+  const cpuRow = grid.find((c) => c.id === "cpu")?.row;
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
   return (
-    <Collapsible.Root asChild open={expanded} onOpenChange={toggle}>
-      <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-6">
-        <Card className="relative max-sm:order-first sm:col-span-3 md:col-span-2 hover:border-white/20 transition-colors">
-          {panels.cpu}
-          <Collapsible.Trigger
-            aria-label="CPU cores"
-            className="absolute inset-0 rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+    <>
+      <LayoutEditor
+        editor={editor}
+        machine={panels.machineId}
+        available={available}
+      />
+      {!grid.length && (
+        <p className="text-sm text-muted-foreground">
+          No visible cards for this machine. Edit the layout to show more.
+        </p>
+      )}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={({ active }) => setDrag(active.id as PanelId)}
+        onDragCancel={() => setDrag(undefined)}
+        onDragEnd={({ active, over }) => {
+          setDrag(undefined);
+          if (!over || !draft || over.id === active.id) return;
+          const from = cards.findIndex((c) => c.id === active.id),
+            to = cards.findIndex((c) => c.id === over.id);
+          if (from >= 0 && to >= 0) editor.change(arrayMove(cards, from, to));
+        }}
+      >
+        <SortableContext items={grid.map((c) => c.id)}>
+          <Collapsible.Root
+            asChild
+            open={expanded && !draft}
+            onOpenChange={toggle}
           >
-            <ChevronDown
-              aria-hidden="true"
-              className={`absolute top-4 right-4 size-4 motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`}
-            />
-          </Collapsible.Trigger>
-        </Card>
-        <Card className="sm:col-span-3 md:col-span-2">{panels.memory}</Card>
-        <Card className="sm:col-span-6 md:col-span-2">{panels.uptime}</Card>
-        <CpuCoresPanel
-          values={Array.isArray(panels.perCore) ? panels.perCore : undefined}
-        />
-
-        <Card className="sm:col-span-3">{panels.network}</Card>
-        <Card className="sm:col-span-3">{panels.disk}</Card>
-
-        {panels.ping && (
-          <Card className={pairedChecks ? "sm:col-span-3" : "sm:col-span-6"}>
-            {panels.ping}
-          </Card>
-        )}
-        {panels.health && (
-          <Card className={pairedChecks ? "sm:col-span-3" : "sm:col-span-6"}>
-            {panels.health}
-          </Card>
-        )}
-
-        {panels.containers && (
-          <Card className={pairedWorkloads ? "sm:col-span-2" : "sm:col-span-6"}>
-            {panels.containers}
-          </Card>
-        )}
-        {panels.processes && (
-          <Card className={pairedWorkloads ? "sm:col-span-4" : "sm:col-span-6"}>
-            {panels.processes}
-          </Card>
-        )}
-        <Card className="sm:col-span-6">{panels.footer}</Card>
-      </div>
-    </Collapsible.Root>
+            <div className="grid grid-cols-12 items-stretch gap-4">
+              {grid.flatMap(({ id, span, row }, index) => {
+                const tile = (
+                  <LayoutTile key={id} id={id} span={span} editor={editor}>
+                    {panels[id] ?? (
+                      <span className="text-xs text-muted-foreground">
+                        Unavailable on this machine
+                      </span>
+                    )}
+                    {id === "cpu" && !draft && (
+                      <Collapsible.Trigger
+                        aria-label="CPU cores"
+                        className="absolute -inset-4 rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        <ChevronDown
+                          aria-hidden="true"
+                          className={`absolute top-4 right-4 size-4 motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`}
+                        />
+                      </Collapsible.Trigger>
+                    )}
+                  </LayoutTile>
+                );
+                if (row === cpuRow && grid[index + 1]?.row !== row)
+                  return [
+                    tile,
+                    <CpuCoresPanel
+                      key="cpu-details"
+                      values={
+                        Array.isArray(panels.perCore)
+                          ? panels.perCore
+                          : undefined
+                      }
+                    />,
+                  ];
+                return [tile];
+              })}
+            </div>
+          </Collapsible.Root>
+        </SortableContext>
+        <DragOverlay dropAnimation={null}>
+          {drag && (
+            <div className="rounded-xl border bg-popover p-4 text-sm shadow-md">
+              {names[drag]}
+            </div>
+          )}
+        </DragOverlay>
+      </DndContext>
+    </>
   );
 }

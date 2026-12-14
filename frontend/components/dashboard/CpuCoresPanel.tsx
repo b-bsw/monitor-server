@@ -9,7 +9,7 @@ import { Progress } from "@/components/ui/progress";
 export function CpuCoresPanel({ values }: { values?: number[] }) {
   return (
     <Collapsible.Content asChild>
-      <Card className="col-span-full max-sm:order-first motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out fade-in-0 fade-out-0 duration-150">
+      <Card className="col-span-full motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out fade-in-0 fade-out-0 duration-150">
         <div className="flex items-center gap-2 mb-3">
           <h2 className="text-sm font-medium">CPU cores</h2>
           <span className="text-xs text-muted-foreground">

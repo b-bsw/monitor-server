@@ -10,11 +10,13 @@ Work on one phase at a time. Status transitions are Pending → In Progress → 
 
 Verification passed with temporary SQLite databases and a local ntfy test server, including import, rollback, restart, conflicts, redaction and reset. Go tests, race tests, vet, TypeScript, lint and the Next.js build passed. Chromium saved notification settings twice at all eight target widths using mocked responses. Production data was not migrated during testing.
 
-## 2. Customizable Dashboard — Pending
-- [ ] Add shadcn and dnd-kit edit mode with pointer, keyboard and touch reorder, visibility, widths, save, cancel and reset.
-- [ ] Use a 12-column grid with 3/4/6/8/12 spans, tablet minimums, single-column mobile, full-row expansions and the original defaults. Reflow unavailable cards without losing configuration.
-- [ ] Resolve node override → shared profile → built-in layout. Separate normal and TV. Honor existing per-machine CPU expansion preferences.
-- [ ] Verify persistence, machine switching and layout restoration.
+## 2. Customizable Dashboard — Completed
+- [x] Add shadcn and dnd-kit edit mode with pointer, keyboard and touch reorder, visibility, widths, save, cancel and reset.
+- [x] Use a 12-column grid with 3/4/6/8/12 spans, tablet minimums, single-column mobile, full-row expansions and the original defaults. Reflow unavailable cards without losing configuration.
+- [x] Resolve node override → shared profile → built-in layout. Separate normal and TV. Honor existing per-machine CPU expansion preferences.
+- [x] Verify persistence, machine switching and layout restoration.
+
+Verification passed for layout model tests, TypeScript, ESLint, production build and the existing SQLite settings and rollback tests. Chromium with simulated metrics and settings checked all eight widths, pointer/touch/keyboard reorder, expansion placement, save, cancel, conflict, reset, reload, TV isolation and switching machines. No production changes.
 
 ## 3. Fullscreen / TV Mode — Pending
 - [ ] Add /dashboard?tv=1 with optional browser fullscreen and Wake Lock, hiding the normal header and navigation.

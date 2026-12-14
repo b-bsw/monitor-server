@@ -7,6 +7,10 @@ metadata:
 
 # Design Decisions
 
+## Customizable dashboards
+
+Keep persisted card order and span independent of viewport and available machine data. Render missing panels as placeholders in the shared editor. Omit them from normal dashboards while preserving their settings. Derive row boundaries using the same spans as the grid so the core expansion follows the CPU row after sorting. Save is the only mutation, including reset. Use the layout API revision and leave conflicting drafts intact until explicitly discarded.
+
 ## SQLite settings
 The notification worker starts after settings migration on the fleet connection. Legacy notification clients can omit the version. The current UI supplies it to reject stale changes. Dashboard resets store a null payload and advance the revision so old editors cannot recreate removed layouts. Versions track the target scope even when values are inherited.
 

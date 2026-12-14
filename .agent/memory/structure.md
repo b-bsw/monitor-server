@@ -64,6 +64,9 @@ monitor-server/
     │   │   └── Sparkline.tsx       # animated smooth bezier sparkline (slide-left on new point); optional `maxOverride` prop for fixed-scale y-axis (used by PingPanel)
     │   └── dashboard/
     │       ├── LocalDashboard.tsx  # local metrics and System Health
+    │       ├── LayoutEditor.tsx    # profile controls and sortable dashboard cards
+    │       ├── layoutModel.ts      # default widths, responsive rows and panel registry
+    │       ├── useDashboardLayout.ts # versioned layout reads, drafts, save and reset
     │       ├── LiveLayout.tsx      # shared row-aligned card grid for local and remote machines
     │       ├── MachineCards.tsx    # remote metrics with the original panels
     │       ├── CpuCoresPanel.tsx   # expandable per-logical-CPU usage bars

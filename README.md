@@ -77,6 +77,14 @@ bun run dev
 | `PING_ALLOW_PRIVATE` | backend | allow authenticated host probes to private/LAN addresses | `false` |
 | `HEALTH_ALLOW_PRIVATE` | backend | allow new health checks to reach private and loopback addresses | `false` |
 
+## Customize the live dashboard
+
+Open **Edit layout** on a local or remote Live dashboard. Choose Dashboard or TV and select **This machine** or **All machines** before changing anything. TV saves an independent layout for the upcoming TV mode.
+
+Drag a grip, or focus it and use Space, the arrow keys and Space again. Select a width or hide a card with the eye button. Hidden cards can be restored from the editor. Phones stack cards and tablets use minimum widths without changing the saved desktop configuration.
+
+**Save** applies the draft. **Cancel** discards it. **Reset** previews the inherited layout for one machine or the built-in layout for all machines. Save to confirm. Machine-specific layouts take priority over shared settings.
+
 ## Settings storage
 
 Dashboard, TV, preferences, HTTP checks and notification settings share `data/fleet.sqlite`. Keep the whole data volume persistent and protect backups. See [notification migration](backend/docs/notifications.md) and the [settings API](backend/docs/settings.md).

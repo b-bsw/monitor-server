@@ -9,6 +9,8 @@ metadata:
 
 Self-hosted server monitoring dashboard.
 
+- Live dashboards use @dnd-kit/core and @dnd-kit/sortable with a 12-column layout. Edit either the shared or per-machine layout for the normal or TV profile. Changes and resets are drafts until Save. The normal dashboard never applies the TV profile. CPU expansion remains a per-machine browser preference.
+
 ## Stack
 - **Backend**: Go (Gin) — binary inside Alpine Docker container
 - **Frontend**: Next.js 16 + Tailwind CSS v4 + shadcn/ui (New York, zinc) + TypeScript
