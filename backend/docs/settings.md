@@ -15,4 +15,4 @@ PUT replaces the target scope. Send the version from GET, including 0 for a new 
 
 Card order follows array order. Card IDs must be unique and spans are 3, 4, 6, 8 or 12. Rotation intervals are 10, 15, 30, 60 or 120 seconds. The default is 30 seconds with rotation off. Enabling rotation requires a nonempty list of unique node IDs.
 
-The existing notification API returns a top-level version. Include it alongside the existing flat settings fields on PUT for conflict protection. Older clients can still omit it. The independent watchdog continues to use its own environment configuration.
+The existing notification API returns a top-level version. Include it alongside the existing flat settings fields on PUT for conflict protection. Older clients can still omit it.

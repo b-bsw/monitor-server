@@ -21,7 +21,7 @@ monitor-server/
 │   ├── middleware/
 │   │   └── jwt.go                  # GenerateToken(), Auth() middleware
 │   ├── agent/                      # native Linux probes and report types
-│   ├── cmd/                        # agent, docker-proxy and watchdog
+│   ├── cmd/                        # agent and docker-proxy
 │   ├── install-agent.sh            # systemd, OpenRC or manual installation
 │   ├── handlers/
 │   │   ├── fleet.go / fleet_alerts.go # inventory, agent ingestion and alert evaluation
@@ -96,7 +96,7 @@ monitor-server/
 
 ## API Routes
 
-Notifications: `backend/notifications/` contains SQLite settings migration and storage, ntfy publication, and the sustained/cooldown/recovery engine. `backend/handlers/notifications.go` connects the worker to cached metrics and authenticated endpoints. `frontend/components/NotificationSettings.tsx` is embedded in Settings. `backend/cmd/watchdog/` and `backend/watchdog.compose.yml` provide independent outage detection. Setup is in `backend/docs/notifications.md`.
+Notifications: `backend/notifications/` contains SQLite settings migration and storage, ntfy publication, and the sustained/cooldown/recovery engine. `backend/handlers/notifications.go` connects the worker to cached metrics and authenticated endpoints. `frontend/components/NotificationSettings.tsx` is embedded in Settings. Setup is in `backend/docs/notifications.md`.
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
