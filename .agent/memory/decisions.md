@@ -7,6 +7,10 @@ metadata:
 
 # Design Decisions
 
+## TV playback
+
+Keep only the active machine mounted, keyed by ID. Reuse LocalPanels and MachineCards with the TV profile. Keep offline slots, pause rotation while configuring and release subscriptions on navigation. The screen lock and native fullscreen are optional. Normal layout and TV placement remain independent.
+
 ## Customizable dashboards
 
 Keep persisted card order and span independent of viewport and available machine data. Render missing panels as placeholders in the shared editor. Omit them from normal dashboards while preserving their settings. Derive row boundaries using the same spans as the grid so the core expansion follows the CPU row after sorting. Save is the only mutation, including reset. Use the layout API revision and leave conflicting drafts intact until explicitly discarded.

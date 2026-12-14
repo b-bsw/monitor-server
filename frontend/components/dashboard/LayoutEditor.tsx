@@ -1,5 +1,7 @@
 "use client";
+import Link from "next/link";
 import {
+  Tv,
   EyeOff,
   GripVertical,
   LayoutGrid,
@@ -46,6 +48,12 @@ export function LayoutEditor({
           <span role="status" className="text-xs text-muted-foreground">
             {e.notice}
           </span>
+          <Button asChild size="sm" variant="outline" className="text-xs">
+            <Link href={"/dashboard?tv=1&node=" + encodeURIComponent(machine)}>
+              <Tv />
+              TV mode
+            </Link>
+          </Button>
           <Button
             size="sm"
             variant="outline"

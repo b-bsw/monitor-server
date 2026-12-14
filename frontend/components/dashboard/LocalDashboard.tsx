@@ -18,16 +18,8 @@ import { SystemHealthPanel } from "@/components/dashboard/SystemHealthPanel";
 
 export function LocalDashboard() {
   const router = useRouter();
-  const {
-    metrics,
-    services,
-    error,
-    connected,
-    reconnect,
-    refreshDocker,
-    dockerRefreshing,
-    dockerError,
-  } = useMetrics();
+  const data = useMetrics();
+  const { connected, error, reconnect } = data;
   const checked = useRef(false);
 
   useEffect(() => {
@@ -42,10 +34,6 @@ export function LocalDashboard() {
     refreshToken();
   }, [router]);
 
-  const containers = services?.containers ?? [];
-  const health = services?.health ?? [];
-  const processes = metrics?.processes ?? [];
-
   return (
     <MonitorShell
       active="Live"
@@ -53,10 +41,31 @@ export function LocalDashboard() {
       error={error}
       onReconnect={reconnect}
     >
+      <LocalPanels data={data} />
+    </MonitorShell>
+  );
+}
+export function LocalPanels({
+  data,
+  tv = false,
+}: {
+  data: ReturnType<typeof useMetrics>;
+  tv?: boolean;
+}) {
+  const { metrics, services, refreshDocker, dockerRefreshing, dockerError } =
+    data;
+  const containers = services?.containers ?? [];
+  const health = services?.health ?? [];
+  const processes = metrics?.processes ?? [];
+
+  return (
+    <>
+      {" "}
       {!metrics ? (
         <p className="py-12 text-center text-sm text-zinc-400">Loading…</p>
       ) : (
         <LiveLayout
+          tv={tv}
           machineId="local"
           perCore={metrics.cpu.per_core}
           cpu={
@@ -84,6 +93,6 @@ export function LocalDashboard() {
           footer={<SystemHealthPanel metrics={metrics} services={services} />}
         />
       )}
-    </MonitorShell>
+    </>
   );
 }

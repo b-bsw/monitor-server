@@ -18,11 +18,13 @@ Verification passed with temporary SQLite databases and a local ntfy test server
 
 Verification passed for layout model tests, TypeScript, ESLint, production build and the existing SQLite settings and rollback tests. Chromium with simulated metrics and settings checked all eight widths, pointer/touch/keyboard reorder, expansion placement, save, cancel, conflict, reset, reload, TV isolation and switching machines. No production changes.
 
-## 3. Fullscreen / TV Mode — Pending
-- [ ] Add /dashboard?tv=1 with optional browser fullscreen and Wake Lock, hiding the normal header and navigation.
-- [ ] Single machine or ordered rotation at 10/15/30/60/120 seconds, default 30. Show time, machine, connectivity and freshness. Include offline machines.
-- [ ] Auto-hide controls after 5s, previous/next, pause/resume, Escape. Renew authenticated sessions and return to login on failure.
-- [ ] Verify TV layout, browser fallback and subscription cleanup on rotation.
+## 3. Fullscreen / TV Mode — Completed
+- [x] Add /dashboard?tv=1 with optional browser fullscreen and Wake Lock, hiding the normal header and navigation.
+- [x] Single machine or ordered rotation at 10/15/30/60/120 seconds, default 30. Show time, machine, connectivity and freshness. Include offline machines.
+- [x] Auto-hide controls after 5s, previous/next, pause/resume, Escape. Renew authenticated sessions and return to login on failure.
+- [x] Verify TV layout, browser fallback and subscription cleanup on rotation.
+
+Verification passed for lint, TypeScript, production build, layout tests and the SQLite settings test. Chromium exercised the standalone Next.js build at all eight target widths with mocked APIs and sockets. Scenarios included rotation through offline machines, ordering, pause, navigation, auto-hide, native fullscreen and fallback, simulated wake lock cleanup and failed session renewal. No long-running test on a physical TV.
 
 ## 4. Command Palette — Pending
 - [ ] Add accessible shadcn Command/Dialog on authenticated screens. Support Cmd/Ctrl+K, arrows, Enter, Escape and touch.

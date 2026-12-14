@@ -36,7 +36,9 @@ type Report = {
     }>;
   };
 };
-type Source = {
+export type Source = {
+  Updated?: number;
+  Seen?: number;
   ID: string;
   Name: string;
   Status: string;
@@ -48,7 +50,13 @@ type Source = {
   Report?: Record<string, unknown>;
 };
 
-export function MachineCards({ machine: n }: { machine: Source }) {
+export function MachineCards({
+  machine: n,
+  tv = false,
+}: {
+  machine: Source;
+  tv?: boolean;
+}) {
   const r = n.Report as Report | undefined;
   const p = n.Resource;
   const active = ["running", "online"].includes(n.Status);
@@ -105,22 +113,26 @@ export function MachineCards({ machine: n }: { machine: Source }) {
       : [];
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
-        <h1 className="monitor-heading">{n.Name || n.ID}</h1>
-        <span>{n.ID}</span>
-        {n.Parent && n.Kind !== "node" && (
-          <Link
-            className="hover:text-white"
-            href={"/dashboard?node=" + n.ID.split(".")[0] + ".node." + n.Parent}
-          >
-            Host · {n.Parent} ↗
-          </Link>
-        )}
-        <span className={active ? "text-emerald-400" : "text-amber-400"}>
-          {n.Status}
-        </span>
-        {n.Agent && <span>Agent {n.Agent}</span>}
-      </div>
+      {!tv && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
+          <h1 className="monitor-heading">{n.Name || n.ID}</h1>
+          <span>{n.ID}</span>
+          {n.Parent && n.Kind !== "node" && (
+            <Link
+              className="hover:text-white"
+              href={
+                "/dashboard?node=" + n.ID.split(".")[0] + ".node." + n.Parent
+              }
+            >
+              Host · {n.Parent} ↗
+            </Link>
+          )}
+          <span className={active ? "text-emerald-400" : "text-amber-400"}>
+            {n.Status}
+          </span>
+          {n.Agent && <span>Agent {n.Agent}</span>}
+        </div>
+      )}
       {!active && !r ? (
         <Card>
           <p className="text-sm text-zinc-400">
@@ -132,6 +144,7 @@ export function MachineCards({ machine: n }: { machine: Source }) {
         </Card>
       ) : (
         <LiveLayout
+          tv={tv}
           machineId={n.ID}
           perCore={active && !r?.Errors?.cores ? r?.Extra?.cores : undefined}
           cpu={

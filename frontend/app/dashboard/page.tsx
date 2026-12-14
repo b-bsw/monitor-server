@@ -21,6 +21,7 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { TVMode } from "@/components/dashboard/TVMode";
 import { LocalDashboard } from "@/components/dashboard/LocalDashboard";
 import { MachineCards } from "@/components/dashboard/MachineCards";
 import { MonitorShell } from "@/components/MonitorShell";
@@ -821,6 +822,11 @@ function Fleet() {
     requested && /^[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)*$/.test(requested)
       ? requested
       : "local";
+  if (params.get("tv") === "1") return <TVMode key={id} initial={id} />;
+  return <DashboardView id={id} />;
+}
+function DashboardView({ id }: { id: string }) {
+  const params = useSearchParams();
   const all = params.get("view") === "all";
   const tab = params.get("tab") || "Live";
   const { data, error } = useData<Overview>(all ? "/api/overview" : "");

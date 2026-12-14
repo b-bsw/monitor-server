@@ -64,6 +64,8 @@ monitor-server/
     │   │   └── Sparkline.tsx       # animated smooth bezier sparkline (slide-left on new point); optional `maxOverride` prop for fixed-scale y-axis (used by PingPanel)
     │   └── dashboard/
     │       ├── LocalDashboard.tsx  # local metrics and System Health
+    │       ├── TVMode.tsx          # fullscreen, rotation, status and session lifecycle
+    │       ├── TVSettings.tsx      # ordered playlist and interval dialog
     │       ├── LayoutEditor.tsx    # profile controls and sortable dashboard cards
     │       ├── layoutModel.ts      # default widths, responsive rows and panel registry
     │       ├── useDashboardLayout.ts # versioned layout reads, drafts, save and reset

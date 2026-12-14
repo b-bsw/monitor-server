@@ -79,11 +79,19 @@ bun run dev
 
 ## Customize the live dashboard
 
-Open **Edit layout** on a local or remote Live dashboard. Choose Dashboard or TV and select **This machine** or **All machines** before changing anything. TV saves an independent layout for the upcoming TV mode.
+Open **Edit layout** on a local or remote Live dashboard. Choose Dashboard or TV and select **This machine** or **All machines** before changing anything. TV saves an independent layout used by TV mode.
 
 Drag a grip, or focus it and use Space, the arrow keys and Space again. Select a width or hide a card with the eye button. Hidden cards can be restored from the editor. Phones stack cards and tablets use minimum widths without changing the saved desktop configuration.
 
 **Save** applies the draft. **Cancel** discards it. **Reset** previews the inherited layout for one machine or the built-in layout for all machines. Save to confirm. Machine-specific layouts take priority over shared settings.
+
+## TV mode
+
+Choose **TV mode** next to Edit layout or visit `/dashboard?tv=1`. Move the pointer, tap the screen or press a key to reveal the controls. They hide after five seconds. Use **Fullscreen** to fill a supported display, and **Exit TV mode** or Escape to return to Live. The browser can deny fullscreen or the optional screen wake lock without stopping playback.
+
+Open **TV settings** in the bottom toolbar to add, order or remove machines. Leave the list empty to follow the starting machine, or turn off auto rotation to hold the first machine. Choose two or more machines for automatic rotation every 10, 15, 30, 60 or 120 seconds. The default is 30 seconds. Previous, next and pause are local controls. The shared order and interval are saved in SQLite. Reopen TV mode on other screens to apply changes.
+
+TV mode uses the signed-in session and refreshes it every 30 minutes. Only use it on trusted displays. An unavailable machine keeps its time slot. The current status and sample age remain visible.
 
 ## Settings storage
 

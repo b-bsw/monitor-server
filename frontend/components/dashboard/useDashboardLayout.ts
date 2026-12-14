@@ -19,7 +19,10 @@ type Draft = {
   reset: boolean;
   dirty: boolean;
 };
-export function useDashboardLayout(machine: string) {
+export function useDashboardLayout(
+  machine: string,
+  profile: Profile = "default",
+) {
   const [live, setLive] = useState<LayoutView>();
   const [draft, setDraft] = useState<Draft>();
   const [error, setError] = useState("");
@@ -28,7 +31,7 @@ export function useDashboardLayout(machine: string) {
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    apiFetch<LayoutView>(layoutPath("default", machine), {
+    apiFetch<LayoutView>(layoutPath(profile, machine), {
       signal: controller.signal,
     })
       .then((view) => {
@@ -42,7 +45,7 @@ export function useDashboardLayout(machine: string) {
           setError("Cannot load layout. Showing the last available layout.");
       });
     return () => controller.abort();
-  }, [machine, retry]);
+  }, [machine, profile, retry]);
 
   async function edit(profile: Profile = "default", scope: Scope = "node") {
     setBusy(true);

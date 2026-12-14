@@ -34,6 +34,7 @@ import { LayoutEditor, LayoutTile } from "./LayoutEditor";
 import { useDashboardLayout } from "./useDashboardLayout";
 
 type Panels = {
+  tv?: boolean;
   machineId: string;
   perCore?: number[];
   cpu: ReactNode;
@@ -70,7 +71,10 @@ export function LiveLayout(panels: Panels) {
       // The control still works for this visit.
     }
   }
-  const editor = useDashboardLayout(panels.machineId);
+  const editor = useDashboardLayout(
+    panels.machineId,
+    panels.tv ? "tv" : "default",
+  );
   const { draft } = editor;
   const [drag, setDrag] = useState<PanelId>();
   const size = useSyncExternalStore(subscribe, screen, () => "phone" as const);
@@ -90,16 +94,27 @@ export function LiveLayout(panels: Panels) {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
+  if (panels.tv && !editor.live && !editor.error)
+    return <p className="text-muted-foreground text-sm">Loading TV layout…</p>;
   return (
     <>
-      <LayoutEditor
-        editor={editor}
-        machine={panels.machineId}
-        available={available}
-      />
+      {panels.tv ? (
+        editor.error && (
+          <p role="alert" className="mb-3 text-sm text-amber-400">
+            {editor.error}
+          </p>
+        )
+      ) : (
+        <LayoutEditor
+          editor={editor}
+          machine={panels.machineId}
+          available={available}
+        />
+      )}
       {!grid.length && (
         <p className="text-sm text-muted-foreground">
-          No visible cards for this machine. Edit the layout to show more.
+          No visible cards for this machine. Edit the{" "}
+          {panels.tv ? "TV" : "dashboard"} layout to show more.
         </p>
       )}
       <DndContext

@@ -162,7 +162,12 @@ export function useMetrics() {
       unmounted.current = true
       clearTimeout(initialFetch)
       clearTimeout(reconnectTimer.current ?? undefined)
-      wsRef.current?.close()
+      const socket = wsRef.current
+      if (socket) {
+        socket.onclose = socket.onmessage = socket.onopen = socket.onerror = null
+        socket.close()
+        wsRef.current = null
+      }
     }
   }, [fetchServices, reconnectNonce, applyServices])
 
@@ -205,6 +210,7 @@ export function usePing() {
   const [sent, setSent] = useState(0)
   const [running, setRunning] = useState(false)
   const stopRef = useRef(false)
+  useEffect(() => () => { stopRef.current = true }, [])
 
   const stop = useCallback(() => {
     stopRef.current = true
