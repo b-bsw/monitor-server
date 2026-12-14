@@ -14,7 +14,6 @@ import {
   HardDrive,
   LoaderCircle,
   MemoryStick,
-  Radio,
   Send,
   ShieldCheck,
   SlidersHorizontal,
@@ -402,20 +401,6 @@ export function NotificationSettings() {
               </p>
             </div>
           </fieldset>
-          <div className="mx-4 mb-4 rounded-xl border border-amber-300/10 bg-amber-300/3 p-4 flex gap-3">
-            <Radio size={17} className="text-amber-300/70 shrink-0 mt-0.5" />
-            <div>
-              <h3 className="text-xs text-amber-200/90">
-                Server offline detection
-              </h3>
-              <p className="text-[11px] text-zinc-400 leading-relaxed mt-1">
-                A powered-off server cannot send an alert. Run the included
-                watchdog on another machine and keep ntfy reachable
-                independently. Resource alerts above do not enable outage
-                detection.
-              </p>
-            </div>
-          </div>
           {message && (
             <p
               role="status"

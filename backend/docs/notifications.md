@@ -25,33 +25,6 @@ All readable processes are evaluated, including memory-heavy processes outside t
 
 Publishing has a 10-second timeout, rejects redirects, retries failures with backoff, and runs separately from metric collection. Alert state/cooldowns are in memory and restart on backend restart or settings save; settings persist in the `notification_settings` table of `data/fleet.sqlite` (mode `0600`) on the existing Compose volume. The first startup imports `data/notifications.json` once and leaves the original file unchanged as a backup. If the file is malformed, startup fails and the settings migration rolls back. Correct the file and restart. Later saves update SQLite only. Protect the database, WAL and backup files because the token is stored in plaintext. The API never returns it. Settings/status reads are authenticated and marked `no-store`.
 
-## Detecting a powered-off or unreachable server
-
-**Run the watchdog on another machine and use ntfy outside the monitored machine's failure domain.** Resource alerts alone cannot detect the monitor's own power loss or complete network failure. No offline monitoring is enabled automatically by saving the UI settings.
-
-On the other machine, obtain this repository, create a `.env.watchdog` inside `backend/` with:
-
-```dotenv
-WATCHDOG_URL=https://your-monitor-api.example.com/readyz
-WATCHDOG_NAME=home-server
-NTFY_BASE_URL=https://ntfy.sh
-NTFY_TOPIC=my-private-server-alerts
-NTFY_TOKEN=
-```
-
-Use your actual reachable backend `/readyz` URL, not the frontend URL. Configure the same ntfy server/topic and a publish token independently on the watchdog. UI changes are not automatically synchronized to it. Protect `.env.watchdog` with `chmod 600 .env.watchdog`.
-
-From `backend/` on that other machine:
-
-```sh
-docker compose --env-file .env.watchdog -f watchdog.compose.yml up -d --build
-docker compose --env-file .env.watchdog -f watchdog.compose.yml logs -f watchdog
-```
-
-The watchdog checks every 20 seconds (10-second request timeout), alerts after three consecutive failures/non-200 responses, repeats outages after 30 minutes, and reports recovery after two consecutive successes. Failed ntfy deliveries retry at most once per minute. Offline means the public readiness endpoint is unavailable; it cannot distinguish power loss from a proxy, tunnel, DNS, or network failure. Outage state is in memory and resets on watchdog restart.
-
-Without Docker, build `go build -o /tmp/monitor-watchdog ./cmd/watchdog` from `backend/`, then run that binary with the variables above exported on the external machine (or configure them in a service manager). Keep the watchdog running with your service manager. Do not place the ntfy token in the URL.
-
 ## API
 
 All routes require the existing dashboard JWT:
@@ -60,4 +33,4 @@ All routes require the existing dashboard JWT:
 - `PUT /api/notifications`: full settings object, optional `token` (`null`/omitted keeps, `""` clears).
 - `POST /api/notifications/test`: sends to saved settings; limited to three attempts per minute per client IP.
 
-Delivery timestamps/errors are process-local, reflect tests and resource alerts, and refresh when settings are loaded/saved or a test succeeds. Watchdog delivery status lives in its own logs.
+Delivery timestamps/errors are process-local, reflect tests and resource alerts, and refresh when settings are loaded/saved or a test succeeds.

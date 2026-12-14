@@ -43,10 +43,8 @@ Proxmox owns its inventory. Linux agents are optional and expose only the data a
 ## ntfy notifications (2026-09-22)
 
 - Add persisted, authenticated ntfy settings and server-side resource alerts with sustained thresholds, cooldown, and recovery messages. Keep the pure-black visual language and existing dashboard layout.
-- Full host outages require an independent watchdog; a process on the monitored host cannot report its own power/network loss. Provide a separate watchdog and deployment instructions.
 - Interpret the requested subscribe input as the ntfy topic; tokens remain server-side after saving and are never returned by settings reads.
 - Settings use atomic JSON replacement with mode 0600 in the existing data volume; tokens are plaintext at rest. Runtime incidents, cooldowns, and delivery status are intentionally memory-only. No history database was introduced.
-- The watchdog checks every 20 seconds, waits for 3 consecutive failures / 2 successes, retries failed deliveries with one-minute backoff, and repeats outages after 30 minutes. Its independent environment is not synchronized with UI settings.
 - Browser verification found the shared Header clock initialized from `new Date()` during static rendering, causing hydration text mismatches. Start from a stable placeholder and populate on the client timer.
 
 ## Resource-efficiency assessment (2026-08-28)
