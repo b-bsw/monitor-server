@@ -26,10 +26,12 @@ Verification passed for layout model tests, TypeScript, ESLint, production build
 
 Verification passed for lint, TypeScript, production build, layout tests and the SQLite settings test. Chromium exercised the standalone Next.js build at all eight target widths with mocked APIs and sockets. Scenarios included rotation through offline machines, ordering, pause, navigation, auto-hide, native fullscreen and fallback, simulated wake lock cleanup and failed session renewal. No long-running test on a physical TV.
 
-## 4. Command Palette — Pending
-- [ ] Add accessible shadcn Command/Dialog on authenticated screens. Support Cmd/Ctrl+K, arrows, Enter, Escape and touch.
-- [ ] Search in Thai and English by machine name, ID, known IP and menu. Include relevant navigation, monitoring, settings and display actions only.
-- [ ] Verify focus handling and forms. No machine or service control.
+## 4. Command Palette — Completed
+- [x] Add accessible shadcn Command/Dialog on authenticated screens. Support Cmd/Ctrl+K, arrows, Enter, Escape and touch.
+- [x] Search in Thai and English by machine name, ID, known IP and menu. Include relevant navigation, monitoring, settings and display actions only.
+- [x] Verify focus handling and forms. No machine or service control.
+
+Go tests, race tests, vet, layout tests, TypeScript, lint and production build passed. Chromium exercised IP search, Thai keywords, keyboard shortcuts, touch and editing at all eight widths with mocked APIs. Settings form focus and arrow navigation passed at 390px.
 
 ## 5. Disk Health — Pending
 - [ ] Expand Disk with model, device type, capacity, filesystems, inodes, SMART, temperature, hours, standard wear, throughput and IOPS.

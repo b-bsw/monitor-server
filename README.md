@@ -152,3 +152,7 @@ docker compose -f docker-compose.yml -f docker-compose.ram.yml up -d --build bac
 ## Notifications
 
 Configure ntfy in **Settings → Notifications** for sustained CPU, RAM, disk, load, and per-process alerts, including recovery messages. Full host outage detection uses a watchdog on a separate machine. See [setup and deployment](backend/docs/notifications.md).
+
+## Command palette
+
+Press Cmd+K or Ctrl+K or tap Search to switch machines by name, ID or reported IP. Search in Thai or English. Use arrows and Enter to select, Escape to dismiss. Shortcuts leave form inputs alone.

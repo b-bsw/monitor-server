@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { apiFetch } from "@/lib/auth";
 import {
   cardsOf,
@@ -47,32 +47,51 @@ export function useDashboardLayout(
     return () => controller.abort();
   }, [machine, profile, retry]);
 
-  async function edit(profile: Profile = "default", scope: Scope = "node") {
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      const [shared, own] = await Promise.all([
-        apiFetch<LayoutView>(layoutPath(profile)),
-        apiFetch<LayoutView>(layoutPath(profile, machine)),
-      ]);
-      if (profile === "default") setLive(own);
-      const original = scope === "node" ? own : shared;
-      setDraft({
-        profile,
-        scope,
-        shared,
-        original,
-        cards: cardsOf(original),
-        reset: false,
-        dirty: false,
-      });
-    } catch {
-      setError("Cannot load layout for editing. Try again.");
-    } finally {
-      setBusy(false);
+  const edit = useCallback(
+    async function edit(profile: Profile = "default", scope: Scope = "node") {
+      setBusy(true);
+      setError("");
+      setNotice("");
+      try {
+        const [shared, own] = await Promise.all([
+          apiFetch<LayoutView>(layoutPath(profile)),
+          apiFetch<LayoutView>(layoutPath(profile, machine)),
+        ]);
+        if (profile === "default") setLive(own);
+        const original = scope === "node" ? own : shared;
+        setDraft({
+          profile,
+          scope,
+          shared,
+          original,
+          cards: cardsOf(original),
+          reset: false,
+          dirty: false,
+        });
+      } catch {
+        setError("Cannot load layout for editing. Try again.");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [machine],
+  );
+  useEffect(() => {
+    if (profile !== "default" || !live) return;
+    function launch() {
+      const url = new URL(location.href);
+      if (url.searchParams.get("edit") !== "1") return;
+      url.searchParams.delete("edit");
+      window.history.replaceState(null, "", url);
+      if (!draft) void edit();
     }
-  }
+    window.addEventListener("monitor:edit-layout", launch);
+    const timer = setTimeout(launch, 0);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("monitor:edit-layout", launch);
+    };
+  }, [live, draft, edit, profile]);
   function change(cards: LayoutCard[]) {
     if (draft && !busy)
       setDraft({ ...draft, cards, reset: false, dirty: true });

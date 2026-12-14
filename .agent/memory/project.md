@@ -72,3 +72,5 @@ Self-hosted server monitoring dashboard.
 - Always add new backend volumes to **`backend/docker-compose.yml`** (that's what the server runs)
 - `/etc/os-release:/host/os-release:ro` — bind-mount for host OS detection
 - `pid: "host"` — for process listing + `/proc/1/net/fib_trie` host IP access
+
+- CommandPalette.tsx uses cmdk and Radix Dialog in MonitorShell and TV controls. Authenticated /api/nodes exposes reported local IPs and supported monitoring sections without full reports.

@@ -24,6 +24,8 @@ import (
 var validID = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 
 type machine struct {
+	LocalIPs                                     []string `json:",omitempty"`
+	Sections                                     []string `json:",omitempty"`
 	ID, Key, Name, Kind, Cluster, Parent, Status string
 	Updated, Seen                                int64
 	Resource                                     *resource
@@ -277,6 +279,27 @@ func (f *fleet) get(c *gin.Context) {
 		return
 	case "/api/nodes", "/api/overview":
 		for i := range nodes {
+			n := &nodes[i]
+			if r := n.Report; r != nil && c.FullPath() == "/api/nodes" {
+				n.LocalIPs = r.Host.LocalIPs
+				for _, section := range []struct {
+					name string
+					ok   bool
+				}{
+					{"CPU", r.Errors["cpu"] == "" && r.CPU.Cores > 0},
+					{"Memory", r.Errors["ram"] == "" && r.RAM.Total > 0},
+					{"Disks", len(r.Disks) > 0 || r.Extra["devices"] != nil},
+					{"Network", r.Extra["network"] != nil || r.Extra["interfaces"] != nil},
+					{"Ports", r.Ports != nil || r.Connections != nil},
+					{"Containers", r.Containers != nil || r.Extra["podman"] != nil},
+					{"Processes", len(r.Processes) > 0},
+					{"Services", r.Services != nil},
+				} {
+					if section.ok {
+						n.Sections = append(n.Sections, section.name)
+					}
+				}
+			}
 			nodes[i].Report = nil
 		}
 		if c.FullPath() == "/api/nodes" {

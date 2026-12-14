@@ -1,4 +1,5 @@
 "use client";
+import { CommandPalette } from "./CommandPalette";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -46,10 +47,7 @@ function MachineBar({ id, active }: { id: string; active: string }) {
     ["Alerts", machine + "&view=all&tab=Alerts"],
   ];
   return (
-    <nav
-      aria-label="Machines"
-      className="w-full shrink-0 pt-4"
-    >
+    <nav aria-label="Machines" className="w-full shrink-0 pt-4">
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
         <Select
           value={active === "Settings" ? "" : id}
@@ -105,6 +103,7 @@ function MachineBar({ id, active }: { id: string; active: string }) {
               </Link>
             </Button>
           ))}
+          <CommandPalette id={id} />
         </div>
       </div>
       {error && (

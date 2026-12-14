@@ -10,6 +10,7 @@ import {
   SkipForward,
   X,
 } from "lucide-react";
+import { CommandPalette } from "../CommandPalette";
 import { Button } from "@/components/ui/button";
 import {
   apiFetch,
@@ -142,6 +143,7 @@ function Playback({
   const { nodes, interval_seconds, rotate } = view.settings;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [search, setSearch] = useState(false);
   const [config, setConfig] = useState(false);
   const [visible, setVisible] = useState(true);
   const [full, setFull] = useState(false);
@@ -159,10 +161,10 @@ function Playback({
     [count],
   );
   useEffect(() => {
-    if (!rotate || count < 2 || paused || config) return;
+    if (!rotate || count < 2 || paused || config || search) return;
     const timer = setTimeout(() => step(1), interval_seconds * 1000);
     return () => clearTimeout(timer);
-  }, [rotate, count, paused, config, interval_seconds, index, step]);
+  }, [rotate, count, paused, config, search, interval_seconds, index, step]);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     function show() {
@@ -172,7 +174,8 @@ function Playback({
     }
     function key(e: KeyboardEvent) {
       show();
-      if (!config && e.key === "Escape" && !e.defaultPrevented) exit();
+      if (!config && !search && e.key === "Escape" && !e.defaultPrevented)
+        exit();
     }
     show();
     window.addEventListener("pointermove", show);
@@ -184,7 +187,7 @@ function Playback({
       window.removeEventListener("pointerdown", show);
       window.removeEventListener("keydown", key);
     };
-  }, [config, exit]);
+  }, [config, search, exit]);
   useEffect(() => {
     function changed() {
       // Browsers can consume Escape before it reaches the page.
@@ -224,7 +227,7 @@ function Playback({
             {warning}
           </p>
         )}
-        <div className="flex items-center justify-center gap-1">
+        <div className="flex items-center justify-center gap-1 max-[380px]:gap-0 max-[380px]:[&_button]:size-8">
           {count > 1 && (
             <>
               <Button
@@ -261,6 +264,12 @@ function Playback({
               </Button>
             </>
           )}
+          <CommandPalette
+            id={id}
+            tv
+            onOpenChange={setSearch}
+            fullscreen={fullscreen}
+          />
           <TVSettings
             view={view}
             machine={id}
