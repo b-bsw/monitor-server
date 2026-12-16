@@ -64,6 +64,10 @@ Self-hosted server monitoring dashboard.
 - `NEXT_PUBLIC_WS_URL` — WebSocket base URL e.g. `ws://localhost:8080` (frontend)
 - `BACKEND_URL` — internal URL for Next.js rewrites e.g. `http://backend:8080`
 
+## CI and releases
+
+GitHub Actions tests every branch push and pull request. Successful main pushes call the serialized CD workflow. It publishes backend and frontend images for linux/amd64 and linux/arm64 on GHCR and a GitHub Release with both Linux agents and SHA256SUMS. Tags start at v0.1.0 and increment the patch. Vercel remains independent. Production Compose uses ghcr.io/b-bsw/monitor-server-backend for both services. Set GHCR_OWNER or MONITOR_VERSION in backend/.env to override. Deploy explicitly with docker compose pull and docker compose up -d.
+
 ## Docker compose notes
 - The backend reads Docker inventory via a restricted Unix socket proxy. The native Linux agent can use a separately configured Docker endpoint.
 - `backend/docker-compose.yml` — production compose used on the actual server, has the real volume mounts

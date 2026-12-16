@@ -16,7 +16,7 @@ All dashboard logins share the same read access, including addresses and process
 LAB_PVE_TOKEN='monitor@pve!dashboard=REPLACE_WITH_API_SECRET'
 ```
 
-From `backend/`, run `docker compose config --quiet` then `docker compose up -d --build`. Recreate the backend after changing credentials. Use a Compose version supporting optional env files.
+From `backend/`, run `docker compose config --quiet` then `docker compose pull && docker compose up -d`. Recreate the backend after changing credentials. Use a Compose version supporting optional env files.
 Keep the backend behind HTTPS and route `/ws` with WebSocket upgrade support. Avoid logging query strings. Route `/api/agent/report` to the backend with an 8 MiB body limit.
 
 Discovery reads `cluster/resources` every five seconds. Auxiliary cluster status, HA, replication, Ceph, backup jobs and recent tasks refresh about once a minute. Check Clusters for individual errors, including HTTP 403. Failed discovery preserves the last inventory marked stale. A successful response defines the visible inventory. Removing permissions can therefore hide a guest. A disappearance followed by reappearance starts a new history generation. Reusing a VMID between polls without a visible disappearance is indistinguishable from a rename. Rotate the old agent token before reusing that ID.
@@ -28,7 +28,7 @@ A guest needs no agent for the basic Proxmox view. On each target use a separate
 
 - Add an entry under `agents` in the backend config and set its `token_env` variable in `fleet.env`.
 - Use the ID displayed by discovery, such as `lab.qemu.100`, `lab.lxc.101` or `lab.node.pve1`. For a separate Linux host choose `linux.db`. The server maps each token to one ID. An undiscovered Proxmox target returns 409 until it appears.
-- Build on a development machine from `backend/`. Choose the architecture of the target.
+- Download the matching Linux agent from [GitHub Releases](https://github.com/B-bsw/monitor-server/releases/latest), verify it with the release checksums and rename it to `monitor-agent`. Alternatively build on a development machine from `backend/`. Choose the architecture of the target.
 
 ```sh
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o monitor-agent ./cmd/agent
