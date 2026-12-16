@@ -48,6 +48,31 @@ Frontend on `http://localhost:3000`, backend on `http://localhost:8000`.
 is what production actually runs** — when adding backend volumes/env, edit
 that file first and mirror the change in root for dev parity.
 
+## Production deployment from GHCR
+
+After the first successful release, run these commands from the repository root. For a fresh installation, copy `backend/.env.example` to `backend/.env` and configure credentials and frontend origin first. Keep the existing environment, configuration, certificates and data on upgrades.
+
+```sh
+cd backend
+# For private packages, sign in with a GitHub account with package read access.
+# docker login ghcr.io -u YOUR_GITHUB_USERNAME
+docker compose config --quiet
+docker compose pull
+docker compose up -d
+docker compose ps
+```
+
+The backend and Docker proxy use the same `ghcr.io/b-bsw/monitor-server-backend:latest` image. Set `MONITOR_VERSION=v0.1.0` in `backend/.env` to pin a published version, then repeat the pull and startup steps. Override `GHCR_OWNER` for a fork. Back up persisted data before downgrading. Root Compose still builds local sources. Vercel continues to deploy the frontend independently. The optional frontend image uses `http://backend:8000` for API rewrites. Route `/ws` to the backend through your reverse proxy.
+
+## GitHub Actions
+
+CI checks every branch push and pull request. Only a successful push to the current tip of `main` can publish. Allow the workflow token to write contents and packages and grant the repository access to any pre-existing GHCR packages. Package visibility is unchanged.
+
+- Both `monitor-server-backend` and `monitor-server-frontend` support linux/amd64 and linux/arm64. Tags include `sha-<full-commit>`, a release version and `latest`.
+- The first stable version is `v0.1.0`. Each subsequent release increments the highest stable Git tag's patch number. The [latest GitHub Release](https://github.com/B-bsw/monitor-server/releases/latest) includes generated notes, image digests, both Linux agent binaries and `SHA256SUMS`.
+- CD stages images by commit, tests both architectures and verifies the draft assets before promotion. Rerunning a published commit skips publication. GHCR and GitHub Releases update separately. On publication failure the workflow attempts to restore previous latest digests. Check tags after an interrupted run or first-release failure, when no prior digest exists. Review any leftover draft before retrying.
+- Releases do not restart production services. Use the Compose commands above to deploy.
+
 ## Local development (without Docker)
 
 ```bash

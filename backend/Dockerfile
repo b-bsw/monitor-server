@@ -1,12 +1,14 @@
-FROM golang:1.25-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS builder
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o monitor-server .
+ARG TARGETARCH
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH
+RUN go build -trimpath -ldflags="-s -w" -o monitor-server .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o docker-proxy ./cmd/docker-proxy
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o monitor-agent ./cmd/agent
+RUN go build -trimpath -ldflags="-s -w" -o docker-proxy ./cmd/docker-proxy
+RUN go build -trimpath -ldflags="-s -w" -o monitor-agent ./cmd/agent
 
 FROM alpine:3.21
 RUN apk add --no-cache ca-certificates tzdata util-linux smartmontools

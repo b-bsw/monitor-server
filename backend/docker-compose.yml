@@ -1,7 +1,6 @@
 services:
   backend:
-    build: .
-    image: api-monitor
+    image: &backend-image ghcr.io/${GHCR_OWNER:-b-bsw}/monitor-server-backend:${MONITOR_VERSION:-latest}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
@@ -33,7 +32,7 @@ services:
     stop_grace_period: 15s
 
   docker-proxy:
-    build: ./
+    image: *backend-image
     command: ["./docker-proxy"]
     network_mode: none
     restart: unless-stopped
