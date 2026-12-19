@@ -16,3 +16,18 @@ PUT replaces the target scope. Send the version from GET, including 0 for a new 
 Card order follows array order. Card IDs must be unique and spans are 3, 4, 6, 8 or 12. Rotation intervals are 10, 15, 30, 60 or 120 seconds. The default is 30 seconds with rotation off. Enabling rotation requires a nonempty list of unique node IDs.
 
 The existing notification API returns a top-level version. Include it alongside the existing flat settings fields on PUT for conflict protection. Older clients can still omit it.
+
+## Tuya power monitoring
+
+`GET /api/settings/power` returns `version`, `settings`, `has_key` and the fixed API `url`. Use that version for all writes and tests. The request limit is 16 KiB. The monitor session token authenticates these endpoints. The separate Tuya bearer token goes in the JSON field `access_key` on first setup or replacement. Omit it to reuse the stored key.
+
+| Method | Path | Behavior |
+|---|---|---|
+| POST | `/api/settings/power/devices` | Test the token and list device IDs and names without saving. |
+| POST | `/api/settings/power/test` | Read the selected DPS and return `raw` and `watts` without saving. |
+| PUT | `/api/settings/power` | Save one assignment and enable or pause background collection. |
+| DELETE | `/api/settings/power` | Send only `version` to stop collection and remove the key and assignment. Keep historical usage. |
+| GET | `/api/power?node=local` | Read live watts, the last 60 seconds and energy totals. Returns `{"assigned":false}` for other nodes or a disabled plug. |
+| GET | `/api/power/history?node=local` | Read 24 hours of minute averages for the assigned node. Sample timestamps use Unix milliseconds. |
+
+The test and save endpoints accept a `settings` object like `{"enabled":true,"node":"local","device":"plug-id","name":"Rack","dps":19,"divisor":10,"rate":null}`. The optional rate is in THB/kWh. Each measured interval uses the preceding reading for at most 2.5 seconds. Failed reads, longer gaps and restarts break the interval. Energy totals follow Bangkok calendar days and months.

@@ -82,3 +82,9 @@ GitHub Actions tests every branch push and pull request. Successful main pushes 
 - collectors/network.go normalizes local and agent interfaces with sample timestamps, reset-aware rates and optional sysfs metadata. NetworkDetails.tsx keeps a 60-second graph for the selected interface in memory. The agent retains Extra.network for existing history readers.
 
 - collectors/cpu_details.go provides process-cached topology and per-sampler CPU time shares. CPUInfo.details and CPUTempInfo.sensors are optional. CpuCoresPanel exposes Overview, Cores and Temperature tabs. Cores remains the default.
+
+## Tuya power monitoring
+
+- Settings binds one plug to one machine through the fixed TinyTuya API. The backend only reads devices and status, keeps the bearer token in fleet.sqlite and exposes only its presence to clients. Disconnect clears the token and preserves usage.
+- Enabled monitoring polls once per second independently of the dashboard. The last 60 seconds stay in memory. SQLite stores 24 hours of minute averages and Bangkok day and month totals per machine and device. Failed reads and long gaps reduce coverage. An optional flat THB/kWh rate enables cost estimates.
+- Power is hidden by default on both profiles. On the assigned machine use Edit layout to show it separately for Dashboard and TV. No agent or container permission changes are needed.

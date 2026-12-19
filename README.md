@@ -120,7 +120,18 @@ TV mode uses the signed-in session and refreshes it every 30 minutes. Only use i
 
 ## Settings storage
 
-Dashboard, TV, preferences, HTTP checks and notification settings share `data/fleet.sqlite`. Keep the whole data volume persistent and protect backups. See [notification migration](backend/docs/notifications.md) and the [settings API](backend/docs/settings.md).
+Dashboard, TV, preferences, HTTP checks, notifications and power monitoring share `data/fleet.sqlite`. Keep the whole data volume persistent and protect backups. See [notification migration](backend/docs/notifications.md) and the [settings API](backend/docs/settings.md).
+
+## Optional Tuya power monitoring
+
+1. Open **Settings → Power Monitoring → Tuya**. Enter the API access token for `https://api-tuya.b-bsw.com` without the `Bearer` prefix. The device's local key stays with the Tuya service.
+2. Click **Test connection**, choose a smart plug and assign it to one machine. Use **Test reading** to verify the power DPS and divisor for your model. With the defaults, a raw value of 854 on DPS 19 gives 85.4 W.
+3. Optionally enter a flat rate in THB/kWh. Turn on **Enable monitoring** and **Save**. The backend reads the plug every second, even when the dashboard is closed.
+4. On that machine, open **Edit layout**, select **Dashboard** or **TV**, choose **+ Power** under **Hidden** and **Save**. The two profiles are independent and both hide Power by default.
+
+The card shows live watts and the last 60 seconds. Expand it for 24 hours of one-minute averages, daily and monthly kWh, and the percentage of elapsed time measured in Bangkok time. Gaps stay unmeasured. With a rate configured, the month-end estimate adds the projected cost for the remaining time at the measured average load to the cost recorded so far.
+
+The backend stores the API token unencrypted in SQLite and never returns it in responses. Protect the data volume and backups. **Disconnect** removes the saved token and stops polling. Recorded totals stay associated with the plug and machine.
 
 ## HTTP health checks
 

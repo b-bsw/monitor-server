@@ -1,6 +1,6 @@
 ---
 name: file-structure
-description: Major file tree and API routes for monitor-server (updated 2026-12-13)
+description: Major file tree and API routes for monitor-server (updated 2026-12-20)
 metadata:
   type: project
 ---
@@ -21,6 +21,7 @@ monitor-server/
 │   ├── middleware/
 │   │   └── jwt.go                  # GenerateToken(), Auth() middleware
 │   ├── agent/                      # native Linux probes and report types
+│   ├── power/                      # Tuya client, background sampler, energy aggregation and API
 │   ├── cmd/                        # agent and docker-proxy
 │   ├── install-agent.sh            # systemd, OpenRC or manual installation
 │   ├── handlers/
@@ -56,6 +57,7 @@ monitor-server/
     │   └── dashboard/page.tsx      # live, fleet, machine details and history views
     ├── components/
     │   ├── HealthSettings.tsx      # HTTP check editor for /api/health-endpoints
+    │   ├── PowerSettings.tsx       # Tuya setup, test, assignment and disconnect
     │   ├── MonitorShell.tsx        # shared header, machine picker and navigation
     │   ├── Header.tsx              # clock, connection status, settings and logout
     │   ├── RegisterSW.tsx          # registers /sw.js; reloads once on controllerchange when an updated worker takes over (session 8)
@@ -74,6 +76,7 @@ monitor-server/
     │       ├── CpuCoresPanel.tsx   # CPU overview, logical CPU usage and temperatures
     │       ├── CpuPanel.tsx        # CPU% + ring + sparkline + load avg + temp
     │       ├── RamPanel.tsx        # RAM% + sparkline + swap bar
+    │       ├── PowerPanel.tsx      # optional live watts, 24-hour history, coverage and costs
     │       ├── NetPanel.tsx        # upload/download sparklines
     │       ├── DiskPanel.tsx       # per-mountpoint bars
     │       ├── UptimePanel.tsx     # uptime + host info (OS/kernel/IP/CPU model)
@@ -103,6 +106,9 @@ Notifications: `backend/notifications/` contains SQLite settings migration and s
 | GET, PUT | /api/settings/preferences | JWT | shared or node-specific expanded cards |
 | GET, PUT, DELETE | /api/settings/dashboard/:profile | JWT | default or tv layout, optional node override |
 | GET, PUT | /api/settings/tv | JWT | rotation settings |
+| GET, PUT, DELETE | /api/settings/power | JWT | versioned smart plug assignment and write-only access key |
+| POST | /api/settings/power/devices, /api/settings/power/test | JWT | list devices or test one reading |
+| GET | /api/power, /api/power/history | JWT | current readings, usage and 24-hour graph for the assigned node |
 | GET | /api/notifications | JWT | settings and delivery status; token omitted |
 | PUT | /api/notifications | JWT | persist full settings; optional token replacement/clear |
 | POST | /api/notifications/test | JWT + rate limit | publish a test to saved destination |

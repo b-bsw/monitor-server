@@ -11,6 +11,7 @@ import (
 	"monitor-server/collectors"
 	"monitor-server/config"
 	"monitor-server/notifications"
+	"monitor-server/power"
 	"net/http"
 	"os"
 	"regexp"
@@ -94,6 +95,10 @@ func StartFleet(ctx context.Context, r *gin.Engine, protected *gin.RouterGroup) 
 	if err = initSettings(h.db, "data/notifications.json", protected); err != nil {
 		h.db.Close()
 		return fmt.Errorf("initialize settings: %w", err)
+	}
+	if err = power.Start(ctx, h.db, protected); err != nil {
+		h.db.Close()
+		return fmt.Errorf("initialize power monitoring: %w", err)
 	}
 	go notificationLoop()
 	checks.register(protected)

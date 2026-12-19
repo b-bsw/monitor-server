@@ -54,6 +54,14 @@ Go tests, race detector, vet, Linux cross-build, layout tests, TypeScript, lint 
 
 Go tests, race detector, vet, Linux amd64 and arm64 cross-builds, layout tests, TypeScript, lint and production build passed. Tests covered multi-socket and ARM topology, counter resets and sensor filtering. Chromium at all eight widths exercised 1 and 256 logical CPUs, a guest without an agent, missing sensors and expansion after reload with mocked data. No physical server verification.
 
+## 8. Tuya Power Monitoring — Completed
+- [x] Connect to TinyTuya with a server-side bearer token, test devices and readings, and bind one plug to one machine.
+- [x] Collect watts every second and persist minute, day and month aggregates with coverage in Bangkok time.
+- [x] Add opt-in dashboard and TV cards, 60-second and 24-hour graphs, and optional THB estimates.
+- [x] Verify redaction, outages, restart, layout compatibility and responsive rendering.
+
+Go tests, race detector, vet, layout tests, TypeScript, lint, production build and Linux arm64 Docker smoke checks passed. Tests covered credential redaction, version conflicts, restart, interval gaps, Bangkok month boundaries, retention and cost estimates. Chromium exercised setup, Dashboard and TV profiles, offline recovery and disconnect with a simulated Tuya service and temporary SQLite database. Responsive checks passed at all eight target widths. No physical plug or production credentials were used.
+
 ## Quality gates
 - Preserve shadcn, Tailwind, pure black, 2px white/8 borders, 48px header, 16px gaps, full-width responsive rows with equal card heights, line-only graphs and all loading/error/stale states.
 - Keep collectors read-only, bounded and compatible with older agents. Reuse API/WebSocket paths. Do not increase privileges or add high-resolution history.

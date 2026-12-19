@@ -2,6 +2,22 @@ import { test, expect } from "bun:test";
 import { arrange, cardsOf, defaults, layoutPath, names } from "./layoutModel";
 
 const available = new Set(Object.keys(names));
+test("power is opt-in for existing and new layouts", () => {
+  const previous = defaults.filter((card) => card.id !== "power");
+  const upgraded = cardsOf({ settings: { cards: previous } });
+  expect(upgraded.at(-1).id).toBe("footer");
+  expect(upgraded.find((card) => card.id === "power")?.hidden).toBe(true);
+  const enabled = upgraded.map((card) =>
+    card.id === "power" ? { ...card, hidden: false } : card,
+  );
+  const saved = cardsOf({ settings: { cards: enabled } });
+  expect(
+    arrange(saved, available, "wide").filter((card) => card.id === "power"),
+  ).toHaveLength(1);
+  expect(
+    arrange(saved, new Set(previous.map((card) => card.id)), "wide"),
+  ).toEqual(arrange(defaults, available, "wide"));
+});
 test("built-in rows keep the current dashboard groups", () => {
   const grid = arrange(defaults, available, "wide");
   expect(grid.map((c) => c.row)).toEqual([0, 0, 0, 1, 1, 2, 2, 3, 3, 4]);
