@@ -101,6 +101,7 @@ bun run dev
 | `BACKEND_URL` | frontend | internal URL for Next.js rewrites | `http://backend:8000` |
 | `PING_ALLOW_PRIVATE` | backend | allow authenticated host probes to private/LAN addresses | `false` |
 | `HEALTH_ALLOW_PRIVATE` | backend | allow new health checks to reach private and loopback addresses | `false` |
+| `TUYA_ALLOW_PRIVATE` | backend | allow the Tuya API to use a trusted LAN or loopback address | `false` |
 
 ## Customize the live dashboard
 
@@ -124,10 +125,12 @@ Dashboard, TV, preferences, HTTP checks, notifications and power monitoring shar
 
 ## Optional Tuya power monitoring
 
-1. Open **Settings → Power Monitoring → Tuya**. Enter the API access token for `https://api-tuya.b-bsw.com` without the `Bearer` prefix. The device's local key stays with the Tuya service.
+1. Open **Settings → Power Monitoring → Tuya**. Enter your API base URL, such as `https://tuya.example.com`, and its access key without the `Bearer` prefix. Omit `/docs` and `/devices`. The device's local key stays with the Tuya service. Use HTTPS when sending a key over the network.
 2. Click **Test connection**, choose a smart plug and assign it to one machine. Use **Test reading** to verify the power DPS and divisor for your model. With the defaults, a raw value of 854 on DPS 19 gives 85.4 W.
 3. Optionally enter a flat rate in THB/kWh. Turn on **Enable monitoring** and **Save**. The backend reads the plug every second, even when the dashboard is closed.
-4. On that machine, open **Edit layout**, select **Dashboard** or **TV**, choose **+ Power** under **Hidden** and **Save**. The two profiles are independent and both hide Power by default.
+4. **Power** appears by default on the dashboard and shows dashes until it has a valid reading for that machine. A measured zero displays as `0.0 W`. To enable it in TV mode or restore a hidden card, open **Edit layout**, choose the appropriate profile, select **+ Power** and **Save**.
+
+When upgrading from the original fixed endpoint or changing the API URL, re-enter the access key and save the assignment to resume polling. For a trusted private API, set `TUYA_ALLOW_PRIVATE=true` in your Compose environment and run `docker compose up -d`.
 
 The card shows live watts and the last 60 seconds. Expand it for 24 hours of one-minute averages, daily and monthly kWh, and the percentage of elapsed time measured in Bangkok time. Gaps stay unmeasured. With a rate configured, the month-end estimate adds the projected cost for the remaining time at the measured average load to the cost recorded so far.
 

@@ -3,7 +3,10 @@ import { useEffect, useState } from "react";
 import { apiFetch, getToken } from "@/lib/auth";
 import { getWsUrl } from "@/hooks/useMetrics";
 
-export function useData<T>(path: string, ms = 5000) {
+export function useData<T>(
+  path: string,
+  ms: number | ((data?: T) => number) = 5000,
+) {
   const [state, set] = useState<{ path: string; data?: T; error?: string }>({
     path: "",
   });
@@ -12,13 +15,15 @@ export function useData<T>(path: string, ms = 5000) {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function poll() {
+      let data: T | undefined;
       try {
-        const data = await apiFetch<T>(path, { signal: controller.signal });
+        data = await apiFetch<T>(path, { signal: controller.signal });
         if (!controller.signal.aborted) set({ path, data });
       } catch (e) {
         if (!controller.signal.aborted) set({ path, error: String(e) });
       }
-      if (!controller.signal.aborted) timer = setTimeout(poll, ms);
+      if (!controller.signal.aborted)
+        timer = setTimeout(poll, typeof ms === "function" ? ms(data) : ms);
     }
     let socket: WebSocket | undefined;
     const token = getToken();

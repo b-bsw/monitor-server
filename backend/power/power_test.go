@@ -38,6 +38,7 @@ type transport func(*http.Request) (*http.Response, error)
 func (f transport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestPowerSettingsAndReadings(t *testing.T) {
+	const origin = "https://meter.example.org:8081/tuya"
 	path := filepath.Join(t.TempDir(), "test.sqlite")
 	s := meter(t, path)
 	gin.SetMode(gin.TestMode)
@@ -73,17 +74,24 @@ func TestPowerSettingsAndReadings(t *testing.T) {
 	const settings = "settings/power"
 	call("GET", settings, "", 401, "")
 	call("GET", settings, "", 200, `"enabled":false`)
-	call("POST", settings+"/devices", `{"version":0,"access_key":"access-secret"}`, 200, `[{"id":"plug","name":"Rack"}]`)
-	const configBody = `"settings":{"enabled":true,"device":"plug","node":"linux.box","name":"Rack","divisor":10,"dps":19}`
+	call("GET", settings, "", 200, `"url":""`)
+	call("POST", settings+"/devices", `{"version":0,"access_key":"access-secret"}`, 400, "URL")
+	call("POST", settings+"/devices", `{"version":0,"access_key":"access-secret","settings":{"url":"`+origin+`/"}}`, 200, `[{"id":"plug","name":"Rack"}]`)
+	const configBody = `"settings":{"url":"` + origin + `/","enabled":true,"device":"plug","node":"linux.box","name":"Rack","divisor":10,"dps":19}`
 	original := `{"version":0,"access_key":"access-secret",` + configBody + "}"
 	call("PUT", settings, original, 200, `"has_key":true`)
 	call("PUT", settings, original, 409, "changed")
 	call("GET", settings, "", 200, `"version":1`)
+	call("GET", settings, "", 200, `"url":"`+origin+`"`)
 	call("GET", "power?node=local", "", 200, `"assigned":false`)
 	call("GET", "power/history?node=local", "", 404, "")
 	target = "/status/plug"
 	payload = `{"dps":{"1":true,"19":89,"20":2259}}`
 	saved := `{"version":1,` + configBody + "}"
+	changed := strings.Replace(saved, origin, "https://another.example.org", 1)
+	call("POST", settings+"/devices", changed, 400, "access key")
+	call("POST", settings+"/test", changed, 400, "access key")
+	call("PUT", settings, changed, 400, "access key")
 	call("POST", settings+"/test", saved, 200, `"watts":8.9`)
 	call("POST", settings+"/test", strings.Replace(saved, "19", "20", 1), 200, `"watts":225.9`)
 	for _, payload = range []string{`{"Error":"access-secret"}`, `{"Err":904,"dps":{"19":8}}`, `{"dps":{"19":false}}`, `{"dps":{"19":null}}`, `{"dps":{}}`, `{"dps":{"19":-1}}`} {
@@ -102,7 +110,7 @@ func TestPowerSettingsAndReadings(t *testing.T) {
 		t.Fatal(err)
 	}
 	reopened := meter(t, path)
-	if reopened.cfg.key != "access-secret" || reopened.version != 2 || len(reopened.samples) != 0 {
+	if reopened.cfg.URL != origin || reopened.cfg.key != "access-secret" || reopened.version != 2 || len(reopened.samples) != 0 {
 		t.Fatal("invalid restart state")
 	}
 	h, err := history(reopened.db, reopened.cfg, time.Now())
@@ -124,8 +132,36 @@ func checkDisconnect(t *testing.T, s *service, token string) {
 	if err := s.db.QueryRow("SELECT access_key FROM power_settings").Scan(&key); err != nil {
 		t.Fatal(err)
 	}
-	if w.Code != 200 || key != "" || s.cfg.Enabled || len(s.samples) > 0 {
+	if w.Code != 200 || key != "" || s.cfg.URL != "" || s.cfg.Enabled || len(s.samples) > 0 {
 		t.Fatal("disconnect failed")
+	}
+}
+
+func TestBaseURL(t *testing.T) {
+	t.Setenv("TUYA_ALLOW_PRIVATE", "false")
+	for _, invalid := range []string{"", "example.org", "ftp://example.org", "http://", "https://a:b@example.org", "https://example.org:65536", "https://example.org?key=123", "https://example.org/#fragment", "http://localhost", "http://[::1]", "http://192.168.0.1"} {
+		if _, err := baseURL(invalid); err == nil {
+			t.Errorf("unexpected valid URL %q", invalid)
+		}
+	}
+	t.Setenv("TUYA_ALLOW_PRIVATE", "true")
+	if _, err := baseURL("http://169.254.169.254"); err == nil {
+		t.Error("unexpected link-local address")
+	}
+	if result, err := baseURL(" http://192.168.1.5:8080/api/// "); err != nil || result != "http://192.168.1.5:8080/api" {
+		t.Fatal(result, err)
+	}
+}
+
+func TestLegacySettingsWaitForURL(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "legacy.sqlite")
+	s := meter(t, path)
+	if _, err := s.db.Exec(`INSERT INTO power_settings VALUES(1,7,'{"enabled":true,"device":"abc"}','old-key')`); err != nil {
+		t.Fatal(err)
+	}
+	reopened := meter(t, path)
+	if reopened.cfg.Enabled || reopened.cfg.URL != "" || reopened.cfg.Device != "abc" {
+		t.Fatal("old settings must wait for explicit setup")
 	}
 }
 
@@ -189,7 +225,7 @@ func TestMinuteRetentionKeepsEnergyTotals(t *testing.T) {
 
 func TestPollWithoutDashboard(t *testing.T) {
 	s := meter(t, ":memory:")
-	s.cfg = config{Enabled: true, Node: "local", Device: "plug", key: "sample", DPS: 19, Divisor: 10}
+	s.cfg = config{URL: "https://meter.example.org", Enabled: true, Node: "local", Device: "plug", key: "sample", DPS: 19, Divisor: 10}
 	s.tuya.http.Transport = transport(func(r *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"dps":{"19":420}}`))}, nil
 	})

@@ -14,6 +14,7 @@ services:
       - PASSCODE=${PASSCODE:?PASSCODE is required}
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
       - HEALTH_ALLOW_PRIVATE=${HEALTH_ALLOW_PRIVATE:-false}
+      - TUYA_ALLOW_PRIVATE=${TUYA_ALLOW_PRIVATE:-false}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:?FRONTEND_ORIGIN is required}
       - PING_ALLOW_PRIVATE=${PING_ALLOW_PRIVATE:-false}
       # See backend/docs/passkey.md for PASSKEY_RPID / PASSKEY_ORIGIN semantics and production values.

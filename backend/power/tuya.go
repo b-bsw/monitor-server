@@ -6,13 +6,35 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"monitor-server/internal/outbound"
 )
 
-const origin = "https://api-tuya.b-bsw.com"
+func allowPrivate() bool { return os.Getenv("TUYA_ALLOW_PRIVATE") == "true" }
+
+func baseURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	u, err := url.Parse(raw)
+	if err != nil || len(raw) > 2048 || (u.Scheme != "https" && u.Scheme != "http") ||
+		u.Hostname() == "" || u.User != nil || strings.ContainsAny(raw, "?#\\ \t\r\n") || strings.HasSuffix(u.Host, ":") {
+		return "", errors.New("Enter an HTTP or HTTPS API URL without credentials, query or fragment.")
+	}
+	if port := u.Port(); port != "" {
+		if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
+			return "", errors.New("Invalid API port.")
+		}
+	}
+	if !outbound.HostAllowed(u.Hostname(), allowPrivate()) {
+		return "", errors.New("Tuya API address blocked. Trusted LAN servers require TUYA_ALLOW_PRIVATE=true.")
+	}
+	return strings.TrimRight(u.String(), "/"), nil
+}
 
 type client struct {
 	http *http.Client
@@ -22,6 +44,11 @@ type client struct {
 func newClient() *client {
 	return &client{
 		http: &http.Client{
+			Transport: &http.Transport{
+				DialContext:            outbound.Dialer(allowPrivate()).DialContext,
+				IdleConnTimeout:        30 * time.Second,
+				MaxResponseHeaderBytes: 64 << 10,
+			},
 			Timeout:       3 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
@@ -40,7 +67,7 @@ type reading struct {
 }
 
 // Test requests share the poller's slot. Only the two read endpoints are used.
-func (t *client) get(ctx context.Context, key, path string) (map[string]json.RawMessage, error) {
+func (t *client) get(ctx context.Context, cfg config, path string) (map[string]json.RawMessage, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	select {
@@ -49,11 +76,11 @@ func (t *client) get(ctx context.Context, key, path string) (map[string]json.Raw
 	case <-ctx.Done():
 		return nil, errors.New("Tuya is busy. Try again.")
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, origin+path, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, cfg.URL+path, nil)
 	if err != nil {
 		return nil, errors.New("Invalid Tuya request.")
 	}
-	req.Header.Set("Authorization", "Bearer "+key)
+	req.Header.Set("Authorization", "Bearer "+cfg.key)
 	resp, err := t.http.Do(req)
 	if err != nil {
 		return nil, errors.New("Tuya API unreachable.")
@@ -80,8 +107,8 @@ func (t *client) get(ctx context.Context, key, path string) (map[string]json.Raw
 	return payload, nil
 }
 
-func (t *client) devices(ctx context.Context, key string) ([]device, error) {
-	data, err := t.get(ctx, key, "/devices")
+func (t *client) devices(ctx context.Context, cfg config) ([]device, error) {
+	data, err := t.get(ctx, cfg, "/devices")
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +137,7 @@ func (t *client) read(ctx context.Context, c config) (reading, error) {
 	if !deviceID.MatchString(c.Device) || c.Divisor <= 0 {
 		return reading{}, errors.New("Choose a plug and a positive divisor.")
 	}
-	data, err := t.get(ctx, c.key, "/status/"+c.Device)
+	data, err := t.get(ctx, c, "/status/"+c.Device)
 	if err != nil {
 		return reading{}, err
 	}

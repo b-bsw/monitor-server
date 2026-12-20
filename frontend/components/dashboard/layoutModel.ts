@@ -48,12 +48,19 @@ const partners: Partial<Record<PanelId, PanelId>> = {
   processes: "containers",
 };
 export const defaults: LayoutCard[] = Object.entries(initialSpans).map(
-  ([id, span]) => ({ id, span, hidden: id === "power" }),
+  ([id, span]) => ({ id, span, hidden: false }),
+);
+const tvDefaults = defaults.map((card) =>
+  card.id === "power" ? { ...card, hidden: true } : card,
 );
 
-export function cardsOf(view?: LayoutView) {
+export function cardsOf(
+  view?: LayoutView,
+  profile: "default" | "tv" = "default",
+) {
   const saved = view?.settings?.cards ?? [];
-  const missing = defaults.filter((c) => !saved.some((s) => s.id === c.id));
+  const base = profile === "tv" ? tvDefaults : defaults;
+  const missing = base.filter((c) => !saved.some((s) => s.id === c.id));
   // Keep the summary last when upgrading a saved layout that ends with it.
   if (saved.at(-1)?.id === "footer") {
     return [...saved.slice(0, -1), ...missing, saved[saved.length - 1]];

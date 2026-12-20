@@ -20,8 +20,8 @@ const currency = new Intl.NumberFormat("en-US", {
   currency: "THB",
   currencyDisplay: "narrowSymbol",
 });
-function energy(total: Total) {
-  return total.seconds
+function energy(total?: Total) {
+  return total?.seconds
     ? total.kwh.toLocaleString("en-US", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 4,
@@ -121,30 +121,25 @@ function PowerGraph({
   );
 }
 
-export function PowerPanel({ data }: { data: PowerReading }) {
-  const { today, month, projected } = data.usage;
+export function PowerPanel({ data }: { data?: PowerReading }) {
+  const { today, month, projected } = data?.usage ?? {};
   return (
     <div className="@container grid items-center tabular-nums">
       <div className="grid items-center gap-3 @3xl:grid-cols-[1fr_2fr_2fr] @3xl:gap-6">
         <div className="space-y-2">
           <div className="flex min-w-0 items-center gap-1.5 pr-6 text-xs text-zinc-400">
             <Zap size={14} className="shrink-0 text-amber-400" /> Power
-            {data.name && <span className="truncate">· {data.name}</span>}
+            {data?.name && <span className="truncate">· {data.name}</span>}
           </div>
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="text-2xl font-semibold">
-              {data.watts == null ? "—" : data.watts.toFixed(1)}{" "}
+              {data?.watts?.toFixed(1) ?? "—"}{" "}
               <span className="text-sm text-zinc-400">W</span>
             </span>
-            {data.watts == null && (
-              <span className="text-xs text-amber-400">
-                {data.problem ? "Offline" : "Connecting…"}
-              </span>
-            )}
           </div>
         </div>
-        <PowerGraph series={data} />
-        <dl className="flex flex-wrap gap-3 border-t pt-3 text-xs @3xl:border-l @3xl:border-t-0 @3xl:pt-0 @3xl:pl-6 @3xl:pr-5">
+        {data && <PowerGraph series={data} />}
+        <dl className="flex flex-wrap gap-3 border-t pt-3 text-xs @3xl:col-start-3 @3xl:border-l @3xl:border-t-0 @3xl:pt-0 @3xl:pl-6 @3xl:pr-5">
           <div className="grow">
             <dt className="text-zinc-400">Today</dt>
             <dd>{energy(today)}</dd>

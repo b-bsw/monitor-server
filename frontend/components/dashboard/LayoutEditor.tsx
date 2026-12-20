@@ -42,12 +42,7 @@ export function LayoutEditor({
   const { draft: d, busy } = e;
   const empty = d && !d.cards.some((c) => !c.hidden && available.has(c.id));
   const hidden =
-    d?.cards.filter(
-      (c) =>
-        c.hidden &&
-        Object.hasOwn(names, c.id) &&
-        (c.id !== "power" || available.has("power")),
-    ) ?? [];
+    d?.cards.filter((c) => c.hidden && Object.hasOwn(names, c.id)) ?? [];
   return (
     <div className="mb-3 space-y-2">
       {!d ? (

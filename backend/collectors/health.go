@@ -2,16 +2,14 @@ package collectors
 
 import (
 	"context"
-	"errors"
 	"net"
 	"net/http"
 	"os"
-	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"monitor-server/config"
+	"monitor-server/internal/outbound"
 )
 
 type HealthResult struct {
@@ -24,37 +22,7 @@ type HealthResult struct {
 }
 
 func HealthHostAllowed(host string) bool {
-	private := os.Getenv("HEALTH_ALLOW_PRIVATE") == "true"
-	host = strings.ToLower(strings.TrimSuffix(host, "."))
-	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
-		return private
-	}
-	if strings.Contains(host, "%") {
-		return false
-	}
-	ip := net.ParseIP(host)
-	if ip == nil {
-		return true
-	}
-	if ip.IsLoopback() {
-		return private
-	}
-	if !ip.IsGlobalUnicast() {
-		return false
-	}
-	if v := ip.To4(); v != nil && v[0] == 100 && v[1]&192 == 64 {
-		return private
-	}
-	return private || !ip.IsPrivate()
-}
-
-// Check the actual address after DNS resolution, including on retries.
-func checkAddress(_ context.Context, _, address string, _ syscall.RawConn) error {
-	host, _, err := net.SplitHostPort(address)
-	if err != nil || !HealthHostAllowed(host) {
-		return errors.New("blocked health check address")
-	}
-	return nil
+	return outbound.HostAllowed(host, os.Getenv("HEALTH_ALLOW_PRIVATE") == "true")
 }
 
 func CheckHealthEndpoints(endpoints []config.HealthEndpoint) []HealthResult {
@@ -64,7 +32,7 @@ func CheckHealthEndpoints(endpoints []config.HealthEndpoint) []HealthResult {
 		wg.Go(func() {
 			dialer := &net.Dialer{}
 			if !ep.Trusted {
-				dialer.ControlContext = checkAddress
+				dialer = outbound.Dialer(os.Getenv("HEALTH_ALLOW_PRIVATE") == "true")
 			}
 			client := &http.Client{
 				Transport:     &http.Transport{DialContext: dialer.DialContext, DisableKeepAlives: true, MaxResponseHeaderBytes: 64 << 10},

@@ -20,6 +20,7 @@ import { useData } from "@/hooks/useData";
 const path = "/api/settings/power";
 type Plug = { id: string; name: string };
 type Settings = {
+  url: string;
   enabled: boolean;
   node: string;
   device: string;
@@ -31,7 +32,6 @@ type Settings = {
 type View = {
   version: number;
   has_key: boolean;
-  url: string;
   settings: Settings;
 };
 type Action = "Test connection" | "Test reading" | "Save" | "Disconnect";
@@ -141,6 +141,7 @@ function PowerForm({
   );
   const initial = view.settings;
   const [enabled, setEnabled] = useState(initial.enabled);
+  const [url, setUrl] = useState(initial.url ?? "");
   const [key, setKey] = useState("");
   const [plugs, setPlugs] = useState<Plug[]>(
     initial.device ? [{ id: initial.device, name: initial.name }] : [],
@@ -159,7 +160,17 @@ function PowerForm({
   if (!nodes.has(node)) nodes.set(node, node);
   const selected = plugs.find((p) => p.id === device);
   const busy = !!action;
-  const canConnect = !!key.trim() || view.has_key;
+  const base = url.trim().replace(/\/+$/, "");
+  const savedKey = view.has_key && !!base && base === initial.url;
+  const canConnect = !!base && (!!key.trim() || savedKey);
+
+  function resetDevices() {
+    setPlugs([]);
+    setDevice("");
+    setMessage("");
+    setError("");
+    setConfirm(false);
+  }
 
   async function run(next: Action) {
     if (busy) return;
@@ -168,6 +179,7 @@ function PowerForm({
     setMessage("");
     setConfirm(false);
     const settings: Settings = {
+      url: url.trim(),
       enabled,
       node,
       device,
@@ -240,11 +252,26 @@ function PowerForm({
             />
             Enable monitoring
           </label>
-          <span className="break-all text-muted-foreground">
-            {view.url} · 1s · Asia/Bangkok
-          </span>
+          <span className="text-muted-foreground">1s · Asia/Bangkok</span>
         </div>
         <div className="flex flex-wrap items-end gap-2">
+          <label className="min-w-0 grow basis-64">
+            API URL
+            <Input
+              type="url"
+              className="mt-1"
+              required
+              maxLength={2048}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="https://tuya.example.com"
+              value={url}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                resetDevices();
+              }}
+            />
+          </label>
           <label className="min-w-0 grow basis-56">
             Access Key
             <Input
@@ -252,16 +279,14 @@ function PowerForm({
               className="mt-1"
               autoComplete="new-password"
               placeholder={
-                view.has_key
+                savedKey
                   ? "Saved · enter a new key to replace"
                   : "Enter access key"
               }
               value={key}
               onChange={(e) => {
                 setKey(e.target.value);
-                setPlugs([]);
-                setDevice("");
-                setMessage("");
+                resetDevices();
               }}
             />
           </label>
@@ -274,6 +299,12 @@ function PowerForm({
             Test connection
           </Button>
         </div>
+        {view.has_key && !savedKey && (
+          <p className="text-muted-foreground">
+            Enter the API URL and its access key to connect. Saved keys are only
+            used with the original URL.
+          </p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="min-w-0">
             <label htmlFor="tuya-device">Smart plug</label>
@@ -384,7 +415,7 @@ function PowerForm({
         <div className="border-t pt-3 flex items-center justify-between flex-wrap gap-3">
           <span className="text-muted-foreground">
             {view.settings.enabled
-              ? "Show Power in Edit layout on the assigned machine."
+              ? "Power readings appear on the assigned machine."
               : "Enable monitoring and save to start recording."}
           </span>
           <div className="flex items-center flex-wrap gap-2">

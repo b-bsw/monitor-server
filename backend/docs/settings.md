@@ -19,7 +19,9 @@ The existing notification API returns a top-level version. Include it alongside 
 
 ## Tuya power monitoring
 
-`GET /api/settings/power` returns `version`, `settings`, `has_key` and the fixed API `url`. Use that version for all writes and tests. The request limit is 16 KiB. The monitor session token authenticates these endpoints. The separate Tuya bearer token goes in the JSON field `access_key` on first setup or replacement. Omit it to reuse the stored key.
+`GET /api/settings/power` returns `version`, `settings`, `has_key` and a copy of `settings.url` in `url`. Use that version for all writes and tests. The request limit is 16 KiB. The monitor session token authenticates these endpoints. Supply the separate Tuya bearer token in `access_key` on first setup or when changing the URL. Omit it to reuse the stored key for the same base URL.
+
+Send `settings.url` for discovery, a test reading and saving. The HTTP or HTTPS base URL may include a port and path prefix. Credentials, queries and fragments are rejected. The client appends `/devices` or `/status/{device}` and does not follow redirects. Private destinations require `TUYA_ALLOW_PRIVATE=true`. Legacy settings without a URL pause polling until the operator configures the URL and key.
 
 | Method | Path | Behavior |
 |---|---|---|
@@ -30,4 +32,4 @@ The existing notification API returns a top-level version. Include it alongside 
 | GET | `/api/power?node=local` | Read live watts, the last 60 seconds and energy totals. Returns `{"assigned":false}` for other nodes or a disabled plug. |
 | GET | `/api/power/history?node=local` | Read 24 hours of minute averages for the assigned node. Sample timestamps use Unix milliseconds. |
 
-The test and save endpoints accept a `settings` object like `{"enabled":true,"node":"local","device":"plug-id","name":"Rack","dps":19,"divisor":10,"rate":null}`. The optional rate is in THB/kWh. Each measured interval uses the preceding reading for at most 2.5 seconds. Failed reads, longer gaps and restarts break the interval. Energy totals follow Bangkok calendar days and months.
+The test and save endpoints accept a `settings` object like `{"url":"https://tuya.example.com","enabled":true,"node":"local","device":"plug-id","name":"Rack","dps":19,"divisor":10,"rate":null}`. The optional rate is in THB/kWh. Each measured interval uses the preceding reading for at most 2.5 seconds. Failed reads, longer gaps and restarts break the interval. Energy totals follow Bangkok calendar days and months.

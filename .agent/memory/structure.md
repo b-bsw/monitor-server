@@ -22,6 +22,7 @@ monitor-server/
 │   │   └── jwt.go                  # GenerateToken(), Auth() middleware
 │   ├── agent/                      # native Linux probes and report types
 │   ├── power/                      # Tuya client, background sampler, energy aggregation and API
+│   ├── internal/outbound/          # destination checks shared by health checks and Tuya
 │   ├── cmd/                        # agent and docker-proxy
 │   ├── install-agent.sh            # systemd, OpenRC or manual installation
 │   ├── handlers/
@@ -76,7 +77,7 @@ monitor-server/
     │       ├── CpuCoresPanel.tsx   # CPU overview, logical CPU usage and temperatures
     │       ├── CpuPanel.tsx        # CPU% + ring + sparkline + load avg + temp
     │       ├── RamPanel.tsx        # RAM% + sparkline + swap bar
-    │       ├── PowerPanel.tsx      # optional live watts, 24-hour history, coverage and costs
+    │       ├── PowerPanel.tsx      # live watts, 24-hour history, coverage and costs
     │       ├── NetPanel.tsx        # upload/download sparklines
     │       ├── DiskPanel.tsx       # per-mountpoint bars
     │       ├── UptimePanel.tsx     # uptime + host info (OS/kernel/IP/CPU model)
@@ -106,7 +107,7 @@ Notifications: `backend/notifications/` contains SQLite settings migration and s
 | GET, PUT | /api/settings/preferences | JWT | shared or node-specific expanded cards |
 | GET, PUT, DELETE | /api/settings/dashboard/:profile | JWT | default or tv layout, optional node override |
 | GET, PUT | /api/settings/tv | JWT | rotation settings |
-| GET, PUT, DELETE | /api/settings/power | JWT | versioned smart plug assignment and write-only access key |
+| GET, PUT, DELETE | /api/settings/power | JWT | API URL, versioned smart plug assignment and write-only access key |
 | POST | /api/settings/power/devices, /api/settings/power/test | JWT | list devices or test one reading |
 | GET | /api/power, /api/power/history | JWT | current readings, usage and 24-hour graph for the assigned node |
 | GET | /api/notifications | JWT | settings and delivery status; token omitted |

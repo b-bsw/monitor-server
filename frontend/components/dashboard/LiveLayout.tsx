@@ -65,6 +65,11 @@ type Panels = {
   footer: ReactNode;
 };
 
+type PowerResponse = PowerReading | { assigned: false };
+function powerInterval(data?: PowerResponse) {
+  return data?.assigned ? 1000 : 15000;
+}
+
 // Each grid row takes its height from its tallest card.
 export function LiveLayout(panels: Panels) {
   const storageKey = "monitor:cpu-cores:" + panels.machineId;
@@ -94,27 +99,27 @@ export function LiveLayout(panels: Panels) {
   const { draft } = editor;
   const [drag, setDrag] = useState<PanelId>();
   const size = useSyncExternalStore(subscribe, screen, () => "phone" as const);
-  const cards = draft?.cards ?? cardsOf(editor.live);
+  const cards =
+    draft?.cards ?? cardsOf(editor.live, panels.tv ? "tv" : "default");
   const showPower = cards.some((c) => c.id === "power" && !c.hidden);
-  const { data: reading } = useData<PowerReading | { assigned: false }>(
-    draft || showPower
-      ? "/api/power?node=" + encodeURIComponent(panels.machineId)
-      : "",
-    showPower ? 1000 : 15000,
+  const { data: reading } = useData<PowerResponse>(
+    showPower ? "/api/power?node=" + encodeURIComponent(panels.machineId) : "",
+    powerInterval,
   );
-  const power = reading?.assigned ? reading : undefined;
+  const power =
+    reading?.assigned && !reading.problem && Number.isFinite(reading.watts)
+      ? reading
+      : undefined;
   const content = {
     ...panels,
-    power: power ? <PowerPanel data={power} /> : null,
+    power: <PowerPanel data={power} />,
   };
   const available = new Set<string>(
     Object.keys(names).filter((id) => content[id as PanelId] != null),
   );
   const grid = arrange(
     cards,
-    draft?.scope === "shared"
-      ? new Set(Object.keys(names).filter((id) => id !== "power" || power))
-      : available,
+    draft?.scope === "shared" ? new Set(Object.keys(names)) : available,
     size,
   );
   const [openNetwork, setOpenNetwork] = useState<string>();
@@ -184,7 +189,7 @@ export function LiveLayout(panels: Panels) {
                         Unavailable on this machine
                       </span>
                     )}
-                    {id === "power" && !draft && (
+                    {id === "power" && !draft && power && (
                       <DetailsButton
                         label="Power details"
                         target="power-details"

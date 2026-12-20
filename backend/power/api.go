@@ -21,7 +21,7 @@ func (s *service) register(group *gin.RouterGroup) {
 }
 
 func view(cfg config, version int64) gin.H {
-	return gin.H{"settings": cfg, "version": version, "has_key": cfg.key != "", "url": origin}
+	return gin.H{"settings": cfg, "version": version, "has_key": cfg.key != "", "url": cfg.URL}
 }
 
 func (s *service) settings(c *gin.Context) {
@@ -45,7 +45,7 @@ func (s *service) parse(c *gin.Context) (config, int64, bool) {
 		return config{}, 0, false
 	}
 	s.mu.RLock()
-	key, version := s.cfg.key, s.version
+	saved, version := s.cfg, s.version
 	s.mu.RUnlock()
 	if *in.Version != version {
 		c.JSON(409, gin.H{"error": "Power settings changed. Reload before editing."})
@@ -54,15 +54,25 @@ func (s *service) parse(c *gin.Context) (config, int64, bool) {
 	if c.Request.Method == http.MethodDelete {
 		return defaults(), version, true
 	}
-	if in.AccessKey != nil {
-		key = strings.TrimSpace(*in.AccessKey)
+	cfg := in.Settings
+	base, err := baseURL(cfg.URL)
+	if err != nil {
+		c.JSON(400, gin.H{"error": err.Error()})
+		return config{}, 0, false
 	}
-	if key == "" || len(key) > 4096 || strings.ContainsAny(key, " \t\r\n") {
+	cfg.URL = base
+	if in.AccessKey != nil {
+		cfg.key = strings.TrimSpace(*in.AccessKey)
+	} else if cfg.URL == saved.URL {
+		cfg.key = saved.key
+	} else if saved.key != "" {
+		c.JSON(400, gin.H{"error": "Enter the access key for this API URL."})
+		return config{}, 0, false
+	}
+	if cfg.key == "" || len(cfg.key) > 4096 || strings.ContainsAny(cfg.key, " \t\r\n") {
 		c.JSON(400, gin.H{"error": "Enter the access key without the Bearer prefix."})
 		return config{}, 0, false
 	}
-	cfg := in.Settings
-	cfg.key = key
 	if c.FullPath() != "/api/settings/power/devices" {
 		if !deviceID.MatchString(cfg.Device) || cfg.DPS < 1 || cfg.DPS > 255 || cfg.Divisor <= 0 || cfg.Divisor > 1e9 {
 			c.JSON(400, gin.H{"error": "Select a plug, DPS (1–255) and positive divisor."})
@@ -114,7 +124,7 @@ func (s *service) test(c *gin.Context) {
 	var data any
 	var err error
 	if c.FullPath() == "/api/settings/power/devices" {
-		data, err = s.tuya.devices(c.Request.Context(), cfg.key)
+		data, err = s.tuya.devices(c.Request.Context(), cfg)
 	} else {
 		data, err = s.tuya.read(c.Request.Context(), cfg)
 	}

@@ -64,7 +64,7 @@ export function useDashboardLayout(
           scope,
           shared,
           original,
-          cards: cardsOf(original),
+          cards: cardsOf(original, profile),
           reset: false,
           dirty: false,
         });
@@ -100,7 +100,10 @@ export function useDashboardLayout(
     if (draft)
       setDraft({
         ...draft,
-        cards: cardsOf(draft.scope === "node" ? draft.shared : undefined),
+        cards: cardsOf(
+          draft.scope === "node" ? draft.shared : undefined,
+          draft.profile,
+        ),
         dirty: true,
         reset: true,
       });

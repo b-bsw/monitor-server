@@ -17,6 +17,7 @@ var deviceID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
 var nodeID = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$`)
 
 type config struct {
+	URL     string   `json:"url"`
 	Enabled bool     `json:"enabled"`
 	Node    string   `json:"node"`
 	Device  string   `json:"device"`
@@ -60,6 +61,10 @@ func open(db *sql.DB) (*service, error) {
 	}
 	if err = json.Unmarshal(raw, &s.cfg); err != nil {
 		return nil, err
+	}
+	// Older settings have no URL. Never send their key to an unconfirmed server.
+	if s.cfg.URL == "" {
+		s.cfg.Enabled = false
 	}
 	return s, nil
 }
