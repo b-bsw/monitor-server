@@ -1,26 +1,13 @@
 "use client";
 import { CommandPalette } from "./CommandPalette";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
-
+import { MachinePicker } from "./machines/MachinePicker";
+import { useMachines } from "./machines/MachineProvider";
+import { navigation } from "./machines/model";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { Header } from "@/components/Header";
-import { useData } from "@/hooks/useData";
-
-type MachineChoice = {
-  ID: string;
-  Name: string;
-  Status: string;
-  Values: Record<string, number>;
-};
 type ShellProps = ComponentProps<typeof Header> & {
   id?: string;
   active: string;
@@ -29,18 +16,30 @@ type ShellProps = ComponentProps<typeof Header> & {
 
 function MachineBar({ id, active }: { id: string; active: string }) {
   const router = useRouter();
-  const { data: nodes, error } = useData<MachineChoice[]>("/api/nodes", 15000);
-  const current = nodes?.find((n) => n.ID === id);
-  const local = nodes?.find((n) => n.ID === "local");
+  const { machines, local, error, settings } = useMachines();
+  const current = machines.find((n) => n.ID === id);
+  const { linked, choices } = navigation(machines, settings.local_target);
+  const paired = linked && (id === "local" || id === linked.ID);
+  const select = (target: string) => {
+    const next = "/dashboard?node=" + encodeURIComponent(target);
+    router.push(
+      next +
+        (active === "History"
+          ? "&tab=History"
+          : active === "Details"
+            ? "&tab=Summary"
+            : ""),
+    );
+  };
   const machine = "/dashboard?node=" + encodeURIComponent(id);
   const links = [
     ["Live", machine],
     ["Details", machine + "&tab=Summary"],
     ["History", machine + "&tab=History"],
-    ...(current?.Values.Ports != null
+    ...(current?.Values?.Ports != null
       ? [["Ports", machine + "&tab=Ports"]]
       : []),
-    ...(current?.Values.Containers != null
+    ...(current?.Values?.Containers != null
       ? [["Containers", machine + "&tab=Containers"]]
       : []),
     ["All machines", machine + "&view=all"],
@@ -48,45 +47,36 @@ function MachineBar({ id, active }: { id: string; active: string }) {
   ];
   return (
     <nav aria-label="Machines" className="w-full shrink-0 pt-4">
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-        <Select
-          value={active === "Settings" ? "" : id}
-          onValueChange={(value) => {
-            if (!value) return;
-            const next = "/dashboard?node=" + encodeURIComponent(value);
-            router.push(
-              next +
-                (active === "History"
-                  ? "&tab=History"
-                  : active === "Details"
-                    ? "&tab=Summary"
-                    : ""),
-            );
-          }}
-        >
-          <SelectTrigger
-            aria-label="Select machine"
-            className="md:w-52 lg:w-64"
+      <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-3">
+        <MachinePicker
+          label="Select machine"
+          className="md:w-56 lg:w-64"
+          value={active === "Settings" ? "" : paired ? linked.ID : id}
+          machines={choices}
+          local={local}
+          linked={linked?.ID}
+          onChange={select}
+        />
+        {paired && !["Settings", "All machines", "Alerts"].includes(active) && (
+          <div
+            role="group"
+            aria-label="Machine source"
+            className="flex shrink-0 gap-1 rounded-lg border p-0.5"
           >
-            <SelectValue placeholder="Select machine" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="local">
-              Local{local?.Name ? " · " + local.Name : ""}
-            </SelectItem>
-            {!current && id !== "local" && (
-              <SelectItem value={id}>{id}</SelectItem>
-            )}
-            {nodes
-              ?.filter((n) => n.ID && n.ID !== "local")
-              .map((n) => (
-                <SelectItem value={n.ID} key={n.ID}>
-                  {n.Name} · {n.ID} · {n.Status}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            {["local", linked.ID].map((source) => (
+              <Button
+                size="xs"
+                key={source}
+                variant={source === id ? "secondary" : "ghost"}
+                aria-pressed={source === id}
+                onClick={() => select(source)}
+              >
+                {source === "local" ? "Local" : "Proxmox"}
+              </Button>
+            ))}
+          </div>
+        )}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 md:basis-80">
           {links.map(([name, href]) => (
             <Button
               asChild

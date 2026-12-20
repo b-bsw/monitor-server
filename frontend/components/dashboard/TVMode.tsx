@@ -10,6 +10,7 @@ import {
   SkipForward,
   X,
 } from "lucide-react";
+import { useMachines } from "../machines/MachineProvider";
 import { CommandPalette } from "../CommandPalette";
 import { Button } from "@/components/ui/button";
 import {
@@ -92,11 +93,12 @@ function TVStatus({
 }
 
 function LocalTV() {
+  const { local } = useMachines();
   const data = useMetrics();
   return (
     <>
       <TVStatus
-        name={data.metrics?.host?.hostname || "Local"}
+        name={local.Name}
         status={
           data.connected ? "live" : data.lastUpdated ? "polling" : "connecting"
         }

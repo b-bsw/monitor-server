@@ -83,8 +83,9 @@ func TestSettingsSQLite(t *testing.T) {
 	const node = layout + "?node=linux.lab"
 	const tv = "settings/tv"
 	const prefs = "settings/preferences"
+	const machines = "settings/machines"
 	const shared = `{"version":0,"settings":{"cards":[{"id":"cpu","span":4}]}}`
-	for _, p := range []string{layout, tv, prefs} {
+	for _, p := range []string{layout, tv, prefs, machines} {
 		call("GET", p, "", 401)
 	}
 	call("GET", "notifications", "", 200, `"has_token":true`, `"enabled":true`, `"version":1`)
@@ -101,6 +102,14 @@ func TestSettingsSQLite(t *testing.T) {
 	call("PUT", tv, `{"version":0,"settings":{"interval_seconds":60,"nodes":["local","linux.lab"],"rotate":true}}`, 200)
 	call("PUT", prefs, `{"version":0,"settings":{"expanded":["cpu"]}}`, 200)
 	call("PUT", prefs, `{"version":1,"settings":{"token":"bad"}}`, 400)
+	call("GET", machines, "", 200, `"default_node":"local"`, `"local_name":""`, `"local_target":""`)
+	call("GET", machines+"?node=local", "", 400)
+	for _, invalid := range []string{`"local_target":"local"`, `"local_target":"linux.web"`, `"local_target":"lab.lxc.bad"`, `"default_node":"../test"`, `"local_name":"bad\nname"`, `"local_name":"` + strings.Repeat("a", 65) + `"`} {
+		call("PUT", machines, `{"version":0,"settings":{`+invalid+`}}`, 400)
+	}
+	const machineConfig = `{"version":0,"settings":{"local_name":"  Home server  ","default_node":"lab.node.pve","local_target":"lab.lxc.104"}}`
+	call("PUT", machines, machineConfig, 200, `"local_name":"Home server"`)
+	call("PUT", machines, machineConfig, 409)
 	call("PUT", layout, shared, 200, `"version":1`)
 	call("PUT", layout, shared, 409)
 	call("GET", node, "", 200, `"source":"shared"`, `"version":0`, `"span":4`)
@@ -117,6 +126,8 @@ func TestSettingsSQLite(t *testing.T) {
 	call("POST", "notifications/test", "", 200)
 	call("GET", tv, "", 200, `"interval_seconds":60`)
 	call("GET", prefs, "", 200, `"expanded":["cpu"]`)
+	call("GET", machines, "", 200, `"version":1`, `"default_node":"lab.node.pve"`, `"local_target":"lab.lxc.104"`)
+	call("PUT", machines, `{"version":1,"settings":{"default_node":"linux.web"}}`, 200, `"local_target":""`, `"default_node":"linux.web"`)
 	call("GET", node, "", 200, `"span":6`)
 	call("DELETE", node, `{"version":1}`, 200, `"source":"shared"`, `"version":2`, `"span":4`)
 	call("PUT", node, shared, 409)

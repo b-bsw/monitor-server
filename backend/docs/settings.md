@@ -5,6 +5,7 @@ All endpoints require the existing bearer token. The monitor shares settings acr
 | Path | Methods | Example settings |
 |---|---|---|
 | `/api/settings/preferences` | GET, PUT | `{"expanded":["cpu"]}` |
+| `/api/settings/machines` | GET, PUT | `{"local_name":"Monitor Server","default_node":"lab.node.pve","local_target":"lab.lxc.104"}` |
 | `/api/settings/dashboard/default` | GET, PUT, DELETE | `{"cards":[{"id":"cpu","span":4,"hidden":false}]}` |
 | `/api/settings/dashboard/tv` | GET, PUT, DELETE | `{"cards":[{"id":"memory","span":6,"hidden":false}]}` |
 | `/api/settings/tv` | GET, PUT | `{"nodes":["local","linux.lab"],"rotate":true,"interval_seconds":30}` |
@@ -14,6 +15,8 @@ GET returns `version`, `settings` and `source` (node, shared or builtin). Append
 PUT replaces the target scope. Send the version from GET, including 0 for a new scope. For example, a first write to preferences can send `{"version":0,"settings":{"expanded":["cpu"]}}`. DELETE resets a layout with a JSON body such as `{"version":1}`. A reset advances the version. All successful writes return the updated view. On HTTP 409 reload the latest version before editing again. Invalid requests return 400. The body limit is 64 KiB.
 
 Card order follows array order. Card IDs must be unique and spans are 3, 4, 6, 8 or 12. Rotation intervals are 10, 15, 30, 60 or 120 seconds. The default is 30 seconds with rotation off. Enabling rotation requires a nonempty list of unique node IDs.
+
+Machine settings are shared and reject a `node` query parameter. The defaults are `{"local_name":"","default_node":"local","local_target":""}`. The display name accepts up to 64 characters. Set `local_target` to a Proxmox node, VM or LXC ID to combine navigation entries. An empty string removes the link. This setting leaves telemetry and history IDs unchanged.
 
 The existing notification API returns a top-level version. Include it alongside the existing flat settings fields on PUT for conflict protection. Older clients can still omit it.
 

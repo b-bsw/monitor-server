@@ -12,16 +12,9 @@ import {
   CommandEmpty,
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
-import { useData } from "@/hooks/useData";
+import { useMachines } from "./machines/MachineProvider";
+import { machineKeywords, machineName } from "./machines/model";
 
-type Machine = {
-  ID: string;
-  Name: string;
-  Kind: string;
-  Status: string;
-  LocalIPs?: string[];
-  Sections?: string[];
-};
 const sections: Record<string, string> = {
   CPU: "ซีพียู processor",
   Memory: "แรม หน่วยความจำ ram",
@@ -47,7 +40,7 @@ export function CommandPalette({
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const router = useRouter();
-  const { data, error } = useData<Machine[]>(open ? "/api/nodes" : "", 15000);
+  const { machines: data, error } = useMachines();
   const current = data?.find((n) => n.ID === id);
   const base = "/dashboard?node=" + encodeURIComponent(id);
   function toggle(value: boolean) {
@@ -140,6 +133,11 @@ export function CommandPalette({
     ]);
   const settings: Action[] = [
     ["Settings", "ตั้งค่า", "/settings"],
+    [
+      "Machine settings",
+      "เครื่องเริ่มต้น default alias local",
+      "/settings#machines",
+    ],
     ["Health API", "ตรวจสอบสถานะ", "/settings#health-checks"],
     ["Notifications", "การแจ้งเตือน ntfy", "/settings#notifications-title"],
   ];
@@ -213,19 +211,14 @@ export function CommandPalette({
                     <CommandItem
                       key={n.ID}
                       value={"machine " + n.ID}
-                      keywords={[
-                        n.Name,
-                        n.Kind,
-                        "เครื่อง",
-                        ...(n.LocalIPs ?? []),
-                      ].filter(Boolean)}
+                      keywords={["เครื่อง", ...machineKeywords(n)]}
                       onSelect={() =>
                         go("/dashboard?node=" + encodeURIComponent(n.ID))
                       }
                     >
                       <Server />
                       <span className="min-w-0 break-all">
-                        {n.Name || n.ID}
+                        {machineName(n)}
                         <span className="block text-xs text-muted-foreground">
                           {[n.ID, ...(n.LocalIPs ?? [])].join(" · ")}
                         </span>

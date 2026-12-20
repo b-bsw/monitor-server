@@ -16,6 +16,8 @@ import {
 import { MonitorShell } from "@/components/MonitorShell";
 import { HealthSettings } from "@/components/HealthSettings";
 import { NotificationSettings } from "@/components/NotificationSettings";
+import { MachineProvider } from "@/components/machines/MachineProvider";
+import { MachineSettings } from "@/components/machines/MachineSettings";
 import { PowerSettings } from "@/components/PowerSettings";
 import type { PasskeyInfo } from "@/types";
 import { Fingerprint, Trash2 } from "lucide-react";
@@ -33,6 +35,14 @@ const formatDate = (iso: string): string => {
 };
 
 export default function SettingsPage() {
+  return (
+    <MachineProvider>
+      <SettingsContent />
+    </MachineProvider>
+  );
+}
+
+function SettingsContent() {
   const router = useRouter();
   const checked = useRef(false);
   const [passkeyAvailable, setPasskeyAvailable] = useState(false);
@@ -112,6 +122,7 @@ export default function SettingsPage() {
   return (
     <MonitorShell page="settings" active="Settings">
       <h1 className="monitor-heading mb-4">Settings</h1>
+      <MachineSettings />
       <HealthSettings />
       <PowerSettings />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_clamp(300px,25vw,420px)] items-start">

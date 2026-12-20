@@ -60,6 +60,7 @@ monitor-server/
     │   ├── HealthSettings.tsx      # HTTP check editor for /api/health-endpoints
     │   ├── PowerSettings.tsx       # Tuya setup, test, assignment and disconnect
     │   ├── MonitorShell.tsx        # shared header, machine picker and navigation
+    │   ├── machines/               # shared inventory, searchable picker, display names, source linking and dashboard default
     │   ├── Header.tsx              # clock, connection status, settings and logout
     │   ├── RegisterSW.tsx          # registers /sw.js; reloads once on controllerchange when an updated worker takes over (session 8)
     │   ├── ui/                     # shadcn/ui components and custom charts
@@ -105,6 +106,7 @@ Notifications: `backend/notifications/` contains SQLite settings migration and s
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | GET, PUT | /api/settings/preferences | JWT | shared or node-specific expanded cards |
+| GET, PUT | /api/settings/machines | JWT | local alias, shared default and optional Proxmox navigation link |
 | GET, PUT, DELETE | /api/settings/dashboard/:profile | JWT | default or tv layout, optional node override |
 | GET, PUT | /api/settings/tv | JWT | rotation settings |
 | GET, PUT, DELETE | /api/settings/power | JWT | API URL, versioned smart plug assignment and write-only access key |

@@ -105,6 +105,14 @@ bun run dev
 | `HEALTH_ALLOW_PRIVATE` | backend | allow new health checks to reach private and loopback addresses | `false` |
 | `TUYA_ALLOW_PRIVATE` | backend | allow the Tuya API to use a trusted LAN or loopback address | `false` |
 
+## Select a machine
+
+Use the machine picker to search by name, reported IP, machine ID or VMID. Each Proxmox cluster groups hosts, virtual machines and LXC containers. Standalone agents appear under **Linux servers**. Use the arrow keys and Enter to select a result, or Escape to close the list.
+
+In **Settings → Machines**, set the shared **Default machine** and an optional **Local display name**. A blank name uses the reported hostname, with **Monitor Server** as the fallback for Docker IDs. Explicit machine links take priority. If the default machine is missing when the dashboard opens, it falls back to Local.
+
+If you know which Proxmox host, VM or LXC runs Monitor, choose it under **Link Local to Proxmox**. The main picker then shows one entry. Switch between **Local** and **Proxmox** beside the picker. Each source keeps its own measurements, history, alerts and settings. If the linked machine disappears, Local returns to the list. Select **No link** to remove the association.
+
 ## Customize the live dashboard
 
 Open **Edit layout** on a local or remote Live dashboard. Choose Dashboard or TV and select **This machine** or **All machines** before changing anything. TV saves an independent layout used by TV mode.

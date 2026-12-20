@@ -15,7 +15,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { apiFetch } from "@/lib/auth";
-import { useData } from "@/hooks/useData";
+import { MachinePicker } from "./machines/MachinePicker";
+import { useMachines } from "./machines/MachineProvider";
 
 const path = "/api/settings/power";
 type Plug = { id: string; name: string };
@@ -135,10 +136,7 @@ function PowerForm({
   view: View;
   saved: (view: View) => void;
 }) {
-  const inventory = useData<{ ID: string; Name: string }[]>(
-    "/api/nodes",
-    30000,
-  );
+  const inventory = useMachines();
   const initial = view.settings;
   const [enabled, setEnabled] = useState(initial.enabled);
   const [url, setUrl] = useState(initial.url ?? "");
@@ -155,9 +153,6 @@ function PowerForm({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(false);
-  const nodes = new Map(inventory.data?.map((n) => [n.ID, n.Name]));
-  if (!nodes.has("local")) nodes.set("local", "Local");
-  if (!nodes.has(node)) nodes.set(node, node);
   const selected = plugs.find((p) => p.id === device);
   const busy = !!action;
   const base = url.trim().replace(/\/+$/, "");
@@ -330,18 +325,15 @@ function PowerForm({
           </div>
           <div className="min-w-0">
             <label htmlFor="tuya-machine">Assigned machine</label>
-            <Select value={node} onValueChange={setNode} disabled={busy}>
-              <SelectTrigger className="mt-1" id="tuya-machine">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Array.from(nodes, ([id, name]) => (
-                  <SelectItem key={id} value={id}>
-                    {name && name !== id ? name + " · " + id : id}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <MachinePicker
+              label="Assigned machine"
+              id="tuya-machine"
+              className="mt-1"
+              machines={inventory.machines}
+              value={node}
+              onChange={setNode}
+              disabled={busy}
+            />
             {inventory.error && (
               <p className="mt-1 text-amber-400">
                 Machine inventory unavailable
