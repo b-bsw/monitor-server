@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { getToken, isTokenExpired, clearToken, refreshToken } from "@/lib/auth";
 import { useMetrics } from "@/hooks/useMetrics";
 import { LiveLayout } from "./LiveLayout";
+import { useMachines } from "../machines/MachineProvider";
 import { MonitorShell } from "@/components/MonitorShell";
 import { CpuPanel } from "@/components/dashboard/CpuPanel";
 import { RamPanel } from "@/components/dashboard/RamPanel";
@@ -52,6 +53,7 @@ export function LocalPanels({
   data: ReturnType<typeof useMetrics>;
   tv?: boolean;
 }) {
+  const { local } = useMachines();
   const { metrics, services, refreshDocker, dockerRefreshing, dockerError } =
     data;
   const containers = services?.containers ?? [];
@@ -78,7 +80,12 @@ export function LocalPanels({
             />
           }
           memory={<RamPanel ram={metrics.ram} swap={metrics.swap} />}
-          uptime={<UptimePanel uptime={metrics.uptime} host={metrics.host} />}
+          uptime={
+            <UptimePanel
+              uptime={metrics.uptime}
+              host={metrics.host && { ...metrics.host, hostname: local.Name }}
+            />
+          }
           interfaces={metrics.network}
           network={<NetPanel network={metrics.network ?? []} />}
           filesystems={metrics.disks}

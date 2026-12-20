@@ -2,10 +2,31 @@ import { test, expect } from "bun:test";
 import { arrange, cardsOf, defaults, layoutPath, names } from "./layoutModel";
 
 const available = new Set(Object.keys(names));
+test("Power starts visible on the dashboard and respects saved visibility", () => {
+  const previous = defaults.filter((card) => card.id !== "power");
+  const upgraded = cardsOf({ settings: { cards: previous } });
+  expect(upgraded.at(-1).id).toBe("footer");
+  expect(upgraded.find((card) => card.id === "power")?.hidden).toBe(false);
+  expect(cardsOf(undefined, "tv").find((c) => c.id === "power")?.hidden).toBe(
+    true,
+  );
+  const hidden = upgraded.map((card) =>
+    card.id === "power" ? { ...card, hidden: true } : card,
+  );
+  const saved = cardsOf({ settings: { cards: hidden } });
+  expect(
+    arrange(saved, available, "wide").filter((card) => card.id === "power"),
+  ).toHaveLength(0);
+  expect(
+    cardsOf({ settings: { cards: upgraded } }, "tv").find(
+      (c) => c.id === "power",
+    )?.hidden,
+  ).toBe(false);
+});
 test("built-in rows keep the current dashboard groups", () => {
   const grid = arrange(defaults, available, "wide");
-  expect(grid.map((c) => c.row)).toEqual([0, 0, 0, 1, 1, 2, 2, 3, 3, 4]);
-  expect(grid.map((c) => c.span)).toEqual([4, 4, 4, 6, 6, 6, 6, 4, 8, 12]);
+  expect(grid.map((c) => c.row)).toEqual([0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 5]);
+  expect(grid.map((c) => c.span)).toEqual([4, 4, 4, 6, 6, 6, 6, 4, 8, 12, 12]);
   expect(
     arrange(defaults, available, "phone").every((c) => c.span === 12),
   ).toBe(true);

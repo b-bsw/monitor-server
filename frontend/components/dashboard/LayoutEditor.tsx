@@ -41,6 +41,8 @@ export function LayoutEditor({
 }) {
   const { draft: d, busy } = e;
   const empty = d && !d.cards.some((c) => !c.hidden && available.has(c.id));
+  const hidden =
+    d?.cards.filter((c) => c.hidden && Object.hasOwn(names, c.id)) ?? [];
   return (
     <div className="mb-3 space-y-2">
       {!d ? (
@@ -139,30 +141,28 @@ export function LayoutEditor({
                 : "Drag a handle or press Space and use arrow keys. Widths adapt to smaller screens."}{" "}
             {d.dirty && !d.reset && "Save or cancel before switching profiles."}
           </p>
-          {d.cards.some((c) => c.hidden && Object.hasOwn(names, c.id)) && (
+          {hidden.length > 0 && (
             <div className="flex flex-wrap gap-2 items-center">
               <span className="text-xs text-muted-foreground">Hidden</span>
-              {d.cards
-                .filter((c) => c.hidden && Object.hasOwn(names, c.id))
-                .map((c) => (
-                  <Button
-                    key={c.id}
-                    variant="outline"
-                    size="sm"
-                    disabled={busy}
-                    aria-label={"Show " + names[c.id as PanelId]}
-                    onClick={() =>
-                      e.change(
-                        d.cards.map((item) =>
-                          item === c ? { ...item, hidden: false } : item,
-                        ),
-                      )
-                    }
-                  >
-                    <Plus />
-                    {names[c.id as PanelId]}
-                  </Button>
-                ))}
+              {hidden.map((c) => (
+                <Button
+                  key={c.id}
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  aria-label={"Show " + names[c.id as PanelId]}
+                  onClick={() =>
+                    e.change(
+                      d.cards.map((item) =>
+                        item === c ? { ...item, hidden: false } : item,
+                      ),
+                    )
+                  }
+                >
+                  <Plus />
+                  {names[c.id as PanelId]}
+                </Button>
+              ))}
             </div>
           )}
         </Card>

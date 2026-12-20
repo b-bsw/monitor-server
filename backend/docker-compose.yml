@@ -14,11 +14,12 @@ services:
       - PASSCODE=${PASSCODE:?PASSCODE is required}
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
       - HEALTH_ALLOW_PRIVATE=${HEALTH_ALLOW_PRIVATE:-false}
+      - TUYA_ALLOW_PRIVATE=${TUYA_ALLOW_PRIVATE:-false}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:?FRONTEND_ORIGIN is required}
       - PING_ALLOW_PRIVATE=${PING_ALLOW_PRIVATE:-false}
       # See backend/docs/passkey.md for PASSKEY_RPID / PASSKEY_ORIGIN semantics and production values.
       - PASSKEY_RPID=${PASSKEY_RPID:-localhost}
-      - PASSKEY_ORIGIN=${PASSKEY_ORIGIN:-http://localhost:3000}
+      - PASSKEY_ORIGIN=${PASSKEY_ORIGIN:-http://localhost:${FRONTEND_PORT:-3000}}
     volumes:
       - proxy-socket:/run/monitor:ro
       - ./certs:/app/certs:ro
@@ -30,6 +31,15 @@ services:
     cap_add:
       - SYS_PTRACE
     stop_grace_period: 15s
+
+  frontend:
+    image: ghcr.io/${GHCR_OWNER:-b-bsw}/monitor-server-frontend:${MONITOR_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
 
   docker-proxy:
     image: *backend-image

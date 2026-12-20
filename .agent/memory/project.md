@@ -25,7 +25,7 @@ Self-hosted server monitoring dashboard.
 - One backend monitors local metrics, independent Linux hosts and optional Proxmox clusters. Users manage guests in Proxmox. Discovery polls the read-only API every five seconds. A failed poll marks the inventory stale.
 - Optional Linux agents send HTTPS reports with separate bearer tokens. The backend maps each token to a configured host, node or guest. Agent data augments inventory with in-guest filesystems, processes, ports, network and storage diagnostics where available.
 - SQLite WAL in `backend/data/fleet.sqlite` stores seven days of minute summaries and 24 hours of sampled connection details. Process control has been removed.
-- The original local view is the default. `MonitorShell` shares navigation, page width and scroll behavior across the signed-in UI. Login uses the same card, button and field styles without authenticated navigation.
+- Dashboard entry defaults to Local. Settings → Machines can select another default and override the local display name. Explicit node links take priority. The picker groups hosts and guests by Proxmox cluster, separates standalone Linux agents and searches reported IPs, IDs and names. An explicit local_target groups navigation only, with independent Local and Proxmox sources. Missing targets fall back to Local. `MonitorShell` shares navigation, page width and scroll behavior across the signed-in UI.
 - Backend collects into **background cache** (goroutine) — REST metrics/services reads and WS read immutable cache snapshots. `POST /api/docker/refresh` is an authenticated exception that collects Docker directly using the existing 5-second collector timeout. Metrics cache refreshes every 1s (`metricsRefresh`), services cache every 5s (`servicesRefresh`)
 - WebSocket at `GET /ws?token=` pushes metrics every 1s, services every 5s (both driven by `handlers/cache.go` constants)
 - Docker Refresh updates shared services state immediately (including counts and overall health), disables repeated clicks with a spinning icon, and preserves the list with a panel-local error on failure. Automatic services updates remain every 5s. Services collection and manual refresh serialize through publication; Docker revisions prevent stale REST/WS deliveries from reverting the displayed list. Automatic Docker failures also retain the last successful list.
@@ -61,14 +61,16 @@ Self-hosted server monitoring dashboard.
 - Cluster and agent credential variable names are configured via `token_env` in `backend/config.yaml`. Keep secrets in the deployment environment. Agent settings use `MONITOR_URL` and `MONITOR_TOKEN`.
 - `PASSCODE` — login passcode
 - `JWT_SECRET` — HS256 signing key (min 32 chars)
-- `NEXT_PUBLIC_WS_URL` — WebSocket base URL e.g. `ws://localhost:8080` (frontend)
-- `BACKEND_URL` — internal URL for Next.js rewrites e.g. `http://backend:8080`
+- `NEXT_PUBLIC_WS_URL` — optional WebSocket override. Compose uses the frontend origin.
+- `BACKEND_URL` — internal URL for Next.js API and WebSocket rewrites, normally `http://backend:8000`
+- `TUYA_ALLOW_PRIVATE` — opt into trusted LAN and loopback API destinations. Defaults to false.
 
 ## CI and releases
 
-GitHub Actions tests every branch push and pull request. Successful main pushes call the serialized CD workflow. It publishes backend and frontend images for linux/amd64 and linux/arm64 on GHCR and a GitHub Release with both Linux agents and SHA256SUMS. Tags start at v0.1.0 and increment the patch. Vercel remains independent. Production Compose uses ghcr.io/b-bsw/monitor-server-backend for both services. Set GHCR_OWNER or MONITOR_VERSION in backend/.env to override. Deploy explicitly with docker compose pull and docker compose up -d.
+GitHub Actions tests both components and checks default services in both Compose files on every branch push and pull request. Successful main pushes call the serialized CD workflow. It publishes backend and frontend images for linux/amd64 and linux/arm64 on GHCR and a GitHub Release with both Linux agents and SHA256SUMS. Tags start at v0.1.0 and increment the patch. Vercel remains independent. Production Compose uses monitor-server-frontend and shares monitor-server-backend with the Docker proxy. Set GHCR_OWNER or MONITOR_VERSION in backend/.env to override both images. Deploy explicitly with docker compose pull and docker compose up -d.
 
 ## Docker compose notes
+- Both Compose files start frontend, backend and docker-proxy by default. The frontend waits for backend readiness. Production publishes ports on loopback for a reverse proxy or tunnel.
 - The backend reads Docker inventory via a restricted Unix socket proxy. The native Linux agent can use a separately configured Docker endpoint.
 - `backend/docker-compose.yml` — production compose used on the actual server, has the real volume mounts
 - Root `docker-compose.yml` — dev compose, may lag behind backend compose for new mounts
@@ -82,3 +84,9 @@ GitHub Actions tests every branch push and pull request. Successful main pushes 
 - collectors/network.go normalizes local and agent interfaces with sample timestamps, reset-aware rates and optional sysfs metadata. NetworkDetails.tsx keeps a 60-second graph for the selected interface in memory. The agent retains Extra.network for existing history readers.
 
 - collectors/cpu_details.go provides process-cached topology and per-sampler CPU time shares. CPUInfo.details and CPUTempInfo.sensors are optional. CpuCoresPanel exposes Overview, Cores and Temperature tabs. Cores remains the default.
+
+## Tuya power monitoring
+
+- Settings binds one plug to one machine through a user-supplied TinyTuya API URL. Each URL change requires an explicit access key. Legacy configurations without a URL pause polling pending setup. The backend only reads devices and status, keeps the bearer token in fleet.sqlite and exposes only its presence to clients. Disconnect clears the token and preserves usage.
+- Enabled monitoring polls once per second independently of the dashboard. The last 60 seconds stay in memory. SQLite stores 24 hours of minute averages and Bangkok day and month totals per machine and device. Failed reads and long gaps reduce coverage. An optional flat THB/kWh rate enables cost estimates.
+- Power is visible by default on Dashboard and optional on TV. Layout editing and visibility are independent of setup and connectivity. Show dashes when readings are unavailable and preserve real zero readings. Only the assigned machine shows measurements.

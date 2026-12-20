@@ -11,7 +11,9 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { useData } from "@/hooks/useData";
+import { MachinePicker } from "../machines/MachinePicker";
+import { useMachines } from "../machines/MachineProvider";
+import { machineName, displayID } from "../machines/model";
 import { apiFetch } from "@/lib/auth";
 
 export type TVView = {
@@ -28,9 +30,7 @@ type Props = {
 };
 
 function Form({ view, machine, onSave, onClose }: Props) {
-  const { data, error } = useData<
-    { ID: string; Name: string; Status: string }[]
-  >("/api/nodes", 15000);
+  const { machines, error } = useMachines();
   const [nodes, setNodes] = useState(
     view.settings.nodes.length ? view.settings.nodes : [machine],
   );
@@ -38,15 +38,14 @@ function Form({ view, machine, onSave, onClose }: Props) {
   const [seconds, setSeconds] = useState(view.settings.interval_seconds);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
-  const inventory = new Map(data?.map((n) => [n.ID, n]));
-  const choices = Array.from(
-    new Set(["local", machine, ...inventory.keys(), ...nodes]),
-  );
+  const choices = machines.filter((n) => !nodes.includes(n.ID));
   function label(id: string) {
-    const n = inventory.get(id);
-    return [n?.Name && n.Name !== id ? n.Name : null, id, n?.Status]
-      .filter(Boolean)
-      .join(" · ");
+    const n = machines.find((n) => n.ID === id);
+    return n
+      ? [machineName(n), displayID(n), n.Cluster, n.Status]
+          .filter(Boolean)
+          .join(" · ")
+      : id;
   }
   function move(index: number, delta: number) {
     const next = nodes.slice();
@@ -140,24 +139,14 @@ function Form({ view, machine, onSave, onClose }: Props) {
               </Button>
             </div>
           ))}
-          <Select
+          <MachinePicker
+            label="Add machine"
+            placeholder="Add machine"
             value=""
-            disabled={busy || choices.every((id) => nodes.includes(id))}
-            onValueChange={(v) => v && setNodes([...nodes, v])}
-          >
-            <SelectTrigger aria-label="Add machine">
-              <SelectValue placeholder="Add machine" />
-            </SelectTrigger>
-            <SelectContent>
-              {choices
-                .filter((id) => !nodes.includes(id))
-                .map((id) => (
-                  <SelectItem key={id} value={id}>
-                    {label(id)}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
+            machines={choices}
+            disabled={busy || choices.length === 0}
+            onChange={(v) => setNodes([...nodes, v])}
+          />
           {error && (
             <p role="alert" className="text-xs text-amber-400">
               Machine inventory unavailable.

@@ -8,6 +8,8 @@ import {
 import { Collapsible } from "radix-ui";
 import { ChevronDown } from "lucide-react";
 import { NetworkDetails } from "./NetworkDetails";
+import { useData } from "@/hooks/useData";
+import { PowerDetails, PowerPanel, type PowerReading } from "./PowerPanel";
 import type {
   CPUInfo,
   CPUTempInfo,
@@ -63,6 +65,11 @@ type Panels = {
   footer: ReactNode;
 };
 
+type PowerResponse = PowerReading | { assigned: false };
+function powerInterval(data?: PowerResponse) {
+  return data?.assigned ? 1000 : 15000;
+}
+
 // Each grid row takes its height from its tallest card.
 export function LiveLayout(panels: Panels) {
   const storageKey = "monitor:cpu-cores:" + panels.machineId;
@@ -92,10 +99,24 @@ export function LiveLayout(panels: Panels) {
   const { draft } = editor;
   const [drag, setDrag] = useState<PanelId>();
   const size = useSyncExternalStore(subscribe, screen, () => "phone" as const);
-  const available = new Set<string>(
-    Object.keys(names).filter((id) => panels[id as PanelId] != null),
+  const cards =
+    draft?.cards ?? cardsOf(editor.live, panels.tv ? "tv" : "default");
+  const showPower = cards.some((c) => c.id === "power" && !c.hidden);
+  const { data: reading } = useData<PowerResponse>(
+    showPower ? "/api/power?node=" + encodeURIComponent(panels.machineId) : "",
+    powerInterval,
   );
-  const cards = draft?.cards ?? cardsOf(editor.live);
+  const power =
+    reading?.assigned && !reading.problem && Number.isFinite(reading.watts)
+      ? reading
+      : undefined;
+  const content = {
+    ...panels,
+    power: <PowerPanel data={power} />,
+  };
+  const available = new Set<string>(
+    Object.keys(names).filter((id) => content[id as PanelId] != null),
+  );
   const grid = arrange(
     cards,
     draft?.scope === "shared" ? new Set(Object.keys(names)) : available,
@@ -108,6 +129,9 @@ export function LiveLayout(panels: Panels) {
   const diskExpanded = openDisk === panels.machineId;
   const diskRow = grid.find((c) => c.id === "disk")?.row;
   const cpuRow = grid.find((c) => c.id === "cpu")?.row;
+  const [openPower, setOpenPower] = useState<string>();
+  const powerExpanded = openPower === panels.machineId;
+  const powerRow = grid.find((c) => c.id === "power")?.row;
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, {
@@ -160,10 +184,22 @@ export function LiveLayout(panels: Panels) {
               {grid.flatMap(({ id, span, row }, index) => {
                 const tile = (
                   <LayoutTile key={id} id={id} span={span} editor={editor}>
-                    {panels[id] ?? (
+                    {content[id] ?? (
                       <span className="text-xs text-muted-foreground">
                         Unavailable on this machine
                       </span>
+                    )}
+                    {id === "power" && !draft && power && (
+                      <DetailsButton
+                        label="Power details"
+                        target="power-details"
+                        expanded={powerExpanded}
+                        toggle={() =>
+                          setOpenPower(
+                            powerExpanded ? undefined : panels.machineId,
+                          )
+                        }
+                      />
                     )}
                     {!draft &&
                       id === "network" &&
@@ -239,6 +275,14 @@ export function LiveLayout(panels: Panels) {
                       key="disk-details"
                       health={panels.diskHealth}
                       filesystems={panels.filesystems ?? []}
+                    />,
+                  );
+                if (row === powerRow && powerExpanded && !draft && power)
+                  items.push(
+                    <PowerDetails
+                      key={"power-" + panels.machineId}
+                      machine={panels.machineId}
+                      data={power}
                     />,
                   );
                 return items;

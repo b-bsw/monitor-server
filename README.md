@@ -39,10 +39,10 @@ monitor-server/
 ```bash
 cp .env.example .env
 # edit .env: set PASSCODE and JWT_SECRET at minimum
-docker compose up -d --build
+docker compose up -d
 ```
 
-Frontend on `http://localhost:3000`, backend on `http://localhost:8000`.
+Compose starts the Docker proxy, backend and frontend together. The frontend waits for the backend health check. Open `http://localhost:3000` for the dashboard. The backend is also available at `http://localhost:8000`. Use `docker compose up -d --build` to rebuild existing local images after source changes.
 
 `docker-compose.yml` (root) is for local dev. **`backend/docker-compose.yml`
 is what production actually runs** — when adding backend volumes/env, edit
@@ -62,7 +62,9 @@ docker compose up -d
 docker compose ps
 ```
 
-The backend and Docker proxy use the same `ghcr.io/b-bsw/monitor-server-backend:latest` image. Set `MONITOR_VERSION=v0.1.0` in `backend/.env` to pin a published version, then repeat the pull and startup steps. Override `GHCR_OWNER` for a fork. Back up persisted data before downgrading. Root Compose still builds local sources. Vercel continues to deploy the frontend independently. The optional frontend image uses `http://backend:8000` for API rewrites. Route `/ws` to the backend through your reverse proxy.
+Production Compose starts `ghcr.io/b-bsw/monitor-server-frontend` and uses `ghcr.io/b-bsw/monitor-server-backend` for the backend and Docker proxy. Both images default to `latest`. Set `MONITOR_VERSION` in `backend/.env` to pin both images to the same published version. Override `GHCR_OWNER` for a fork. Back up persisted data before downgrading. Root Compose still builds local sources. Vercel deployments remain independent.
+
+Production ports bind to loopback. Point your reverse proxy or tunnel at `http://127.0.0.1:3000` and allow WebSocket upgrades. The bundled frontend proxies API requests and `/ws` to the backend. Set `FRONTEND_ORIGIN` to the exact public origin seen by your browser.
 
 ## GitHub Actions
 
@@ -97,10 +99,19 @@ bun run dev
 | `PASSKEY_RPID` / `PASSKEY_ORIGIN` | backend | WebAuthn passkey config | `localhost` / `http://localhost:3000` — see [`backend/docs/passkey.md`](backend/docs/passkey.md) |
 | `BACKEND_PORT` / `FRONTEND_PORT` | compose | exposed ports | `8000` / `3000` |
 | `NEXT_PUBLIC_API_URL` | frontend | public backend URL (for non-Docker/Vercel deploys) | same-origin rewrite |
-| `NEXT_PUBLIC_WS_URL` | frontend | WebSocket base URL | `ws://localhost:8000` |
+| `NEXT_PUBLIC_WS_URL` | frontend | WebSocket base URL | same origin in Compose |
 | `BACKEND_URL` | frontend | internal URL for Next.js rewrites | `http://backend:8000` |
 | `PING_ALLOW_PRIVATE` | backend | allow authenticated host probes to private/LAN addresses | `false` |
 | `HEALTH_ALLOW_PRIVATE` | backend | allow new health checks to reach private and loopback addresses | `false` |
+| `TUYA_ALLOW_PRIVATE` | backend | allow the Tuya API to use a trusted LAN or loopback address | `false` |
+
+## Select a machine
+
+Use the machine picker to search by name, reported IP, machine ID or VMID. Each Proxmox cluster groups hosts, virtual machines and LXC containers. Standalone agents appear under **Linux servers**. Use the arrow keys and Enter to select a result, or Escape to close the list.
+
+In **Settings → Machines**, set the shared **Default machine** and an optional **Local display name**. A blank name uses the reported hostname, with **Monitor Server** as the fallback for Docker IDs. Explicit machine links take priority. If the default machine is missing when the dashboard opens, it falls back to Local.
+
+If you know which Proxmox host, VM or LXC runs Monitor, choose it under **Link Local to Proxmox**. The main picker then shows one entry. Switch between **Local** and **Proxmox** beside the picker. Each source keeps its own measurements, history, alerts and settings. If the linked machine disappears, Local returns to the list. Select **No link** to remove the association.
 
 ## Customize the live dashboard
 
@@ -120,7 +131,20 @@ TV mode uses the signed-in session and refreshes it every 30 minutes. Only use i
 
 ## Settings storage
 
-Dashboard, TV, preferences, HTTP checks and notification settings share `data/fleet.sqlite`. Keep the whole data volume persistent and protect backups. See [notification migration](backend/docs/notifications.md) and the [settings API](backend/docs/settings.md).
+Dashboard, TV, preferences, HTTP checks, notifications and power monitoring share `data/fleet.sqlite`. Keep the whole data volume persistent and protect backups. See [notification migration](backend/docs/notifications.md) and the [settings API](backend/docs/settings.md).
+
+## Optional Tuya power monitoring
+
+1. Open **Settings → Power Monitoring → Tuya**. Enter your API base URL, such as `https://tuya.example.com`, and its access key without the `Bearer` prefix. Omit `/docs` and `/devices`. The device's local key stays with the Tuya service. Use HTTPS when sending a key over the network.
+2. Click **Test connection**, choose a smart plug and assign it to one machine. Use **Test reading** to verify the power DPS and divisor for your model. With the defaults, a raw value of 854 on DPS 19 gives 85.4 W.
+3. Optionally enter a flat rate in THB/kWh. Turn on **Enable monitoring** and **Save**. The backend reads the plug every second, even when the dashboard is closed.
+4. **Power** appears by default on the dashboard and shows dashes until it has a valid reading for that machine. A measured zero displays as `0.0 W`. To enable it in TV mode or restore a hidden card, open **Edit layout**, choose the appropriate profile, select **+ Power** and **Save**.
+
+When upgrading from the original fixed endpoint or changing the API URL, re-enter the access key and save the assignment to resume polling. For a trusted private API, set `TUYA_ALLOW_PRIVATE=true` in your Compose environment and run `docker compose up -d`.
+
+The card shows live watts and the last 60 seconds. Expand it for 24 hours of one-minute averages, daily and monthly kWh, and the percentage of elapsed time measured in Bangkok time. Gaps stay unmeasured. With a rate configured, the month-end estimate adds the projected cost for the remaining time at the measured average load to the cost recorded so far.
+
+The backend stores the API token unencrypted in SQLite and never returns it in responses. Protect the data volume and backups. **Disconnect** removes the saved token and stops polling. Recorded totals stay associated with the plug and machine.
 
 ## HTTP health checks
 

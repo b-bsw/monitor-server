@@ -9,6 +9,9 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"monitor-server/notifications"
@@ -40,7 +43,7 @@ func initSettings(db *sql.DB, legacy string, protected *gin.RouterGroup) error {
 	notificationStore = store
 	api := settingsAPI{db}
 	group := protected.Group("/settings")
-	for _, path := range []string{"/preferences", "/dashboard/:profile", "/tv"} {
+	for _, path := range []string{"/preferences", "/machines", "/dashboard/:profile", "/tv"} {
 		group.GET(path, api.handle)
 		group.PUT(path, api.handle)
 	}
@@ -64,8 +67,14 @@ type tvSettings struct {
 type preferences struct {
 	Expanded []string `json:"expanded"`
 }
+type machineSettings struct {
+	LocalName   string `json:"local_name"`
+	DefaultNode string `json:"default_node"`
+	LocalTarget string `json:"local_target"`
+}
 
 var nodeName = regexp.MustCompile(`^[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)*$`)
+var proxmoxNode = regexp.MustCompile(`^[a-zA-Z0-9_-]+\.(node\.[a-zA-Z0-9_-]+|(lxc|qemu)\.[1-9][0-9]*)$`)
 
 func validNode(id string) bool { return len(id) <= 255 && nodeName.MatchString(id) }
 
@@ -78,6 +87,8 @@ func keyFor(c *gin.Context) (settingsKey, bool) {
 		k.table = "tv_settings"
 	case "/api/settings/preferences":
 		k.table = "ui_preferences"
+	case "/api/settings/machines":
+		k.table, k.profile = "ui_preferences", "machines"
 	case "/api/settings/dashboard/:profile":
 		k.table = "dashboard_layouts"
 		k.profile = c.Param("profile")
@@ -88,7 +99,7 @@ func keyFor(c *gin.Context) (settingsKey, bool) {
 		return k, false
 	}
 	if nodes, ok := c.GetQueryArray("node"); ok {
-		if len(nodes) != 1 || k.table == "tv_settings" || !validNode(nodes[0]) {
+		if len(nodes) != 1 || k.table == "tv_settings" || k.profile == "machines" || !validNode(nodes[0]) {
 			return k, false
 		}
 		k.node = nodes[0]
@@ -97,6 +108,9 @@ func keyFor(c *gin.Context) (settingsKey, bool) {
 }
 
 func (k settingsKey) defaults() any {
+	if k.profile == "machines" {
+		return &machineSettings{DefaultNode: "local"}
+	}
 	switch k.table {
 	case "tv_settings":
 		return &tvSettings{Nodes: []string{}, Interval: 30}
@@ -127,6 +141,14 @@ func (k settingsKey) normalize(raw json.RawMessage) []byte {
 		return true
 	}
 	switch v := value.(type) {
+	case *machineSettings:
+		v.LocalName = strings.TrimSpace(v.LocalName)
+		if !validNode(v.DefaultNode) || utf8.RuneCountInString(v.LocalName) > 64 || strings.IndexFunc(v.LocalName, unicode.IsControl) >= 0 {
+			return nil
+		}
+		if v.LocalTarget != "" && (!validNode(v.LocalTarget) || !proxmoxNode.MatchString(v.LocalTarget)) {
+			return nil
+		}
 	case *tvSettings:
 		if v.Nodes == nil || !slices.Contains([]int{10, 15, 30, 60, 120}, v.Interval) || v.Rotate && len(v.Nodes) == 0 {
 			return nil

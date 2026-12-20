@@ -24,6 +24,11 @@ import Link from "next/link";
 import { TVMode } from "@/components/dashboard/TVMode";
 import { LocalDashboard } from "@/components/dashboard/LocalDashboard";
 import { MachineCards } from "@/components/dashboard/MachineCards";
+import {
+  MachineProvider,
+  useMachines,
+} from "@/components/machines/MachineProvider";
+import { initialMachine } from "@/components/machines/model";
 import { MonitorShell } from "@/components/MonitorShell";
 import { useData } from "@/hooks/useData";
 import { refreshToken } from "@/lib/auth";
@@ -389,6 +394,7 @@ function Archive({ id, query }: { id: string; query: string }) {
 }
 function Detail({ id }: { id: string }) {
   const router = useRouter();
+  const { local } = useMachines();
   const requested = useSearchParams().get("tab") ?? "Summary";
   const [query, search] = useState("");
   const { data: n, error } = useData<Machine>("/api/nodes/" + id);
@@ -470,7 +476,9 @@ function Detail({ id }: { id: string }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-x-3 gap-y-1 items-center">
-        <h1 className="monitor-heading">{n.Name || id}</h1>
+        <h1 className="monitor-heading">
+          {id === "local" ? local.Name : n.Name || id}
+        </h1>
         <span className="text-xs text-zinc-400">
           {id} · {n.Status} · {date(n.Updated)}
           {n.Agent && " · Agent " + n.Agent}
@@ -533,7 +541,10 @@ function OverviewPage({ data }: { data: Overview }) {
   const [tab, set] = useState(initial === "Alerts" ? "Alerts" : "Machines"),
     [query, search] = useState(""),
     [kind, filter] = useState("All");
-  const nodes = data.nodes,
+  const { local } = useMachines();
+  const nodes = data.nodes.map((n) =>
+      n.ID === "local" ? { ...n, Name: local.Name } : n,
+    ),
     up = nodes.filter(online).length,
     guests = nodes.filter((n) => ["lxc", "qemu"].includes(n.Kind)).length;
   const byTab: Record<string, string> = {
@@ -818,11 +829,33 @@ function RemoteLive({ id }: { id: string }) {
 function Fleet() {
   const params = useSearchParams();
   const requested = params.get("node");
+  const { settings, machines, loading } = useMachines();
+  if (
+    !requested &&
+    params.get("view") !== "all" &&
+    !params.has("tab") &&
+    !params.has("tv")
+  ) {
+    if (loading)
+      return (
+        <p className="p-6 text-sm text-muted-foreground">Loading dashboard…</p>
+      );
+    return (
+      <DefaultDashboard
+        initial={initialMachine(machines, settings.default_node)}
+      />
+    );
+  }
   const id =
     requested && /^[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)*$/.test(requested)
       ? requested
       : "local";
   if (params.get("tv") === "1") return <TVMode key={id} initial={id} />;
+  return <DashboardView id={id} />;
+}
+// A later inventory refresh must not switch the machine under an active viewer.
+function DefaultDashboard({ initial }: { initial: string }) {
+  const [id] = useState(initial);
   return <DashboardView id={id} />;
 }
 function DashboardView({ id }: { id: string }) {
@@ -860,7 +893,9 @@ function DashboardView({ id }: { id: string }) {
 export default function DashboardPage() {
   return (
     <Suspense>
-      <Fleet />
+      <MachineProvider>
+        <Fleet />
+      </MachineProvider>
     </Suspense>
   );
 }
