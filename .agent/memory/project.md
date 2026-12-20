@@ -61,15 +61,16 @@ Self-hosted server monitoring dashboard.
 - Cluster and agent credential variable names are configured via `token_env` in `backend/config.yaml`. Keep secrets in the deployment environment. Agent settings use `MONITOR_URL` and `MONITOR_TOKEN`.
 - `PASSCODE` — login passcode
 - `JWT_SECRET` — HS256 signing key (min 32 chars)
-- `NEXT_PUBLIC_WS_URL` — WebSocket base URL e.g. `ws://localhost:8080` (frontend)
-- `BACKEND_URL` — internal URL for Next.js rewrites e.g. `http://backend:8080`
+- `NEXT_PUBLIC_WS_URL` — optional WebSocket override. Compose uses the frontend origin.
+- `BACKEND_URL` — internal URL for Next.js API and WebSocket rewrites, normally `http://backend:8000`
 - `TUYA_ALLOW_PRIVATE` — opt into trusted LAN and loopback API destinations. Defaults to false.
 
 ## CI and releases
 
-GitHub Actions tests every branch push and pull request. Successful main pushes call the serialized CD workflow. It publishes backend and frontend images for linux/amd64 and linux/arm64 on GHCR and a GitHub Release with both Linux agents and SHA256SUMS. Tags start at v0.1.0 and increment the patch. Vercel remains independent. Production Compose uses ghcr.io/b-bsw/monitor-server-backend for both services. Set GHCR_OWNER or MONITOR_VERSION in backend/.env to override. Deploy explicitly with docker compose pull and docker compose up -d.
+GitHub Actions tests both components and checks default services in both Compose files on every branch push and pull request. Successful main pushes call the serialized CD workflow. It publishes backend and frontend images for linux/amd64 and linux/arm64 on GHCR and a GitHub Release with both Linux agents and SHA256SUMS. Tags start at v0.1.0 and increment the patch. Vercel remains independent. Production Compose uses monitor-server-frontend and shares monitor-server-backend with the Docker proxy. Set GHCR_OWNER or MONITOR_VERSION in backend/.env to override both images. Deploy explicitly with docker compose pull and docker compose up -d.
 
 ## Docker compose notes
+- Both Compose files start frontend, backend and docker-proxy by default. The frontend waits for backend readiness. Production publishes ports on loopback for a reverse proxy or tunnel.
 - The backend reads Docker inventory via a restricted Unix socket proxy. The native Linux agent can use a separately configured Docker endpoint.
 - `backend/docker-compose.yml` — production compose used on the actual server, has the real volume mounts
 - Root `docker-compose.yml` — dev compose, may lag behind backend compose for new mounts

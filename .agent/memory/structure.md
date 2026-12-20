@@ -46,8 +46,8 @@ monitor-server/
 │       ├── systemd.go              # systemctl list-units (local service details)
 │       └── health.go               # HTTP health endpoint checker
 └── frontend/
-    ├── Dockerfile                  # bun dev server
-    ├── next.config.ts              # rewrites: /auth/*, /api/*, /ping → BACKEND_URL
+    ├── Dockerfile                  # standalone production server, Dockerfile.dev for local Compose
+    ├── next.config.ts              # rewrites /auth/*, /api/*, /passkey/*, /ping and /ws to BACKEND_URL
     ├── public/
     │   └── sw.js                   # production PWA v4, network-first pages and immutable Next assets with offline fallback
     ├── app/

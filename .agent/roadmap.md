@@ -62,7 +62,7 @@ Go tests, race detector, vet, Linux amd64 and arm64 cross-builds, layout tests, 
 
 Go tests, race detector, vet, layout tests, TypeScript, lint, production build and Linux arm64 Docker smoke checks passed. Tests covered credential redaction, version conflicts, restart, interval gaps, Bangkok month boundaries, retention and cost estimates. Chromium exercised setup, Dashboard and TV profiles, offline recovery and disconnect with a simulated Tuya service and temporary SQLite database. Responsive checks passed at all eight target widths. No physical plug or production credentials were used.
 
-Follow-up checks covered custom API paths, key isolation, missing settings, measured zero and recovery.
+Follow-up checks covered custom API paths, key isolation, missing settings, measured zero and recovery. Both Compose stacks served authenticated HTTP and WebSocket traffic through the frontend using local images. CI now checks that frontend, backend and docker-proxy are included in both default service lists.
 
 ## Quality gates
 - Preserve shadcn, Tailwind, pure black, 2px white/8 borders, 48px header, 16px gaps, full-width responsive rows with equal card heights, line-only graphs and all loading/error/stale states.

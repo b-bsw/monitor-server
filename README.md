@@ -39,10 +39,10 @@ monitor-server/
 ```bash
 cp .env.example .env
 # edit .env: set PASSCODE and JWT_SECRET at minimum
-docker compose up -d --build
+docker compose up -d
 ```
 
-Frontend on `http://localhost:3000`, backend on `http://localhost:8000`.
+Compose starts the Docker proxy, backend and frontend together. The frontend waits for the backend health check. Open `http://localhost:3000` for the dashboard. The backend is also available at `http://localhost:8000`. Use `docker compose up -d --build` to rebuild existing local images after source changes.
 
 `docker-compose.yml` (root) is for local dev. **`backend/docker-compose.yml`
 is what production actually runs** — when adding backend volumes/env, edit
@@ -62,7 +62,9 @@ docker compose up -d
 docker compose ps
 ```
 
-The backend and Docker proxy use the same `ghcr.io/b-bsw/monitor-server-backend:latest` image. Set `MONITOR_VERSION=v0.1.0` in `backend/.env` to pin a published version, then repeat the pull and startup steps. Override `GHCR_OWNER` for a fork. Back up persisted data before downgrading. Root Compose still builds local sources. Vercel continues to deploy the frontend independently. The optional frontend image uses `http://backend:8000` for API rewrites. Route `/ws` to the backend through your reverse proxy.
+Production Compose starts `ghcr.io/b-bsw/monitor-server-frontend` and uses `ghcr.io/b-bsw/monitor-server-backend` for the backend and Docker proxy. Both images default to `latest`. Set `MONITOR_VERSION` in `backend/.env` to pin both images to the same published version. Override `GHCR_OWNER` for a fork. Back up persisted data before downgrading. Root Compose still builds local sources. Vercel deployments remain independent.
+
+Production ports bind to loopback. Point your reverse proxy or tunnel at `http://127.0.0.1:3000` and allow WebSocket upgrades. The bundled frontend proxies API requests and `/ws` to the backend. Set `FRONTEND_ORIGIN` to the exact public origin seen by your browser.
 
 ## GitHub Actions
 
@@ -97,7 +99,7 @@ bun run dev
 | `PASSKEY_RPID` / `PASSKEY_ORIGIN` | backend | WebAuthn passkey config | `localhost` / `http://localhost:3000` — see [`backend/docs/passkey.md`](backend/docs/passkey.md) |
 | `BACKEND_PORT` / `FRONTEND_PORT` | compose | exposed ports | `8000` / `3000` |
 | `NEXT_PUBLIC_API_URL` | frontend | public backend URL (for non-Docker/Vercel deploys) | same-origin rewrite |
-| `NEXT_PUBLIC_WS_URL` | frontend | WebSocket base URL | `ws://localhost:8000` |
+| `NEXT_PUBLIC_WS_URL` | frontend | WebSocket base URL | same origin in Compose |
 | `BACKEND_URL` | frontend | internal URL for Next.js rewrites | `http://backend:8000` |
 | `PING_ALLOW_PRIVATE` | backend | allow authenticated host probes to private/LAN addresses | `false` |
 | `HEALTH_ALLOW_PRIVATE` | backend | allow new health checks to reach private and loopback addresses | `false` |

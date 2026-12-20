@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   ],
   rewrites: async () => [
     {
+      source: "/ws",
+      destination: `${process.env.BACKEND_URL ?? "http://localhost:8000"}/ws`,
+    },
+    {
       source: "/auth/:path*",
       destination: `${process.env.BACKEND_URL ?? "http://localhost:8000"}/auth/:path*`,
     },
