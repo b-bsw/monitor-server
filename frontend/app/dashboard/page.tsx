@@ -29,7 +29,7 @@ import {
   useMachines,
 } from "@/components/machines/MachineProvider";
 import { readingTime } from "@/lib/readings";
-import { initialMachine } from "@/components/machines/model";
+import { compareNames, initialMachine } from "@/components/machines/model";
 import { MonitorShell } from "@/components/MonitorShell";
 import { useData } from "@/hooks/useData";
 import { refreshToken } from "@/lib/auth";
@@ -101,10 +101,12 @@ function Table({
   title,
   value,
   query = "",
+  heading: Heading = "h2",
 }: {
   title: string;
   value: unknown;
   query?: string;
+  heading?: "h2" | "h3";
 }) {
   const [limit, more] = useState(50);
   const items = Array.isArray(value)
@@ -126,10 +128,10 @@ function Table({
   ];
   return (
     <Card className="overflow-hidden p-0 min-w-0">
-      <h3 className="px-4 py-3 text-sm font-medium">
+      <Heading className="px-4 py-3 text-sm font-medium wrap-anywhere">
         {title}{" "}
         <span className="ml-2 text-xs text-zinc-400">{rows.length}</span>
-      </h3>
+      </Heading>
       {rows.length ? (
         <div className="[&>[data-slot=table-container]]:max-h-[55vh]">
           <DataTable className="text-left w-full text-xs">
@@ -487,10 +489,10 @@ function Detail({ id }: { id: string }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-x-3 gap-y-1 items-center">
-        <h1 className="monitor-heading">
+        <h1 className="monitor-heading wrap-anywhere" dir="auto">
           {id === "local" ? local.Name : n.Name || id}
         </h1>
-        <span className="text-xs text-zinc-400">
+        <span className="text-xs text-zinc-400 wrap-anywhere">
           {id} · {n.Status} · {date(n.Updated)}
           {n.Agent && " · Agent " + n.Agent}
         </span>
@@ -575,7 +577,7 @@ function OverviewPage({ data }: { data: Overview }) {
   const [sort, order] = useState("Name");
   visible.sort((a, b) =>
     sort === "Name"
-      ? a.ID.localeCompare(b.ID)
+      ? compareNames(a, b)
       : (b.Values[sort] ?? -1) - (a.Values[sort] ?? -1),
   );
   const clusters = Object.entries(data.clusters);
@@ -726,7 +728,13 @@ function OverviewPage({ data }: { data: Overview }) {
                 className="grid grid-cols-2 md:grid-cols-[2fr_1fr_1fr_1fr_auto] items-center gap-4 p-4 hover:bg-white/5"
               >
                 <div className="min-w-0">
-                  <p className="font-medium truncate">{n.Name || n.ID}</p>
+                  <p
+                    dir="auto"
+                    title={n.Name || n.ID}
+                    className="font-medium truncate"
+                  >
+                    {n.Name || n.ID}
+                  </p>
                   {byTab[tab] && (
                     <p className="text-emerald-400 text-xs">
                       {n.Values[byTab[tab]]} {byTab[tab].toLowerCase()}
@@ -779,9 +787,9 @@ function OverviewPage({ data }: { data: Overview }) {
                 className="block group"
               >
                 <Card className="group-hover:border-ring">
-                  <h3 className="text-sm font-medium">
+                  <h2 className="text-sm font-medium">
                     {n.Name || n.ID} · {n.ID}
-                  </h3>
+                  </h2>
                   {disks.map(([key, v]) => (
                     <div
                       key={key}
@@ -812,6 +820,7 @@ function OverviewPage({ data }: { data: Overview }) {
               .map(([key, value]) => (
                 <Table
                   key={key}
+                  heading="h3"
                   title={key.replace(/^cluster\//, "").replaceAll("/", " · ")}
                   value={value}
                 />
