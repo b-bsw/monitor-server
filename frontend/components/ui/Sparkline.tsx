@@ -1,4 +1,5 @@
 "use client";
+import { chartColors } from "@/lib/chartColors";
 import { useEffect, useRef } from "react";
 
 interface SparklineProps {
@@ -44,7 +45,7 @@ export function Sparkline({
   data,
   width = 80,
   height = 24,
-  color = "#22d3ee",
+  color = chartColors.cyan,
   maxOverride,
 }: SparklineProps) {
   const gRef = useRef<SVGGElement>(null);

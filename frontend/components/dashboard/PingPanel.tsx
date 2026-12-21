@@ -1,4 +1,5 @@
 "use client";
+import { chartColors } from "@/lib/chartColors";
 import { Button } from "@/components/ui/button";
 import { ArrowUpRight } from "lucide-react";
 import { Sparkline, sparklineY } from "@/components/ui/Sparkline";
@@ -29,12 +30,12 @@ export function PingPanel() {
   const yLabels = yMax === 100 ? [100, 0] : [yMax, yMax / 2, 0];
   const sparkColor =
     avg === null
-      ? "#52525b"
+      ? chartColors.muted
       : avg < 20
-        ? "#22c55e"
+        ? chartColors.green
         : avg < 100
-          ? "#eab308"
-          : "#ef4444";
+          ? chartColors.yellow
+          : chartColors.red;
   const currentColor =
     current === null
       ? "text-red-400"

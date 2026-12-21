@@ -1,4 +1,5 @@
 "use client"
+import { usageLineColor } from "@/lib/chartColors"
 import { useSampleHistory, type SampleKey } from "@/hooks/useSampleHistory"
 import { Ring } from "@/components/ui/Ring"
 import { Sparkline } from "@/components/ui/Sparkline"
@@ -25,7 +26,7 @@ export function RamPanel({ ram, swap, sampleKey = ram }: { ram: RAMInfo; swap?: 
           </div>
           <div className="flex items-end justify-between gap-2 @max-[13rem]:flex-col @max-[13rem]:items-stretch">
             <span className="text-xs text-zinc-400">{formatBytes(ram.used)} used</span>
-            <div className="min-w-0 flex-1"><Sparkline data={history} height={16} color={pct > 75 ? "#eab308" : "#22c55e"} /></div>
+            <div className="min-w-0 flex-1"><Sparkline data={history} height={16} color={usageLineColor("memory", pct)} /></div>
           </div>
         </div>
       </div>

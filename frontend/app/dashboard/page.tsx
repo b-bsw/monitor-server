@@ -1,4 +1,5 @@
 "use client";
+import { chartColors } from "@/lib/chartColors";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -326,7 +327,7 @@ function History({ id }: { id: string }) {
               aria-label={metric + " trend"}
             >
               {[0, 45, 90, 135, 180].map((y) => (
-                <path key={y} d={"M0 " + y + "H900"} stroke="#27272a" />
+                <path key={y} d={"M0 " + y + "H900"} stroke={chartColors.grid} />
               ))}
               {(["Max", "Avg", "Min"] as const).map((key) => (
                 <path
@@ -340,7 +341,7 @@ function History({ id }: { id: string }) {
                         (176 - (p.Values[metric][key] * 170) / max),
                     )
                     .join(" ")}
-                  stroke={key === "Avg" ? "#3b82f6" : "#52525b"}
+                  stroke={key === "Avg" ? chartColors.blue : chartColors.muted}
                   strokeWidth={key === "Avg" ? 2 : 1}
                   fill="none"
                 />

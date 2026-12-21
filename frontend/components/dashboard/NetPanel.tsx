@@ -1,4 +1,5 @@
 "use client";
+import { chartColors } from "@/lib/chartColors";
 import { useSampleHistory, type SampleKey } from "@/hooks/useSampleHistory";
 import { Sparkline } from "@/components/ui/Sparkline";
 import { formatBps, formatBytes } from "@/lib/format";
@@ -69,14 +70,14 @@ function Traffic({
           <div className="text-lg font-semibold text-white tabular-nums">
             {formatBps(total.send)}
           </div>
-          <Sparkline data={sendHist} width={100} height={18} color="#22c55e" />
+          <Sparkline data={sendHist} width={100} height={18} color={chartColors.green} />
         </div>
         <div>
           <div className="text-xs text-zinc-400 mb-0.5">↓ Download</div>
           <div className="text-lg font-semibold text-white tabular-nums">
             {formatBps(total.recv)}
           </div>
-          <Sparkline data={recvHist} width={100} height={18} color="#3b82f6" />
+          <Sparkline data={recvHist} width={100} height={18} color={chartColors.blue} />
         </div>
       </div>
       {network.length > 0 && (

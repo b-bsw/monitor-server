@@ -1,4 +1,5 @@
 "use client";
+import { usageLineColor } from "@/lib/chartColors";
 import { useSampleHistory, type SampleKey } from "@/hooks/useSampleHistory";
 import { Ring } from "@/components/ui/Ring";
 import { Sparkline } from "@/components/ui/Sparkline";
@@ -44,7 +45,7 @@ export function CpuPanel({
           <Sparkline
             data={history}
             height={16}
-            color={pct > 75 ? "#eab308" : "#3b82f6"}
+            color={usageLineColor("cpu", pct)}
           />
         </div>
       </div>

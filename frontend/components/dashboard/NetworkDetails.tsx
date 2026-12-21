@@ -1,4 +1,5 @@
 "use client";
+import { chartColors } from "@/lib/chartColors";
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import {
@@ -58,7 +59,7 @@ function TrafficGraph({ link }: { link: NetworkInfo }) {
             <polyline
               key={k}
               fill="none"
-              stroke={k === "rx" ? "#60a5fa" : "#22c55e"}
+              stroke={k === "rx" ? chartColors.lightBlue : chartColors.green}
               strokeWidth="2"
               vectorEffect="non-scaling-stroke"
               points={history
