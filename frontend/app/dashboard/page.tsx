@@ -19,7 +19,8 @@ import {
   TableRow,
   TableCell,
 } from "@/components/ui/table";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useMonitorNavigation } from "@/hooks/useMonitorNavigation";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { TVMode } from "@/components/dashboard/TVMode";
@@ -407,7 +408,7 @@ function Archive({ id, query }: { id: string; query: string }) {
   );
 }
 function Detail({ id }: { id: string }) {
-  const router = useRouter();
+  const navigate = useMonitorNavigation();
   const { local } = useMachines();
   const requested = useSearchParams().get("tab") ?? "Summary";
   const [query, search] = useState("");
@@ -508,10 +509,7 @@ function Detail({ id }: { id: string }) {
           names={tabs}
           current={tab}
           change={(t) =>
-            router.push(
-              "/dashboard?node=" + id + "&tab=" + encodeURIComponent(t),
-              { scroll: false },
-            )
+            navigate("/dashboard?node=" + id + "&tab=" + encodeURIComponent(t))
           }
         />
       )}

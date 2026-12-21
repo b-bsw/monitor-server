@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { MachinePicker } from "./machines/MachinePicker";
 import { useMachines } from "./machines/MachineProvider";
 import { navigation } from "./machines/model";
-import { useRouter } from "next/navigation";
+import { useMonitorNavigation } from "@/hooks/useMonitorNavigation";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { Header } from "@/components/Header";
@@ -15,14 +15,14 @@ type ShellProps = ComponentProps<typeof Header> & {
 };
 
 function MachineBar({ id, active }: { id: string; active: string }) {
-  const router = useRouter();
+  const navigate = useMonitorNavigation();
   const { machines, local, error, settings } = useMachines();
   const current = machines.find((n) => n.ID === id);
   const { linked, choices } = navigation(machines, settings.local_target);
   const paired = linked && (id === "local" || id === linked.ID);
   const select = (target: string) => {
     const next = "/dashboard?node=" + encodeURIComponent(target);
-    router.push(
+    navigate(
       next +
         (active === "History"
           ? "&tab=History"

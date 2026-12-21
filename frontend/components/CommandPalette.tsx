@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useMonitorNavigation } from "@/hooks/useMonitorNavigation";
 import { Dialog } from "radix-ui";
 import { Search, Server, ArrowRight, X } from "lucide-react";
 import {
@@ -39,7 +39,7 @@ export function CommandPalette({
 }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
-  const router = useRouter();
+  const navigate = useMonitorNavigation();
   const { machines: data, error } = useMachines();
   const current = data?.find((n) => n.ID === id);
   const base = "/dashboard?node=" + encodeURIComponent(id);
@@ -89,7 +89,7 @@ export function CommandPalette({
     ) {
       window.history.replaceState(null, "", target);
       window.dispatchEvent(new Event("monitor:edit-layout"));
-    } else router.push(target);
+    } else navigate(target);
   }
   const nav: Action[] = [
     ["Dashboard", "หน้าหลัก live", base],
