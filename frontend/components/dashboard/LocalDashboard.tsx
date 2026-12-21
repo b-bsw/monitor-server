@@ -20,7 +20,7 @@ import { SystemHealthPanel } from "@/components/dashboard/SystemHealthPanel";
 export function LocalDashboard() {
   const router = useRouter();
   const data = useMetrics();
-  const { connected, error, reconnect } = data;
+  const { status, error, reconnect } = data;
   const checked = useRef(false);
 
   useEffect(() => {
@@ -38,7 +38,8 @@ export function LocalDashboard() {
   return (
     <MonitorShell
       active="Live"
-      connected={connected}
+      status={status}
+      updated={data.lastUpdated?.getTime()}
       error={error}
       onReconnect={reconnect}
     >
@@ -56,52 +57,100 @@ export function LocalPanels({
   const { local } = useMachines();
   const { metrics, services, refreshDocker, dockerRefreshing, dockerError } =
     data;
+  const errors = metrics?.errors ?? {};
+  const unavailable = (name: string) => (
+    <p className="text-xs text-muted-foreground">{name} · unavailable</p>
+  );
   const containers = services?.containers ?? [];
   const health = services?.health ?? [];
   const processes = metrics?.processes ?? [];
 
   return (
     <>
-      {" "}
+      {!tv && <h1 className="sr-only">{local.Name} · Live</h1>}
       {!metrics ? (
-        <p className="py-12 text-center text-sm text-zinc-400">Loading…</p>
+        <p role="status" className="py-12 text-center text-sm text-zinc-400">
+          {data.error
+            ? "Waiting for metrics. Retrying automatically…"
+            : "Loading metrics…"}
+        </p>
       ) : (
         <LiveLayout
           tv={tv}
           machineId="local"
-          cpuInfo={metrics.cpu}
+          cpuInfo={errors.cpu ? undefined : metrics.cpu}
           temperature={metrics.cpu_temp}
-          perCore={metrics.cpu.per_core}
+          perCore={errors.cores ? undefined : metrics.cpu.per_core}
           cpu={
-            <CpuPanel
-              cpu={metrics.cpu}
-              load={metrics.load}
-              temp={metrics.cpu_temp}
-            />
+            errors.cpu ? (
+              unavailable("CPU")
+            ) : (
+              <CpuPanel
+                cpu={metrics.cpu}
+                load={errors.load ? undefined : metrics.load}
+                temp={metrics.cpu_temp}
+              />
+            )
           }
-          memory={<RamPanel ram={metrics.ram} swap={metrics.swap} />}
+          memory={
+            errors.ram ? (
+              unavailable("Memory")
+            ) : (
+              <RamPanel
+                ram={metrics.ram}
+                swap={errors.swap ? undefined : metrics.swap}
+              />
+            )
+          }
           uptime={
-            <UptimePanel
-              uptime={metrics.uptime}
-              host={metrics.host && { ...metrics.host, hostname: local.Name }}
-            />
+            errors.uptime ? (
+              unavailable("Uptime")
+            ) : (
+              <UptimePanel
+                uptime={metrics.uptime}
+                host={metrics.host && { ...metrics.host, hostname: local.Name }}
+              />
+            )
           }
           interfaces={metrics.network}
-          network={<NetPanel network={metrics.network ?? []} />}
+          network={
+            errors.network ? (
+              unavailable("Network")
+            ) : (
+              <NetPanel network={metrics.network ?? []} />
+            )
+          }
           filesystems={metrics.disks}
           diskHealth={metrics.disk_health}
-          disk={<DiskPanel disks={metrics.disks ?? []} />}
+          disk={
+            errors.disk || !metrics.disks?.length ? (
+              unavailable("Disk")
+            ) : (
+              <DiskPanel disks={metrics.disks ?? []} />
+            )
+          }
           ping={<PingPanel />}
-          health={<HealthPanel health={health} />}
+          health={
+            services ? <HealthPanel health={health} /> : unavailable("Health")
+          }
           containers={
             <DockerPanel
               containers={containers}
               onRefresh={refreshDocker}
               refreshing={dockerRefreshing}
-              error={dockerError}
+              error={
+                dockerError ??
+                (services?.errors?.docker ? "Docker unavailable" : null)
+              }
             />
           }
-          processes={<ProcessesPanel processes={processes} />}
+          processes={
+            errors.processes ? (
+              unavailable("Processes")
+            ) : (
+              <ProcessesPanel processes={processes} />
+            )
+          }
           footer={<SystemHealthPanel metrics={metrics} services={services} />}
         />
       )}

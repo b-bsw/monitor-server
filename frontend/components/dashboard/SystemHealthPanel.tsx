@@ -1,18 +1,18 @@
 import type { MetricsResponse, ServicesResponse } from "@/types"
 
-function computeHealthScore(metrics: MetricsResponse, services: ServicesResponse | null): number {
+function computeHealthScore(metrics: MetricsResponse, services: ServicesResponse | null): number | null {
   const scores: number[] = []
 
-  scores.push(100 - metrics.cpu.usage_percent)
-  scores.push(100 - metrics.ram.used_percent)
+  if (!metrics.errors?.cpu) scores.push(100 - metrics.cpu.usage_percent)
+  if (!metrics.errors?.ram) scores.push(100 - metrics.ram.used_percent)
 
-  if (metrics.disks?.length) {
+  if (!metrics.errors?.disk && metrics.disks?.length) {
     const worst = Math.max(...metrics.disks.map((d) => d.used_percent))
     scores.push(100 - worst)
   }
 
   const containers = services?.containers ?? []
-  if (containers.length) {
+  if (!services?.errors?.docker && containers.length) {
     const running = containers.filter((c) => c.running).length
     scores.push((running / containers.length) * 100)
   }
@@ -23,6 +23,7 @@ function computeHealthScore(metrics: MetricsResponse, services: ServicesResponse
     scores.push((healthy / health.length) * 100)
   }
 
+  if (!scores.length) return null
   const avg = scores.reduce((s, v) => s + v, 0) / scores.length
   return Math.max(0, Math.min(100, avg))
 }
@@ -35,6 +36,7 @@ export function SystemHealthPanel({
   services: ServicesResponse | null
 }) {
   const score = computeHealthScore(metrics, services)
+  if (score === null) return <p className="text-xs text-muted-foreground">System Health · unavailable</p>
   const filledSegments = Math.round(score / 10)
 
   const color =
@@ -48,9 +50,9 @@ export function SystemHealthPanel({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex flex-wrap items-center justify-between mb-2">
         <span className="text-xs text-zinc-400">System Health</span>
-        <span className={`text-xs font-semibold tabular-nums ${textColor}`}>{score.toFixed(0)}%</span>
+        <span className={`text-xs font-semibold tabular-nums whitespace-nowrap ${textColor}`}>{score.toFixed(0)}%</span>
       </div>
       <div className="flex items-center gap-1.5">
         {Array.from({ length: 10 }).map((_, i) => (

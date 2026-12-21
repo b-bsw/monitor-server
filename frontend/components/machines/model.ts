@@ -92,6 +92,12 @@ export function machineKeywords(n: Machine) {
 
 const natural = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
+export function compareNames(a: Machine, b: Machine) {
+  return (
+    natural.compare(a.Name || a.ID, b.Name || b.ID) || a.ID.localeCompare(b.ID)
+  );
+}
+
 export function machineGroups(machines: Machine[]) {
   const local: Machine[] = [],
     linux: Machine[] = [];

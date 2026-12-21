@@ -42,17 +42,49 @@ export function isTokenExpired(token: string): boolean {
   }
 }
 
+export class PasscodeError extends Error {}
+
+export function authMessage(error: unknown, fallback: string) {
+  if (error instanceof DOMException) {
+    if (error.name === "NotAllowedError" || error.name === "AbortError") {
+      return "Passkey request cancelled or timed out. Try again."
+    }
+    if (error.name === "TimeoutError") return "The server took too long to respond. Try again."
+    if (error.name === "InvalidStateError") return "This passkey is already registered."
+  }
+  if (error instanceof TypeError) return "Could not reach the server. Check your connection and try again."
+  if (error instanceof SyntaxError) return "Unexpected server response. Try again."
+  return error instanceof Error && error.message ? error.message : fallback
+}
+
+function loginFailure(status: number) {
+  if (status === 429) return new Error("Too many attempts. Wait before trying again.")
+  if (status === 403) return new Error("Sign-in is not allowed. Check your access.")
+  if (status === 404) return new Error("Sign-in endpoint unavailable. Check the server configuration.")
+  if (status >= 500) return new Error("Sign-in is temporarily unavailable. Try again later.")
+  return new Error("Sign-in failed. Try again.")
+}
+
+export function passkeyNameError(name: string) {
+  const trimmed = name.trim()
+  if (!trimmed) return "Enter a name for this passkey."
+  // Match the server's Unicode code point limit, including emoji.
+  return Array.from(trimmed).length > 100 ? "Use 100 characters or fewer." : ""
+}
+
 export async function login(passcode: string): Promise<string> {
   const res = await fetch(`${API}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ passcode }),
+    signal: AbortSignal.timeout(15000),
   })
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error ?? "Login failed")
+  if (res.status === 400 || res.status === 401) {
+    throw new PasscodeError("Incorrect passcode. Check it and try again.")
   }
+  if (!res.ok) throw loginFailure(res.status)
   const { token } = await res.json()
+  if (typeof token !== "string" || !token) throw new Error("Missing session. Try signing in again.")
   setToken(token)
   return token
 }
@@ -153,7 +185,7 @@ function encodeAssertionResponse(cred: PublicKeyCredential) {
 
 export async function checkPasskeyAvailable(): Promise<boolean> {
   try {
-    const res = await fetch(`${API}/passkey/available`)
+    const res = await fetch(`${API}/passkey/available`, { signal: AbortSignal.timeout(15000) })
     if (!res.ok) return false
     const { available } = await res.json()
     return !!available
@@ -164,11 +196,13 @@ export async function checkPasskeyAvailable(): Promise<boolean> {
 
 export async function registerPasskey(name: string): Promise<void> {
   const trimmed = name.trim()
-  if (!trimmed) throw new Error("Please enter a name for this passkey")
+  const error = passkeyNameError(trimmed)
+  if (error) throw new Error(error)
+  if (!navigator.credentials?.create) throw new Error("Passkeys require a supported browser and a secure connection.")
 
   const { sessionId, options } = await apiFetch<{ sessionId: string; options: CreationOptionsJSON }>(
     "/api/passkey/register/begin",
-    { method: "POST" }
+    { method: "POST", signal: AbortSignal.timeout(15000) }
   )
 
   const credential = (await navigator.credentials.create(
@@ -179,25 +213,25 @@ export async function registerPasskey(name: string): Promise<void> {
   const params = new URLSearchParams({ sessionId, name: trimmed })
   await apiFetch(`/api/passkey/register/finish?${params.toString()}`, {
     method: "POST",
+    signal: AbortSignal.timeout(15000),
     body: JSON.stringify(encodeCreationResponse(credential)),
   })
 }
 
 export async function listPasskeys(): Promise<PasskeyInfo[]> {
-  const { passkeys } = await apiFetch<{ passkeys: PasskeyInfo[] }>("/api/passkey/list")
+  const { passkeys } = await apiFetch<{ passkeys: PasskeyInfo[] }>("/api/passkey/list", { signal: AbortSignal.timeout(15000) })
+  if (!Array.isArray(passkeys) || !passkeys.every(p => typeof p?.id === "string" && typeof p.name === "string")) throw new Error("Invalid passkey list")
   return passkeys
 }
 
 export async function deletePasskey(id: string): Promise<void> {
-  await apiFetch(`/api/passkey/${encodeURIComponent(id)}`, { method: "DELETE" })
+  await apiFetch(`/api/passkey/${encodeURIComponent(id)}`, { method: "DELETE", signal: AbortSignal.timeout(15000) })
 }
 
 export async function loginWithPasskey(): Promise<string> {
-  const beginRes = await fetch(`${API}/passkey/login/begin`, { method: "POST" })
-  if (!beginRes.ok) {
-    const body = await beginRes.json().catch(() => ({}))
-    throw new Error(body.error ?? "Passkey login failed")
-  }
+  if (!navigator.credentials?.get) throw new Error("Passkeys require a supported browser and a secure connection.")
+  const beginRes = await fetch(`${API}/passkey/login/begin`, { method: "POST", signal: AbortSignal.timeout(15000) })
+  if (!beginRes.ok) throw loginFailure(beginRes.status)
   const { sessionId, options } = await beginRes.json() as {
     sessionId: string
     options: RequestOptionsJSON
@@ -213,14 +247,13 @@ export async function loginWithPasskey(): Promise<string> {
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(15000),
       body: JSON.stringify(encodeAssertionResponse(credential)),
     }
   )
-  if (!finishRes.ok) {
-    const body = await finishRes.json().catch(() => ({}))
-    throw new Error(body.error ?? "Passkey login failed")
-  }
+  if (!finishRes.ok) throw loginFailure(finishRes.status)
   const { token } = await finishRes.json()
+  if (typeof token !== "string" || !token) throw new Error("Missing session. Try signing in again.")
   setToken(token)
   return token
 }

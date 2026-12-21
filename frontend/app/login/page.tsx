@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState, useEffect, useRef } from "react";
 import {
+  authMessage,
+  PasscodeError,
   login,
   getToken,
   isTokenExpired,
@@ -14,8 +16,9 @@ import {
 export default function LoginPage() {
   const [passcode, setPasscode] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [passkeyLoading, setPasskeyLoading] = useState(false);
+  const [invalid, setInvalid] = useState(false);
+  const [pending, setPending] = useState<"passcode" | "passkey" | null>(null);
+  const busy = useRef(false);
   const [passkeyAvailable, setPasskeyAvailable] = useState(false);
   const checked = useRef(false);
 
@@ -30,32 +33,23 @@ export default function LoginPage() {
     checkPasskeyAvailable().then(setPasskeyAvailable);
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  async function signIn(method: "passcode" | "passkey") {
+    if (busy.current) return;
+    busy.current = true;
     setError("");
-    setLoading(true);
+    setInvalid(false);
+    setPending(method);
     try {
-      await login(passcode);
+      if (method === "passkey") await loginWithPasskey();
+      else await login(passcode);
       window.location.replace("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
-    } finally {
-      setLoading(false);
+      setInvalid(err instanceof PasscodeError);
+      setError(authMessage(err, "Sign-in failed. Try again."));
+      setPending(null);
+      busy.current = false;
     }
-  };
-
-  const handlePasskeyLogin = async () => {
-    setError("");
-    setPasskeyLoading(true);
-    try {
-      await loginWithPasskey();
-      window.location.replace("/dashboard");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Passkey login failed");
-    } finally {
-      setPasskeyLoading(false);
-    }
-  };
+  }
 
   return (
     <main className="min-h-dvh bg-background flex items-center justify-center p-4">
@@ -82,11 +76,25 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void signIn("passcode");
+          }}
+          className="space-y-4"
+        >
           <Input
             type="password"
             value={passcode}
-            onChange={(e) => setPasscode(e.target.value)}
+            onChange={(e) => {
+              setPasscode(e.target.value);
+              setInvalid(false);
+              setError("");
+            }}
+            required
+            readOnly={!!pending}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? "login-error" : undefined}
             aria-label="Passcode"
             autoComplete="current-password"
             placeholder="Passcode"
@@ -95,17 +103,21 @@ export default function LoginPage() {
           />
 
           {error && (
-            <div className="rounded-lg bg-red-500/10 border border-red-500/20 px-3 py-2 text-sm text-red-400">
+            <div
+              id="login-error"
+              role="alert"
+              className="wrap-anywhere rounded-lg bg-red-500/10 border border-red-500/20 px-3 py-2 text-sm text-red-400"
+            >
               {error}
             </div>
           )}
 
           <Button
             type="submit"
-            disabled={loading || !passcode}
+            disabled={!!pending || !passcode}
             className="w-full"
           >
-            {loading ? "Authenticating…" : "Enter"}
+            {pending === "passcode" ? "Authenticating…" : "Enter"}
           </Button>
         </form>
 
@@ -113,11 +125,13 @@ export default function LoginPage() {
           <Button
             variant="outline"
             type="button"
-            onClick={handlePasskeyLogin}
-            disabled={passkeyLoading}
+            onClick={() => void signIn("passkey")}
+            disabled={!!pending}
             className="mt-3 w-full"
           >
-            {passkeyLoading ? "Waiting for passkey…" : "Sign in with passkey"}
+            {pending === "passkey"
+              ? "Waiting for passkey…"
+              : "Sign in with passkey"}
           </Button>
         )}
       </Card>

@@ -1,9 +1,12 @@
+# Production release. For local builds use docker-compose.dev.yml.
+name: monitor-server-prod
+
 services:
   backend:
-    build: ./backend
+    image: &backend-image ghcr.io/b-bsw/monitor-server-backend:v0.1.1@sha256:1c6ee06aacf2f455f983bd4d2bffce984f6573a6609e19cd5a679a727124ad12
     restart: unless-stopped
     ports:
-      - "${BACKEND_PORT:-8000}:${PORT:-8000}"
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     depends_on:
       - docker-proxy
     env_file:
@@ -11,12 +14,11 @@ services:
         required: false
     environment:
       - DOCKER_HOST=unix:///run/monitor/docker.sock
-      - PASSCODE=${PASSCODE}
-      - JWT_SECRET=${JWT_SECRET}
+      - PASSCODE=${PASSCODE:?PASSCODE is required}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
       - HEALTH_ALLOW_PRIVATE=${HEALTH_ALLOW_PRIVATE:-false}
       - TUYA_ALLOW_PRIVATE=${TUYA_ALLOW_PRIVATE:-false}
-      - PORT=${PORT:-8000}
-      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:${FRONTEND_PORT:-3000}}
+      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:?FRONTEND_ORIGIN is required}
       - PING_ALLOW_PRIVATE=${PING_ALLOW_PRIVATE:-false}
       # See backend/docs/passkey.md for PASSKEY_RPID / PASSKEY_ORIGIN semantics and production values.
       - PASSKEY_RPID=${PASSKEY_RPID:-localhost}
@@ -34,26 +36,16 @@ services:
     stop_grace_period: 15s
 
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile.dev
+    image: ghcr.io/b-bsw/monitor-server-frontend:v0.1.1@sha256:6a13ca1daca2e3e6c1be3b15bd00b31697c0eaacb7b29f90a63bae8d0257019b
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
-    environment:
-      - NEXT_PUBLIC_API_URL=
-      - NEXT_PUBLIC_WS_URL=
-      - BACKEND_URL=http://backend:${PORT:-8000}
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-      - /app/.next
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
     depends_on:
       backend:
         condition: service_healthy
 
   docker-proxy:
-    build: ./backend/
+    image: *backend-image
     command: ["./docker-proxy"]
     network_mode: none
     restart: unless-stopped

@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { chartColors } from "@/lib/chartColors";
+import { useSampleHistory, type SampleKey } from "@/hooks/useSampleHistory";
 import { Sparkline } from "@/components/ui/Sparkline";
 import { formatBps, formatBytes } from "@/lib/format";
 import type { NetworkInfo } from "@/types";
@@ -9,7 +10,13 @@ export function visibleLinks(rows: NetworkInfo[]) {
     (n) => n.kind !== "Loopback" && !/^lo0?$/.test(n.interface),
   );
 }
-export function NetPanel({ network: rows }: { network: NetworkInfo[] }) {
+export function NetPanel({
+  network: rows,
+  sampleKey = rows,
+}: {
+  network: NetworkInfo[];
+  sampleKey?: SampleKey;
+}) {
   const network = visibleLinks(rows);
   const physical = network.filter((n) => n.kind === "Physical");
   const primary =
@@ -26,21 +33,21 @@ export function NetPanel({ network: rows }: { network: NetworkInfo[] }) {
   return (
     <Traffic
       key={links.map((n) => n.interface).join(",")}
+      sampleKey={sampleKey}
       links={links}
       network={network}
     />
   );
 }
 function Traffic({
+  sampleKey,
   links,
   network,
 }: {
+  sampleKey: SampleKey;
   links: NetworkInfo[];
   network: NetworkInfo[];
 }) {
-  const [sendHist, setSendHist] = useState<number[]>([]);
-  const [recvHist, setRecvHist] = useState<number[]>([]);
-
   const total = links.reduce(
     (acc, n) => ({
       send: acc.send + n.send_rate_bps,
@@ -49,32 +56,28 @@ function Traffic({
     { send: 0, recv: 0 },
   );
 
-  useEffect(() => {
-    // This effect intentionally records each external metrics sample.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSendHist((h) => [...h.slice(-59), total.send]);
-    setRecvHist((h) => [...h.slice(-59), total.recv]);
-  }, [total.send, total.recv]);
+  const sendHist = useSampleHistory(sampleKey, total.send);
+  const recvHist = useSampleHistory(sampleKey, total.recv);
 
   return (
     <div>
       <div className="text-xs text-zinc-400 mb-3 truncate pr-5">
         Network · {links.length === 1 ? links[0].interface : "Physical links"}
       </div>
-      <div className="grid grid-cols-2 gap-4 mb-3">
+      <div className="grid grid-cols-2 @max-[13rem]:grid-cols-1 gap-4 mb-3">
         <div>
           <div className="text-xs text-zinc-400 mb-0.5">↑ Upload</div>
           <div className="text-lg font-semibold text-white tabular-nums">
             {formatBps(total.send)}
           </div>
-          <Sparkline data={sendHist} width={100} height={18} color="#22c55e" />
+          <Sparkline data={sendHist} width={100} height={18} color={chartColors.green} />
         </div>
         <div>
           <div className="text-xs text-zinc-400 mb-0.5">↓ Download</div>
           <div className="text-lg font-semibold text-white tabular-nums">
             {formatBps(total.recv)}
           </div>
-          <Sparkline data={recvHist} width={100} height={18} color="#3b82f6" />
+          <Sparkline data={recvHist} width={100} height={18} color={chartColors.blue} />
         </div>
       </div>
       {network.length > 0 && (
@@ -82,9 +85,9 @@ function Traffic({
           {network.slice(0, 5).map((n) => (
             <div
               key={n.interface}
-              className="flex items-center justify-between text-xs text-zinc-400"
+              className="flex flex-wrap gap-x-1 items-center justify-between text-xs @max-[13rem]:flex-col @max-[13rem]:items-start text-zinc-400"
             >
-              <span className="w-16 truncate">{n.interface}</span>
+              <span title={n.interface} className="w-16 truncate">{n.interface}</span>
               <span className="text-green-500">
                 ↑ {formatBps(n.send_rate_bps)}
               </span>

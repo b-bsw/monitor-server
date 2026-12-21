@@ -1,0 +1,68 @@
+services:
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-8000}:${PORT:-8000}"
+    depends_on:
+      - docker-proxy
+    env_file:
+      - path: ./backend/fleet.env
+        required: false
+    environment:
+      - DOCKER_HOST=unix:///run/monitor/docker.sock
+      - PASSCODE=${PASSCODE}
+      - JWT_SECRET=${JWT_SECRET}
+      - HEALTH_ALLOW_PRIVATE=${HEALTH_ALLOW_PRIVATE:-false}
+      - TUYA_ALLOW_PRIVATE=${TUYA_ALLOW_PRIVATE:-false}
+      - PORT=${PORT:-8000}
+      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:${FRONTEND_PORT:-3000}}
+      - PING_ALLOW_PRIVATE=${PING_ALLOW_PRIVATE:-false}
+      # See backend/docs/passkey.md for PASSKEY_RPID / PASSKEY_ORIGIN semantics and production values.
+      - PASSKEY_RPID=${PASSKEY_RPID:-localhost}
+      - PASSKEY_ORIGIN=${PASSKEY_ORIGIN:-http://localhost:${FRONTEND_PORT:-3000}}
+    volumes:
+      - proxy-socket:/run/monitor:ro
+      - ./backend/certs:/app/certs:ro
+      - ./backend/config.yaml:/app/config.yaml:ro
+      # Keep local settings and SQLite writes separate from production.
+      - dev-data:/app/data
+      - /etc/os-release:/host/os-release:ro
+    pid: "host"
+    cap_add:
+      - SYS_PTRACE
+    stop_grace_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=
+      - NEXT_PUBLIC_WS_URL=
+      - BACKEND_URL=http://backend:${PORT:-8000}
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  docker-proxy:
+    build: ./backend/
+    command: ["./docker-proxy"]
+    network_mode: none
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - proxy-socket:/run/monitor
+
+volumes:
+  proxy-socket:
+  dev-data:

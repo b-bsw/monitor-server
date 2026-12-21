@@ -1,4 +1,5 @@
 "use client";
+import { chartColors } from "@/lib/chartColors";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,8 @@ import {
   TableRow,
   TableCell,
 } from "@/components/ui/table";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useMonitorNavigation } from "@/hooks/useMonitorNavigation";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { TVMode } from "@/components/dashboard/TVMode";
@@ -28,7 +30,8 @@ import {
   MachineProvider,
   useMachines,
 } from "@/components/machines/MachineProvider";
-import { initialMachine } from "@/components/machines/model";
+import { readingTime } from "@/lib/readings";
+import { compareNames, initialMachine } from "@/components/machines/model";
 import { MonitorShell } from "@/components/MonitorShell";
 import { useData } from "@/hooks/useData";
 import { refreshToken } from "@/lib/auth";
@@ -100,10 +103,12 @@ function Table({
   title,
   value,
   query = "",
+  heading: Heading = "h2",
 }: {
   title: string;
   value: unknown;
   query?: string;
+  heading?: "h2" | "h3";
 }) {
   const [limit, more] = useState(50);
   const items = Array.isArray(value)
@@ -125,10 +130,10 @@ function Table({
   ];
   return (
     <Card className="overflow-hidden p-0 min-w-0">
-      <h3 className="px-4 py-3 text-sm font-medium">
+      <Heading className="px-4 py-3 text-sm font-medium wrap-anywhere">
         {title}{" "}
         <span className="ml-2 text-xs text-zinc-400">{rows.length}</span>
-      </h3>
+      </Heading>
       {rows.length ? (
         <div className="[&>[data-slot=table-container]]:max-h-[55vh]">
           <DataTable className="text-left w-full text-xs">
@@ -180,7 +185,7 @@ function Table({
             <Button
               variant="ghost"
               size="sm"
-              className="text-xs aria-pressed:bg-secondary"
+              className="text-xs aria-pressed:bg-secondary pointer-coarse:min-h-11"
               onClick={() => more(limit + 100)}
             >
               Show more
@@ -220,7 +225,7 @@ function Tabs({
           key={name}
           aria-pressed={name === current}
           onClick={() => change(name)}
-          className="text-xs aria-pressed:bg-secondary"
+          className="text-xs aria-pressed:bg-secondary pointer-coarse:min-h-11"
         >
           {name}
         </Button>
@@ -291,10 +296,18 @@ function History({ id }: { id: string }) {
       </div>
       {error ||
         (!last ? (
-          "Waiting for samples"
+          <p
+            role="status"
+            className="text-sm text-muted-foreground wrap-anywhere"
+          >
+            {data === undefined
+              ? "Loading history…"
+              : `No ${metric} samples in the last ${hours}. Try another metric or time range.`}
+          </p>
         ) : (
           <>
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-400">
+              <span>Latest minute · {shortDate(last.Time)}</span>
               {(["Avg", "Min", "Max"] as const).map((k) => (
                 <span key={k}>
                   {k}{" "}
@@ -303,7 +316,9 @@ function History({ id }: { id: string }) {
                   </strong>
                 </span>
               ))}
-              <span className="sm:ml-auto">Peak {display(peak)}</span>
+              <span className="sm:ml-auto">
+                {hours} peak {display(peak)}
+              </span>
             </div>
             <svg
               viewBox="0 0 900 180"
@@ -313,7 +328,7 @@ function History({ id }: { id: string }) {
               aria-label={metric + " trend"}
             >
               {[0, 45, 90, 135, 180].map((y) => (
-                <path key={y} d={"M0 " + y + "H900"} stroke="#27272a" />
+                <path key={y} d={"M0 " + y + "H900"} stroke={chartColors.grid} />
               ))}
               {(["Max", "Avg", "Min"] as const).map((key) => (
                 <path
@@ -327,7 +342,7 @@ function History({ id }: { id: string }) {
                         (176 - (p.Values[metric][key] * 170) / max),
                     )
                     .join(" ")}
-                  stroke={key === "Avg" ? "#3b82f6" : "#52525b"}
+                  stroke={key === "Avg" ? chartColors.blue : chartColors.muted}
                   strokeWidth={key === "Avg" ? 2 : 1}
                   fill="none"
                 />
@@ -374,7 +389,7 @@ function Archive({ id, query }: { id: string; query: string }) {
         variant="ghost"
         size="sm"
         disabled={!page}
-        className="text-xs aria-pressed:bg-secondary"
+        className="text-xs aria-pressed:bg-secondary pointer-coarse:min-h-11"
         onClick={() => set(page - 1)}
       >
         Previous
@@ -383,7 +398,7 @@ function Archive({ id, query }: { id: string; query: string }) {
       <Button
         variant="ghost"
         size="sm"
-        className="text-xs aria-pressed:bg-secondary"
+        className="text-xs aria-pressed:bg-secondary pointer-coarse:min-h-11"
         disabled={data?.length !== 100}
         onClick={() => set(page + 1)}
       >
@@ -393,7 +408,7 @@ function Archive({ id, query }: { id: string; query: string }) {
   );
 }
 function Detail({ id }: { id: string }) {
-  const router = useRouter();
+  const navigate = useMonitorNavigation();
   const { local } = useMachines();
   const requested = useSearchParams().get("tab") ?? "Summary";
   const [query, search] = useState("");
@@ -476,10 +491,10 @@ function Detail({ id }: { id: string }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-x-3 gap-y-1 items-center">
-        <h1 className="monitor-heading">
+        <h1 className="monitor-heading wrap-anywhere" dir="auto">
           {id === "local" ? local.Name : n.Name || id}
         </h1>
-        <span className="text-xs text-zinc-400">
+        <span className="text-xs text-zinc-400 wrap-anywhere">
           {id} · {n.Status} · {date(n.Updated)}
           {n.Agent && " · Agent " + n.Agent}
         </span>
@@ -494,10 +509,7 @@ function Detail({ id }: { id: string }) {
           names={tabs}
           current={tab}
           change={(t) =>
-            router.push(
-              "/dashboard?node=" + id + "&tab=" + encodeURIComponent(t),
-              { scroll: false },
-            )
+            navigate("/dashboard?node=" + id + "&tab=" + encodeURIComponent(t))
           }
         />
       )}
@@ -564,7 +576,7 @@ function OverviewPage({ data }: { data: Overview }) {
   const [sort, order] = useState("Name");
   visible.sort((a, b) =>
     sort === "Name"
-      ? a.ID.localeCompare(b.ID)
+      ? compareNames(a, b)
       : (b.Values[sort] ?? -1) - (a.Values[sort] ?? -1),
   );
   const clusters = Object.entries(data.clusters);
@@ -715,7 +727,13 @@ function OverviewPage({ data }: { data: Overview }) {
                 className="grid grid-cols-2 md:grid-cols-[2fr_1fr_1fr_1fr_auto] items-center gap-4 p-4 hover:bg-white/5"
               >
                 <div className="min-w-0">
-                  <p className="font-medium truncate">{n.Name || n.ID}</p>
+                  <p
+                    dir="auto"
+                    title={n.Name || n.ID}
+                    className="font-medium truncate"
+                  >
+                    {n.Name || n.ID}
+                  </p>
                   {byTab[tab] && (
                     <p className="text-emerald-400 text-xs">
                       {n.Values[byTab[tab]]} {byTab[tab].toLowerCase()}
@@ -768,9 +786,9 @@ function OverviewPage({ data }: { data: Overview }) {
                 className="block group"
               >
                 <Card className="group-hover:border-ring">
-                  <h3 className="text-sm font-medium">
+                  <h2 className="text-sm font-medium">
                     {n.Name || n.ID} · {n.ID}
-                  </h3>
+                  </h2>
                   {disks.map(([key, v]) => (
                     <div
                       key={key}
@@ -801,6 +819,7 @@ function OverviewPage({ data }: { data: Overview }) {
               .map(([key, value]) => (
                 <Table
                   key={key}
+                  heading="h3"
                   title={key.replace(/^cluster\//, "").replaceAll("/", " · ")}
                   value={value}
                 />
@@ -817,7 +836,12 @@ function OverviewPage({ data }: { data: Overview }) {
 function RemoteLive({ id }: { id: string }) {
   const { data: n, error } = useData<Machine>("/api/nodes/" + id);
   return (
-    <MonitorShell id={id} active="Live" connected={!!n && online(n)}>
+    <MonitorShell
+      id={id}
+      active="Live"
+      status={n?.Status ?? (error ? "unavailable" : "connecting")}
+      updated={n && readingTime(n)}
+    >
       {n ? (
         <MachineCards machine={n} />
       ) : (

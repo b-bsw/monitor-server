@@ -1,5 +1,6 @@
 "use client";
 
+import { readingTime } from "@/lib/readings";
 import Link from "next/link";
 import type { MetricsResponse, ContainerInfo } from "@/types";
 import { formatBytes } from "@/lib/format";
@@ -61,6 +62,8 @@ export function MachineCards({
 }) {
   const r = n.Report as Report | undefined;
   const p = n.Resource;
+  const sampleKey = readingTime(n) ?? n;
+  const inventoryKey = n.Updated ? n.Updated * 1000 : n;
   const active = ["running", "online"].includes(n.Status);
   const target = "/dashboard?node=" + encodeURIComponent(n.ID) + "&tab=";
   const cpu = n.Values.CPU;
@@ -115,8 +118,10 @@ export function MachineCards({
     <div className="space-y-4">
       {!tv && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
-          <h1 className="monitor-heading">{n.Name || n.ID}</h1>
-          <span>{n.ID}</span>
+          <h1 className="monitor-heading wrap-anywhere" dir="auto">
+            {n.Name || n.ID}
+          </h1>
+          <span className="wrap-anywhere">{n.ID}</span>
           {n.Parent && n.Kind !== "node" && (
             <Link
               className="hover:text-white"
@@ -159,6 +164,9 @@ export function MachineCards({
           cpu={
             cpu != null ? (
               <CpuPanel
+                sampleKey={
+                  r?.CPU?.cores && !r.Errors?.cpu ? sampleKey : inventoryKey
+                }
                 cpu={{
                   usage_percent: cpu,
                   cores: r?.CPU?.cores || Number(p?.MaxCPU) || 0,
@@ -173,6 +181,7 @@ export function MachineCards({
           memory={
             ram != null && memory ? (
               <RamPanel
+                sampleKey={memory === r?.RAM ? sampleKey : inventoryKey}
                 ram={memory}
                 swap={!r?.Errors?.swap ? r?.Swap : undefined}
               />
@@ -190,10 +199,10 @@ export function MachineCards({
           interfaces={active ? network : undefined}
           network={
             network?.length ? (
-              <NetPanel network={network} />
+              <NetPanel network={network} sampleKey={sampleKey} />
             ) : p && active && n.Kind !== "node" ? (
               <>
-                <p className="text-xs text-zinc-500 mb-3">
+                <p className="text-xs text-muted-foreground mb-3">
                   Network · cumulative
                 </p>
                 <p className="text-lg font-semibold">
@@ -212,7 +221,9 @@ export function MachineCards({
               <DiskPanel disks={disks} />
             ) : capacity > 0 ? (
               <>
-                <p className="text-xs text-zinc-500 mb-3">Disk · allocated</p>
+                <p className="text-xs text-muted-foreground mb-3">
+                  Disk · allocated
+                </p>
                 <p className="text-lg font-semibold">{formatBytes(capacity)}</p>
               </>
             ) : (
@@ -267,5 +278,5 @@ export function MachineCards({
 }
 
 function Missing({ name }: { name: string }) {
-  return <p className="text-xs text-zinc-500">{name} · unavailable</p>;
+  return <p className="text-xs text-muted-foreground">{name} · unavailable</p>;
 }

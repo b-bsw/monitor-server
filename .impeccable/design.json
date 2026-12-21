@@ -1,0 +1,542 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T09:49:10Z",
+  "title": "Design System: Server Monitor",
+  "extensions": {
+    "colorMeta": {
+      "background": {
+        "role": "neutral",
+        "displayName": "Pure Black",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.000)",
+          "oklch(26% 0.0000 0.000)",
+          "oklch(38% 0.0000 0.000)",
+          "oklch(50% 0.0000 0.000)",
+          "oklch(62% 0.0000 0.000)",
+          "oklch(74% 0.0000 0.000)",
+          "oklch(86% 0.0000 0.000)",
+          "oklch(95% 0.0000 0.000)"
+        ]
+      },
+      "foreground": {
+        "role": "primary",
+        "displayName": "Soft White",
+        "canonical": "#fafafa",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.000)",
+          "oklch(26% 0.0000 0.000)",
+          "oklch(38% 0.0000 0.000)",
+          "oklch(50% 0.0000 0.000)",
+          "oklch(62% 0.0000 0.000)",
+          "oklch(74% 0.0000 0.000)",
+          "oklch(86% 0.0000 0.000)",
+          "oklch(95% 0.0000 0.000)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.000)",
+          "oklch(26% 0.0000 0.000)",
+          "oklch(38% 0.0000 0.000)",
+          "oklch(50% 0.0000 0.000)",
+          "oklch(62% 0.0000 0.000)",
+          "oklch(74% 0.0000 0.000)",
+          "oklch(86% 0.0000 0.000)",
+          "oklch(95% 0.0000 0.000)"
+        ]
+      },
+      "popover": {
+        "role": "neutral",
+        "displayName": "Charcoal",
+        "canonical": "#18181b",
+        "tonalRamp": [
+          "oklch(15% 0.0026 285.831)",
+          "oklch(26% 0.0052 286.001)",
+          "oklch(38% 0.0136 285.802)",
+          "oklch(50% 0.0165 285.866)",
+          "oklch(62% 0.0156 285.995)",
+          "oklch(74% 0.0131 286.113)",
+          "oklch(86% 0.0046 286.271)",
+          "oklch(95% 0.0005 286.355)"
+        ]
+      },
+      "secondary": {
+        "role": "secondary",
+        "displayName": "Dark Zinc",
+        "canonical": "#27272a",
+        "tonalRamp": [
+          "oklch(15% 0.0026 285.831)",
+          "oklch(26% 0.0052 286.001)",
+          "oklch(38% 0.0136 285.802)",
+          "oklch(50% 0.0165 285.866)",
+          "oklch(62% 0.0156 285.995)",
+          "oklch(74% 0.0131 286.113)",
+          "oklch(86% 0.0046 286.271)",
+          "oklch(95% 0.0005 286.355)"
+        ]
+      },
+      "accent": {
+        "role": "secondary",
+        "displayName": "Slate Gray",
+        "canonical": "#303034",
+        "tonalRamp": [
+          "oklch(15% 0.0026 285.831)",
+          "oklch(26% 0.0052 286.001)",
+          "oklch(38% 0.0136 285.802)",
+          "oklch(50% 0.0165 285.866)",
+          "oklch(62% 0.0156 285.995)",
+          "oklch(74% 0.0131 286.113)",
+          "oklch(86% 0.0046 286.271)",
+          "oklch(95% 0.0005 286.355)"
+        ]
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "Zinc Gray",
+        "canonical": "#a1a1aa",
+        "tonalRamp": [
+          "oklch(15% 0.0026 285.831)",
+          "oklch(26% 0.0052 286.001)",
+          "oklch(38% 0.0136 285.802)",
+          "oklch(50% 0.0165 285.866)",
+          "oklch(62% 0.0156 285.995)",
+          "oklch(74% 0.0131 286.113)",
+          "oklch(86% 0.0046 286.271)",
+          "oklch(95% 0.0005 286.355)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Translucent White · Border",
+        "canonical": "rgb(255 255 255 / 8%)",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.000)",
+          "oklch(26% 0.0000 0.000)",
+          "oklch(38% 0.0000 0.000)",
+          "oklch(50% 0.0000 0.000)",
+          "oklch(62% 0.0000 0.000)",
+          "oklch(74% 0.0000 0.000)",
+          "oklch(86% 0.0000 0.000)",
+          "oklch(95% 0.0000 0.000)"
+        ]
+      },
+      "input": {
+        "role": "neutral",
+        "displayName": "Translucent White · Input",
+        "canonical": "rgb(255 255 255 / 16%)",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.000)",
+          "oklch(26% 0.0000 0.000)",
+          "oklch(38% 0.0000 0.000)",
+          "oklch(50% 0.0000 0.000)",
+          "oklch(62% 0.0000 0.000)",
+          "oklch(74% 0.0000 0.000)",
+          "oklch(86% 0.0000 0.000)",
+          "oklch(95% 0.0000 0.000)"
+        ]
+      },
+      "field-fill": {
+        "role": "neutral",
+        "displayName": "Translucent White · Field",
+        "canonical": "rgb(255 255 255 / 4.8%)",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.000)",
+          "oklch(26% 0.0000 0.000)",
+          "oklch(38% 0.0000 0.000)",
+          "oklch(50% 0.0000 0.000)",
+          "oklch(62% 0.0000 0.000)",
+          "oklch(74% 0.0000 0.000)",
+          "oklch(86% 0.0000 0.000)",
+          "oklch(95% 0.0000 0.000)"
+        ]
+      },
+      "destructive": {
+        "role": "secondary",
+        "displayName": "Light Red",
+        "canonical": "#f87171",
+        "tonalRamp": [
+          "oklch(15% 0.0460 26.042)",
+          "oklch(26% 0.0803 26.037)",
+          "oklch(38% 0.1353 25.760)",
+          "oklch(50% 0.2100 27.467)",
+          "oklch(62% 0.2393 25.896)",
+          "oklch(74% 0.1643 21.300)",
+          "oklch(86% 0.0552 18.736)",
+          "oklch(95% 0.0061 17.582)"
+        ]
+      },
+      "destructive-fill": {
+        "role": "secondary",
+        "displayName": "Translucent Red",
+        "canonical": "rgb(248 113 113 / 60%)",
+        "tonalRamp": [
+          "oklch(15% 0.0460 26.042)",
+          "oklch(26% 0.0803 26.037)",
+          "oklch(38% 0.1353 25.760)",
+          "oklch(50% 0.2100 27.467)",
+          "oklch(62% 0.2393 25.896)",
+          "oklch(74% 0.1643 21.300)",
+          "oklch(86% 0.0552 18.736)",
+          "oklch(95% 0.0061 17.582)"
+        ]
+      },
+      "focus-blue": {
+        "role": "secondary",
+        "displayName": "Light Blue",
+        "canonical": "#60a5fa",
+        "tonalRamp": [
+          "oklch(15% 0.0455 267.935)",
+          "oklch(26% 0.0789 267.935)",
+          "oklch(38% 0.1472 265.525)",
+          "oklch(50% 0.2434 264.067)",
+          "oklch(62% 0.2152 259.934)",
+          "oklch(74% 0.1456 253.715)",
+          "oklch(86% 0.0510 253.430)",
+          "oklch(95% 0.0059 255.120)"
+        ]
+      },
+      "blue": {
+        "role": "secondary",
+        "displayName": "Blue",
+        "canonical": "#3b82f6",
+        "tonalRamp": [
+          "oklch(15% 0.0455 267.935)",
+          "oklch(26% 0.0789 267.935)",
+          "oklch(38% 0.1472 265.525)",
+          "oklch(50% 0.2434 264.067)",
+          "oklch(62% 0.2152 259.934)",
+          "oklch(74% 0.1456 253.715)",
+          "oklch(86% 0.0510 253.430)",
+          "oklch(95% 0.0059 255.120)"
+        ]
+      },
+      "green": {
+        "role": "secondary",
+        "displayName": "Green",
+        "canonical": "#22c55e",
+        "tonalRamp": [
+          "oklch(15% 0.0325 152.934)",
+          "oklch(26% 0.0563 152.934)",
+          "oklch(38% 0.0919 152.576)",
+          "oklch(50% 0.1420 150.499)",
+          "oklch(62% 0.1912 149.274)",
+          "oklch(74% 0.2165 150.104)",
+          "oklch(86% 0.1108 154.068)",
+          "oklch(95% 0.0142 156.500)"
+        ]
+      },
+      "yellow": {
+        "role": "secondary",
+        "displayName": "Yellow",
+        "canonical": "#eab308",
+        "tonalRamp": [
+          "oklch(15% 0.0330 53.813)",
+          "oklch(26% 0.0572 53.813)",
+          "oklch(38% 0.0862 56.525)",
+          "oklch(50% 0.1205 63.302)",
+          "oklch(62% 0.1490 71.323)",
+          "oklch(74% 0.1734 81.120)",
+          "oklch(86% 0.1375 92.868)",
+          "oklch(95% 0.0297 101.835)"
+        ]
+      },
+      "red": {
+        "role": "secondary",
+        "displayName": "Red",
+        "canonical": "#ef4444",
+        "tonalRamp": [
+          "oklch(15% 0.0460 26.042)",
+          "oklch(26% 0.0803 26.037)",
+          "oklch(38% 0.1353 25.760)",
+          "oklch(50% 0.2100 27.467)",
+          "oklch(62% 0.2393 25.896)",
+          "oklch(74% 0.1643 21.300)",
+          "oklch(86% 0.0552 18.736)",
+          "oklch(95% 0.0061 17.582)"
+        ]
+      },
+      "emerald": {
+        "role": "secondary",
+        "displayName": "Emerald",
+        "canonical": "oklch(76.5% 0.177 163.223)",
+        "tonalRamp": [
+          "oklch(15% 0.0255 172.552)",
+          "oklch(26% 0.0442 172.552)",
+          "oklch(38% 0.0777 168.865)",
+          "oklch(50% 0.1156 165.749)",
+          "oklch(62% 0.1510 163.046)",
+          "oklch(74% 0.1745 162.954)",
+          "oklch(86% 0.0913 164.771)",
+          "oklch(95% 0.0130 163.051)"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Amber",
+        "canonical": "oklch(82.8% 0.189 84.429)",
+        "tonalRamp": [
+          "oklch(15% 0.0385 45.635)",
+          "oklch(26% 0.0667 45.635)",
+          "oklch(38% 0.1032 45.836)",
+          "oklch(50% 0.1456 47.122)",
+          "oklch(62% 0.1724 54.456)",
+          "oklch(74% 0.1855 66.768)",
+          "oklch(86% 0.1235 88.932)",
+          "oklch(95% 0.0196 95.658)"
+        ]
+      },
+      "violet": {
+        "role": "secondary",
+        "displayName": "Violet",
+        "canonical": "oklch(60.6% 0.25 292.717)",
+        "tonalRamp": [
+          "oklch(15% 0.0705 291.089)",
+          "oklch(26% 0.1222 291.089)",
+          "oklch(38% 0.1890 293.745)",
+          "oklch(50% 0.2720 292.658)",
+          "oklch(62% 0.2402 292.837)",
+          "oklch(74% 0.1579 293.551)",
+          "oklch(86% 0.0554 293.401)",
+          "oklch(95% 0.0064 294.364)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "Live CPU and Memory percentages with tabular numerals."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Page titles and network rates."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Settings section names and regular button captions."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Machine and service names and standard input text."
+      },
+      "field-mobile": {
+        "displayName": "Field Mobile",
+        "purpose": "Text inputs below 768px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Metric captions, supporting values and helper text."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Navigation, compact actions and status badges."
+      },
+      "identifier": {
+        "displayName": "Identifier",
+        "purpose": "Monospace VMIDs in the picker."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-xs",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "Inputs, outlined buttons and selects."
+      },
+      {
+        "name": "shadow-sm",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "purpose": "Cards on Pure Black."
+      },
+      {
+        "name": "shadow-md",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "Select menu and drag preview."
+      },
+      {
+        "name": "shadow-lg",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "TV toolbar."
+      },
+      {
+        "name": "shadow-xl",
+        "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+        "purpose": "Machine picker, command palette and TV settings."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Control and chart transitions."
+      },
+      {
+        "name": "controls",
+        "value": "150ms",
+        "purpose": "Control transitions and CPU detail fade."
+      },
+      {
+        "name": "ring-value",
+        "value": "600ms ease",
+        "purpose": "Usage ring dash offset."
+      },
+      {
+        "name": "ring-color",
+        "value": "300ms ease",
+        "purpose": "Usage ring stroke color."
+      },
+      {
+        "name": "sparkline",
+        "value": "350ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Horizontal shift when the number of samples increases."
+      },
+      {
+        "name": "bar",
+        "value": "500ms",
+        "purpose": "Swap and process bars."
+      },
+      {
+        "name": "progress",
+        "value": "700ms",
+        "purpose": "Disk progress and System Health segment colors."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "40rem"
+      },
+      {
+        "name": "md",
+        "value": "48rem"
+      },
+      {
+        "name": "lg",
+        "value": "64rem"
+      },
+      {
+        "name": "xl",
+        "value": "80rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Apply a settings change.",
+      "html": "<button class=\"ds-button-primary\" type=\"button\">Save</button>",
+      "css": ".ds-button-primary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: 8px; height: 36px; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--primary, #fafafa); color: var(--primary-foreground, #18181b); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font: 500 14px/20px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; white-space: nowrap; cursor: pointer; transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1); }\n.ds-button-primary:hover:not(:disabled), .ds-button-primary:active:not(:disabled) { background: color-mix(in oklab, var(--primary, #fafafa) 90%, transparent); }\n.ds-button-primary:focus-visible { outline: none; border-color: var(--ring, #a1a1aa); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #a1a1aa) 50%, transparent); }\n.ds-button-primary[aria-invalid=\"true\"] { border-color: var(--destructive, #f87171); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive, #f87171) 40%, transparent); }\n.ds-button-primary:disabled { pointer-events: none; opacity: .5; }"
+    },
+    {
+      "name": "Outline button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Enter layout editing from the Live toolbar.",
+      "html": "<button class=\"ds-button-outline\" type=\"button\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/></svg>Edit layout</button>",
+      "css": ".ds-button-outline { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--input, rgb(255 255 255 / 16%)); border-radius: 8px; background: color-mix(in oklab, var(--input, rgb(255 255 255 / 16%)) 30%, transparent); color: oklch(96.7% 0.001 286.375); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font: 500 12px/16px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; white-space: nowrap; cursor: pointer; transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }\n.ds-button-outline:hover:not(:disabled), .ds-button-outline:active:not(:disabled) { background: color-mix(in oklab, var(--input, rgb(255 255 255 / 16%)) 50%, transparent); color: var(--foreground, #fafafa); }\n.ds-button-outline:focus-visible { outline: none; border-color: var(--ring, #a1a1aa); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #a1a1aa) 50%, transparent), 0 1px 2px 0 rgb(0 0 0 / 0.05); }\n.ds-button-outline[aria-invalid=\"true\"] { border-color: var(--destructive, #f87171); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive, #f87171) 40%, transparent), 0 1px 2px 0 rgb(0 0 0 / 0.05); }\n.ds-button-outline:disabled { pointer-events: none; opacity: .5; }"
+    },
+    {
+      "name": "Secondary button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Keep the current view visible while other tabs stay quiet.",
+      "html": "<button class=\"ds-button-secondary\" type=\"button\" aria-current=\"page\">Live</button>",
+      "css": ".ds-button-secondary { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--secondary, #27272a); color: var(--foreground, #fafafa); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font: 500 12px/16px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; white-space: nowrap; cursor: pointer; transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1); }\n.ds-button-secondary:hover:not(:disabled), .ds-button-secondary:active:not(:disabled) { background: color-mix(in oklab, var(--secondary, #27272a) 80%, transparent); }\n.ds-button-secondary:focus-visible { outline: none; border-color: var(--ring, #a1a1aa); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #a1a1aa) 50%, transparent); }\n.ds-button-secondary[aria-invalid=\"true\"] { border-color: var(--destructive, #f87171); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive, #f87171) 40%, transparent); }\n.ds-button-secondary:disabled { pointer-events: none; opacity: .5; }"
+    },
+    {
+      "name": "Ghost button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Open Health API settings from the Health card.",
+      "html": "<button class=\"ds-button-ghost\" type=\"button\">Manage</button>",
+      "css": ".ds-button-ghost { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: 4px; height: 24px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--foreground, #fafafa); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font: 500 12px/16px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; white-space: nowrap; cursor: pointer; transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1); }\n.ds-button-ghost:hover:not(:disabled), .ds-button-ghost:active:not(:disabled) { background: color-mix(in oklab, var(--accent, #303034) 50%, transparent); }\n.ds-button-ghost:focus-visible { outline: none; border-color: var(--ring, #a1a1aa); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #a1a1aa) 50%, transparent); }\n.ds-button-ghost[aria-invalid=\"true\"] { border-color: var(--destructive, #f87171); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive, #f87171) 40%, transparent); }\n.ds-button-ghost:disabled { pointer-events: none; opacity: .5; }"
+    },
+    {
+      "name": "Link button",
+      "kind": "button",
+      "refersTo": "button-link",
+      "description": "Retry loading checks beside an inline error.",
+      "html": "<button class=\"ds-button-link\" type=\"button\">Reload checks</button>",
+      "css": ".ds-button-link { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: 4px; height: 24px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--foreground, #fafafa); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font: 500 12px/16px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; white-space: nowrap; cursor: pointer; transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1); text-decoration: underline; text-underline-offset: 4px; }\n.ds-button-link:hover:not(:disabled), .ds-button-link:active:not(:disabled) { text-decoration: underline; }\n.ds-button-link:focus-visible { outline: none; border-color: var(--ring, #a1a1aa); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #a1a1aa) 50%, transparent); }\n.ds-button-link[aria-invalid=\"true\"] { border-color: var(--destructive, #f87171); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive, #f87171) 40%, transparent); }\n.ds-button-link:disabled { pointer-events: none; opacity: .5; }"
+    },
+    {
+      "name": "Destructive button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Confirm removal of the saved Tuya key.",
+      "html": "<button class=\"ds-button-destructive\" type=\"button\">Confirm disconnect</button>",
+      "css": ".ds-button-destructive { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: 8px; height: 36px; padding: 8px 16px; border: 0; border-radius: 8px; background: color-mix(in oklab, var(--destructive, #f87171) 60%, transparent); color: #fff; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font: 500 14px/20px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; white-space: nowrap; cursor: pointer; transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1); }\n.ds-button-destructive:hover:not(:disabled), .ds-button-destructive:active:not(:disabled) { background: color-mix(in oklab, var(--destructive, #f87171) 90%, transparent); }\n.ds-button-destructive:focus-visible { outline: none; border-color: var(--ring, #a1a1aa); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive, #f87171) 40%, transparent); }\n.ds-button-destructive[aria-invalid=\"true\"] { border-color: var(--destructive, #f87171); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive, #f87171) 40%, transparent); }\n.ds-button-destructive:disabled { pointer-events: none; opacity: .5; }"
+    },
+    {
+      "name": "Text input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Local display name in machine settings. The placeholder is an example hostname.",
+      "html": "<input aria-label=\"Local display name\" class=\"ds-input\" placeholder=\"lab\" maxlength=\"64\" autocomplete=\"off\">",
+      "css": ".ds-input { box-sizing: border-box; display: block; width: 100%; min-width: 0; height: 36px; padding: 4px 12px; border: 1px solid var(--input, rgb(255 255 255 / 16%)); border-radius: 8px; background: color-mix(in oklab, var(--input, rgb(255 255 255 / 16%)) 30%, transparent); color: oklch(96.7% 0.001 286.375); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font: 400 16px/24px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1); }\n.ds-input::placeholder { color: var(--muted-foreground, #a1a1aa); }\n.ds-input::selection { color: var(--primary-foreground, #18181b); background: var(--primary, #fafafa); }\n@media (min-width: 48rem) { .ds-input { font-size: 14px; line-height: 20px; } }\n.ds-input:hover:not(:disabled), .ds-input:active:not(:disabled) { cursor: text; }\n.ds-input:focus-visible { outline: none; border-color: var(--ring, #a1a1aa); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #a1a1aa) 50%, transparent), 0 1px 2px 0 rgb(0 0 0 / 0.05); }\n.ds-input[aria-invalid=\"true\"] { border-color: var(--destructive, #f87171); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive, #f87171) 40%, transparent), 0 1px 2px 0 rgb(0 0 0 / 0.05); }\n.ds-input:disabled { pointer-events: none; opacity: .5; }"
+    },
+    {
+      "name": "Machine navigation",
+      "kind": "nav",
+      "refersTo": "machine-navigation",
+      "description": "A sample local machine, the selected view and the command palette trigger.",
+      "html": "<nav aria-label=\"Machines\" class=\"ds-nav\">\n  <button class=\"ds-picker\" type=\"button\" role=\"combobox\" aria-label=\"Select machine\" aria-expanded=\"false\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 16V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11m16 0 1.28 2.55A1 1 0 0 1 20.38 20H3.62a1 1 0 0 1-.9-1.45L4 16Zm-16 0h16\"/></svg><span class=\"ds-machine\">lab</span><span class=\"ds-kind\">Local</span><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></button>\n  <div class=\"ds-tabs\"><button type=\"button\" class=\"ds-tab\" aria-current=\"page\">Live</button><button type=\"button\" class=\"ds-tab\">Details</button><button type=\"button\" class=\"ds-tab\">History</button><button type=\"button\" class=\"ds-tab\">All machines</button><button type=\"button\" class=\"ds-tab\">Alerts</button><button type=\"button\" class=\"ds-tab ds-search\" aria-label=\"Command palette\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.35-4.35\"/></svg><kbd class=\"ds-keys\">⌘K</kbd></button></div>\n</nav>",
+      "css": ".ds-nav { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; width: 100%; padding-top: 16px; color: oklch(96.7% 0.001 286.375); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; }\n.ds-picker, .ds-tab { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; gap: 6px; flex: none; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; color: inherit; background: transparent; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font: 500 12px/16px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; white-space: nowrap; cursor: pointer; transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1); }\n.ds-picker { width: 100%; max-width: 100%; height: 36px; padding: 8px 12px; justify-content: flex-start; gap: 8px; background: color-mix(in oklab, var(--input, rgb(255 255 255 / 16%)) 30%, transparent); border: 1px solid var(--input, rgb(255 255 255 / 16%)); font-size: 14px; line-height: 20px; font-weight: 400; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }\n.ds-picker svg { color: var(--muted-foreground, #a1a1aa); flex: none; }\n.ds-machine { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.ds-kind { margin-left: auto; color: var(--muted-foreground, #a1a1aa); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font: 400 12px/16px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; }\n.ds-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }\n.ds-search { margin-left: auto; color: var(--muted-foreground, #a1a1aa); padding: 0 10px; }\n.ds-keys { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font: 500 12px/16px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", monospace; display: none; }\n.ds-tab[aria-current=\"page\"] { color: var(--foreground, #fafafa); background: var(--secondary, #27272a); }\n.ds-tab[aria-current=\"page\"]:hover, .ds-tab[aria-current=\"page\"]:active { background: color-mix(in oklab, var(--secondary, #27272a) 80%, transparent); }\n@media (min-width: 40rem) { .ds-tab { padding: 0 12px; } .ds-search { padding: 0 10px; } }\n@media (min-width: 48rem) { .ds-nav { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; } .ds-picker { width: 14rem; } .ds-tabs { flex-basis: 20rem; } }\n@media (min-width: 64rem) { .ds-picker { width: 16rem; } .ds-keys { display: inline; } }\n.ds-picker:hover:not(:disabled), .ds-picker:active:not(:disabled) { background: color-mix(in oklab, var(--input, rgb(255 255 255 / 16%)) 50%, transparent); }\n.ds-picker:focus-visible { outline: none; border-color: var(--ring, #a1a1aa); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #a1a1aa) 50%, transparent), 0 1px 2px 0 rgb(0 0 0 / 0.05); }\n.ds-picker[aria-invalid=\"true\"] { border-color: var(--destructive, #f87171); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive, #f87171) 40%, transparent), 0 1px 2px 0 rgb(0 0 0 / 0.05); }\n.ds-picker:disabled { pointer-events: none; opacity: .5; }\n.ds-tab:where(:not([aria-current])):hover:not(:disabled), .ds-tab:where(:not([aria-current])):active:not(:disabled) { background: color-mix(in oklab, var(--accent, #303034) 50%, transparent); color: var(--foreground, #fafafa); }\n.ds-tab:where(:not([aria-current])):focus-visible { outline: none; border-color: var(--ring, #a1a1aa); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #a1a1aa) 50%, transparent); }\n.ds-tab:where(:not([aria-current]))[aria-invalid=\"true\"] { border-color: var(--destructive, #f87171); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive, #f87171) 40%, transparent); }\n.ds-tab:where(:not([aria-current])):disabled { pointer-events: none; opacity: .5; }\n.ds-tab[aria-current]:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #a1a1aa) 50%, transparent); }"
+    },
+    {
+      "name": "HTTP status badge",
+      "kind": "chip",
+      "refersTo": "badge-outline",
+      "description": "An example response code in the Health list.",
+      "html": "<span class=\"ds-badge\">200</span>",
+      "css": ".ds-badge { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; padding: 2px 8px; box-sizing: border-box; border: 1px solid var(--border, rgb(255 255 255 / 8%)); border-radius: calc(infinity * 1px); color: var(--foreground, #fafafa); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font: 500 12px/16px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1); }\na.ds-badge:hover, a.ds-badge:active { background: var(--accent, #303034); }\n.ds-badge:focus-visible { outline: none; border-color: var(--ring, #a1a1aa); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #a1a1aa) 50%, transparent); }"
+    },
+    {
+      "name": "CPU card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Example readings on the collapsed CPU card. The ring shows utilization and the line shows the trend.",
+      "html": "<article class=\"ds-card\" aria-label=\"CPU\">\n  <div class=\"ds-summary\">\n    <svg width=\"52\" height=\"52\" viewBox=\"0 0 52 52\" aria-hidden=\"true\" fill=\"none\" stroke-width=\"4\">\n      <circle cx=\"26\" cy=\"26\" r=\"24\" stroke=\"#ffffff10\"/>\n      <circle transform=\"rotate(-90 26 26)\" cx=\"26\" cy=\"26\" r=\"24\" stroke=\"#22c55e\" stroke-linecap=\"round\" stroke-dasharray=\"150.79645\" stroke-dashoffset=\"101.9384\"/>\n    </svg>\n    <div class=\"ds-data\">\n      <div class=\"ds-labels\"><span>CPU</span><span>8 cores</span></div>\n      <div class=\"ds-reading\">32.4<span class=\"ds-unit\">%</span></div>\n      <svg class=\"ds-spark\" width=\"100%\" height=\"16\" aria-hidden=\"true\" viewBox=\"0 0 80 16\" preserveAspectRatio=\"none\"><path d=\"M0 6 C6 6 6 4 11 4 S17 7 23 7 S28 2 34 2 S40 7 46 7 S51 4 57 4 S63 6 69 6 S74 5 80 5\" stroke=\"#3b82f6\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\".85\" fill=\"none\" vector-effect=\"non-scaling-stroke\"/></svg>\n    </div>\n  </div>\n  <div class=\"ds-details\"><div class=\"ds-pair\"><span>Load 1m</span><span>1.20</span></div><div class=\"ds-pair\"><span>Load 5m</span><span>0.86</span></div><div class=\"ds-pair\"><span>Load 15m</span><span>0.62</span></div><div class=\"ds-pair\"><span>Temp</span><span>42°C</span></div></div>\n  <button type=\"button\" aria-label=\"CPU cores\" aria-expanded=\"false\" class=\"ds-expand\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></button>\n</article>",
+      "css": ".ds-card { position: relative; width: 100%; min-width: 0; box-sizing: border-box; background: var(--card, var(--background, #000)); color: var(--card-foreground, var(--foreground, #fafafa)); padding: 16px; border: 2px solid var(--border, rgb(255 255 255 / 8%)); border-radius: 14px; box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font: 400 12px/16px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; }\n.ds-card:hover { border-color: rgb(255 255 255 / 20%); }\n.ds-summary { display: flex; align-items: center; gap: 16px; }\n.ds-data { flex: 1; min-width: 0; }\n.ds-labels, .ds-pair { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; color: oklch(70.5% 0.015 286.067); }\n.ds-labels { padding-right: 24px; }\n.ds-reading { font-size: 24px; font-weight: 600; line-height: 30px; color: white; font-variant-numeric: tabular-nums; }\n.ds-unit { margin-left: 2px; font-size: 14px; line-height: 20px; color: oklch(70.5% 0.015 286.067); }\n.ds-spark { display: block; overflow: hidden; }\n.ds-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / 6%); font-variant-numeric: tabular-nums; }\n.ds-expand { position: absolute; inset: 0; cursor: pointer; color: var(--muted-foreground, #a1a1aa); background: transparent; border: 0; padding: 0; border-radius: 14px; }\n.ds-expand svg { position: absolute; right: 16px; top: 16px; }\n.ds-expand:hover, .ds-expand:active { color: var(--foreground, #fafafa); }\n.ds-expand:focus-visible { outline: 2px solid var(--ring, #a1a1aa); }\n.ds-expand[aria-expanded=\"true\"] svg { transform: rotate(180deg); }\n@media (prefers-reduced-motion: no-preference) { .ds-expand svg { transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1); } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Server Monitor",
+    "overview": "The dashboard stays quiet so a change in a reading is easy to spot. On the CPU card, the number gives the current percentage, the ring shows how much capacity is in use and the line shows whether usage is rising. The unit stays beside the value, even on a phone.\n\nCards share the black page background. A fine outline separates adjacent measurements. A menu gets a lighter surface when it opens above them. This keeps the selected machine and its readings easy to find as the screen fills up.",
+    "keyCharacteristics": [
+      "Pure Black panels with low-contrast borders.",
+      "Bright tabular readings with smaller units and muted labels.",
+      "Equal heights within a row and independent heights between rows.",
+      "Line-only graphs with color tied to the measurement.",
+      "Visible depth reserved for floating controls."
+    ],
+    "rules": [
+      {
+        "name": "The Usage Ring Rule",
+        "body": "A CPU or Memory ring is Green through 50%, Blue above 50%, Yellow above 75% and Red above 90%. The number stays White through 75%, turns yellow above 75% and red above 90%. System Health uses the opposite direction. Its ten segments are red below 50, yellow from 50 to below 75 and emerald at 75 or higher.",
+        "section": "colors"
+      },
+      {
+        "name": "The Panel Border Rule",
+        "body": "A resting card should be easy to distinguish by its border alone. Its black shadow blends into the black canvas. Floating menus use Charcoal, a separate outline and a larger shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the 48px header above the scroll area and align its edges with the content.",
+      "Do match card heights within each row and leave 16px between cards.",
+      "Do keep names, values and units aligned when readings change.",
+      "Do show a dash for an unavailable power reading and preserve a measured 0.0 W."
+    ],
+    "donts": [
+      "Don't brighten resting cards to separate them from the Pure Black canvas.",
+      "Don't add gradients, filled areas, shadows or glow to sparklines.",
+      "Don't outline every navigation tab or let the header cover the first row.",
+      "Don't shrink the Ping plot to make room for axis labels."
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useMonitorNavigation } from "@/hooks/useMonitorNavigation";
 import { Dialog } from "radix-ui";
 import { Search, Server, ArrowRight, X } from "lucide-react";
 import {
@@ -39,7 +39,7 @@ export function CommandPalette({
 }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
-  const router = useRouter();
+  const navigate = useMonitorNavigation();
   const { machines: data, error } = useMachines();
   const current = data?.find((n) => n.ID === id);
   const base = "/dashboard?node=" + encodeURIComponent(id);
@@ -89,7 +89,7 @@ export function CommandPalette({
     ) {
       window.history.replaceState(null, "", target);
       window.dispatchEvent(new Event("monitor:edit-layout"));
-    } else router.push(target);
+    } else navigate(target);
   }
   const nav: Action[] = [
     ["Dashboard", "หน้าหลัก live", base],
@@ -139,6 +139,12 @@ export function CommandPalette({
       "/settings#machines",
     ],
     ["Health API", "ตรวจสอบสถานะ", "/settings#health-checks"],
+    [
+      "Power settings",
+      "ไฟฟ้า กำลังไฟ ปลั๊ก tuya watts",
+      "/settings#power-settings",
+    ],
+    ["Passkeys", "พาสคีย์ ลงชื่อเข้าใช้ passkey", "/settings#passkeys"],
     ["Notifications", "การแจ้งเตือน ntfy", "/settings#notifications-title"],
   ];
   function group(title: string, items: Action[]) {
@@ -166,12 +172,16 @@ export function CommandPalette({
         <Button
           variant="ghost"
           size={tv ? "icon" : "sm"}
-          aria-label="Command palette"
           title="Search (⌘K / Ctrl+K)"
           aria-keyshortcuts="Meta+K Control+K"
-          className={tv ? "" : "ml-auto text-muted-foreground"}
+          className={
+            tv
+              ? ""
+              : "ml-auto text-muted-foreground max-lg:size-9 max-lg:p-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          }
         >
           <Search />
+          <span className="sr-only">Command palette</span>
           {!tv && <kbd className="hidden text-xs lg:inline">⌘K</kbd>}
         </Button>
       </Dialog.Trigger>
@@ -185,11 +195,11 @@ export function CommandPalette({
           <Command loop label="Search machines and commands">
             <CommandInput
               placeholder="Search machines, IP or commands…"
-              className="pr-9"
+              className="pr-9 max-md:pr-11"
             />
             <Dialog.Close asChild>
               <Button
-                className="absolute top-0 right-1"
+                className="absolute top-0 right-1 max-md:size-11"
                 size="icon"
                 variant="ghost"
                 aria-label="Close search"

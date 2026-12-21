@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  compareNames,
   initialMachine,
   inventory,
   localLabel,
@@ -79,5 +80,24 @@ test("default machine falls back to Local when missing and supports Linux-only i
   expect(machineGroups(standalone).map((g) => g.heading)).toEqual([
     "Local",
     "Linux servers",
+  ]);
+});
+
+test("overview sorts by display name including aliases and breaks ties by ID", () => {
+  const nodes = inventory(
+    [
+      { ID: "lab.lxc.104", Name: "Zebra" },
+      { ID: "lab.lxc.105", Name: "Alpha" },
+      { ID: "lab.lxc.106", Name: "alpha" },
+      { ID: "db10", Name: "" },
+    ],
+    "db2",
+  );
+  expect(nodes.sort(compareNames).map((n) => n.ID)).toEqual([
+    "lab.lxc.105",
+    "lab.lxc.106",
+    "local",
+    "db10",
+    "lab.lxc.104",
   ]);
 });
