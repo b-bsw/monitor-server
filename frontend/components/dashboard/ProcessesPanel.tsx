@@ -1,10 +1,14 @@
 "use client";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useMemo } from "react";
 import { formatBytes } from "@/lib/format";
 import type { ProcessInfo } from "@/types";
 
 type SortKey = "cpu_percent" | "mem_rss" | "name" | "pid";
+
+const processRow =
+  "grid grid-cols-[minmax(0,1fr)_4.5rem_5rem_4rem] items-center gap-2 @max-[19rem]:grid-cols-3 @max-[19rem]:gap-1";
 
 const COLS: { key: SortKey; label: string; align: "left" | "right" }[] = [
   { key: "name", label: "Process", align: "left" },
@@ -38,26 +42,35 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
     }
   }
 
+  const SortArrow = asc ? ArrowUp : ArrowDown;
   const maxCpu = Math.max(...sorted.map((p) => p.cpu_percent), 1);
   const maxMem = Math.max(...sorted.map((p) => p.mem_rss), 1);
 
   return (
     <div className="h-full flex flex-col">
       {/* Header row */}
-      <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,4rem)] items-center gap-2 @max-[17rem]:grid-cols-3 @max-[17rem]:gap-1 @max-[11rem]:flex @max-[11rem]:flex-wrap @max-[11rem]:gap-x-3 mb-2">
+      <div
+        className={`${processRow} @max-[11rem]:flex @max-[11rem]:flex-wrap @max-[11rem]:gap-x-3 mb-2`}
+      >
         {COLS.map((col) => (
           <Button
             variant="ghost"
             size="xs"
             key={col.key}
+            aria-pressed={sortKey === col.key}
             onClick={() => handleSort(col.key)}
-            className={`px-0 gap-0 text-xs transition-colors cursor-pointer select-none
-              ${col.key === "name" ? "min-w-0 justify-start @max-[17rem]:col-span-full" : "min-w-0 justify-end"}
+            className={`px-0 gap-0 text-xs pointer-coarse:min-h-10 transition-colors cursor-pointer select-none
+              ${col.align === "left" ? "min-w-0 justify-start @max-[19rem]:col-span-full" : "min-w-0 justify-end"}
               ${sortKey === col.key ? "text-zinc-300" : "text-zinc-400 hover:text-white"}`}
           >
             {col.label}
             {sortKey === col.key && (
-              <span className="ml-0.5">{asc ? "↑" : "↓"}</span>
+              <>
+                <SortArrow className="ml-0.5 size-3" aria-hidden="true" />
+                <span className="sr-only">
+                  {asc ? " ascending" : " descending"}
+                </span>
+              </>
             )}
           </Button>
         ))}
@@ -69,11 +82,8 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
           <p className="text-sm text-muted-foreground">No process data</p>
         )}
         {sorted.map((p) => (
-          <div
-            key={p.pid}
-            className="grid grid-cols-[minmax(0,1fr)_repeat(3,4rem)] items-center gap-2 @max-[17rem]:grid-cols-3 @max-[17rem]:gap-1 @max-[11rem]:grid-cols-1 group"
-          >
-            <div className="min-w-0 @max-[17rem]:col-span-full">
+          <div key={p.pid} className={`${processRow} @max-[11rem]:grid-cols-1`}>
+            <div className="min-w-0 @max-[19rem]:col-span-full">
               <div className="flex items-center gap-2">
                 <span
                   title={p.name}
@@ -87,14 +97,14 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
                 {/* CPU bar */}
                 <div className="relative h-0.5 flex-1 rounded-full bg-white/8 overflow-hidden">
                   <div
-                    className="absolute inset-y-0 left-0 rounded-full bg-blue-500 transition-all duration-500"
+                    className="absolute inset-y-0 left-0 rounded-full bg-blue-500 motion-safe:transition-[width] motion-safe:duration-500"
                     style={{ width: `${(p.cpu_percent / maxCpu) * 100}%` }}
                   />
                 </div>
                 {/* Mem bar */}
                 <div className="relative h-0.5 flex-1 rounded-full bg-white/8 overflow-hidden">
                   <div
-                    className="absolute inset-y-0 left-0 rounded-full bg-violet-500 transition-all duration-500"
+                    className="absolute inset-y-0 left-0 rounded-full bg-violet-500 motion-safe:transition-[width] motion-safe:duration-500"
                     style={{ width: `${(p.mem_rss / maxMem) * 100}%` }}
                   />
                 </div>

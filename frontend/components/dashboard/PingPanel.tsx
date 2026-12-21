@@ -38,25 +38,16 @@ export function PingPanel() {
           : chartColors.red;
   const currentColor =
     current === null
-      ? "text-red-400"
+      ? "text-muted-foreground"
       : current < 20
         ? "text-green-400"
         : current < 100
           ? "text-yellow-400"
           : "text-red-400";
-  const showOverlay = !hasData && !running;
+  const showOverlay = sent === 0 && !running;
 
   return (
     <div className="h-full flex flex-col relative">
-      {/* overlay */}
-      {showOverlay && (
-        <div className="absolute -inset-4 flex items-center justify-center bg-black/10 backdrop-blur-xs z-10 rounded-xl">
-          <Button variant="outline" onClick={start}>
-            ping
-          </Button>
-        </div>
-      )}
-
       <div className="flex flex-wrap items-center justify-between gap-y-1 pb-3 border-b border-white/5">
         <div className="flex flex-wrap items-center gap-1.5">
           <ArrowUpRight size={14} className={currentColor} />
@@ -69,8 +60,8 @@ export function PingPanel() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {!hasData && !running ? (
-            <span className="text-xs text-zinc-400">N/A</span>
+          {showOverlay ? (
+            <span className="text-xs text-zinc-400">—</span>
           ) : (
             <span className="text-sm font-semibold tabular-nums text-white">
               {current !== null ? current.toFixed(1) : "—"}
@@ -83,46 +74,68 @@ export function PingPanel() {
                 variant="outline"
                 size="xs"
                 onClick={stop}
-                className="hover:text-red-400"
+                className="hover:text-red-400 pointer-coarse:min-h-10"
               >
                 stop
               </Button>
             ) : (
-              <Button variant="outline" size="xs" onClick={start}>
+              <Button
+                variant="outline"
+                size="xs"
+                className="pointer-coarse:min-h-10"
+                onClick={start}
+              >
                 ping
               </Button>
             ))}
         </div>
       </div>
 
-      <div className="flex-1 flex items-stretch gap-10 @max-[14rem]:gap-2 py-3 w-full overflow-hidden">
-        <div className="flex-1 min-w-0">
-          <Sparkline
-            data={latencies}
-            width={280}
-            height={SPARK_HEIGHT}
-            color={sparkColor}
-            maxOverride={yMax}
-          />
-        </div>
-        <div
-          className="relative w-16 text-xs text-zinc-400 tabular-nums leading-none shrink-0"
-          style={{ height: SPARK_HEIGHT }}
-        >
-          {yLabels.map((v) => (
-            <span
-              key={v}
-              className="absolute right-0 -translate-y-1/2"
-              style={{ top: sparklineY(v, yMax, SPARK_HEIGHT) }}
+      <div className="relative flex flex-1 flex-col">
+        {showOverlay && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/10 backdrop-blur-xs">
+            <Button
+              variant="outline"
+              className="pointer-coarse:min-h-11"
+              onClick={start}
             >
-              {v}ms
-            </span>
-          ))}
+              ping
+            </Button>
+          </div>
+        )}
+        <div
+          aria-hidden={showOverlay}
+          className="flex-1 flex items-stretch gap-10 @max-[14rem]:gap-2 py-3 w-full overflow-hidden"
+        >
+          <div className="flex-1 min-w-0">
+            <Sparkline
+              data={latencies}
+              width={280}
+              height={SPARK_HEIGHT}
+              color={sparkColor}
+              maxOverride={yMax}
+            />
+          </div>
+          <div
+            className="relative w-16 text-xs text-zinc-400 tabular-nums leading-none shrink-0"
+            style={{ height: SPARK_HEIGHT }}
+          >
+            {yLabels.map((v) => (
+              <span
+                key={v}
+                className="absolute right-0 -translate-y-1/2"
+                style={{ top: sparklineY(v, yMax, SPARK_HEIGHT) }}
+              >
+                {v}ms
+              </span>
+            ))}
+          </div>
         </div>
-      </div>
 
-      {
-        <div className="grid grid-cols-4 @max-[14rem]:grid-cols-2 @max-[8rem]:grid-cols-1 gap-2 pt-2 border-t border-white/5">
+        <div
+          aria-hidden={showOverlay}
+          className="grid grid-cols-4 @max-[14rem]:grid-cols-2 @max-[8rem]:grid-cols-1 gap-2 pt-2 border-t border-white/5"
+        >
           {[
             { label: "min", val: ms(min) },
             { label: "avg", val: ms(avg) },
@@ -135,7 +148,7 @@ export function PingPanel() {
             </div>
           ))}
         </div>
-      }
+      </div>
     </div>
   );
 }

@@ -26,18 +26,18 @@ export function DockerPanel({ containers, onRefresh, refreshing, error }: {
           {failed.length > 0 && (
             <span className="text-xs text-red-400 font-medium">{failed.length} failed</span>
           )}
-          <span className="text-xs text-zinc-400">{running}/{containers.length}</span>
+          <span className="text-xs text-zinc-400 tabular-nums">{running}/{containers.length}</span>
           {onRefresh && <span className="relative group/tip">
             <Button variant="ghost" size="icon-sm"
               type="button"
               aria-label="Refresh Docker containers"
               disabled={refreshing}
               onClick={() => void onRefresh()}
-              className="text-muted-foreground"
+              className="text-muted-foreground pointer-coarse:size-11"
             >
               <RefreshCw aria-hidden="true" className={`h-3.5 w-3.5 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`} />
             </Button>
-            <span role="tooltip" className="pointer-events-none absolute right-0 bottom-full mb-1 z-10 whitespace-nowrap rounded bg-zinc-800 px-2 py-1 text-[10px] text-zinc-200 opacity-0 group-hover/tip:opacity-100 group-focus-within/tip:opacity-100 transition-opacity">
+            <span role="tooltip" className="pointer-events-none absolute right-0 bottom-full mb-1 z-10 whitespace-nowrap rounded-md border bg-popover px-2 py-1 shadow-md text-xs text-zinc-200 opacity-0 group-hover/tip:opacity-100 group-focus-within/tip:opacity-100 transition-opacity">
               {refreshing ? "Refreshing Docker…" : "Refresh Docker"}
             </span>
           </span>}
@@ -58,9 +58,9 @@ export function DockerPanel({ containers, onRefresh, refreshing, error }: {
                   <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${
                     c.running ? "bg-emerald-400" : isFailed ? "bg-red-500" : "bg-zinc-600"
                   }`} />
-                  <span className="text-sm text-zinc-300 truncate flex-1">{c.name}</span>
+                  <span title={c.name} dir="auto" className="text-sm text-zinc-300 truncate flex-1">{c.name}</span>
                   <span className={`text-xs shrink-0 ${
-                    c.running ? "text-emerald-600" : isFailed ? "text-red-400" : "text-zinc-400"
+                    c.running ? "text-emerald-400" : isFailed ? "text-red-400" : "text-zinc-400"
                   }`}>
                     {isFailed ? "failed" : c.running ? "up" : "down"}
                   </span>
@@ -70,7 +70,7 @@ export function DockerPanel({ containers, onRefresh, refreshing, error }: {
                     {c.ports.map((p, i) => (
                       <span
                         key={`${p.host_port}-${p.internal}-${i}`}
-                        className="text-[10px] text-zinc-400 bg-white/4 rounded px-1.5 py-0.5"
+                        className="text-xs text-zinc-400 tabular-nums bg-white/4 rounded px-1.5 py-0.5"
                       >
                         {p.host_ip && p.host_ip + ":"}{p.host_port}→{p.internal}/{p.proto}
                       </span>
