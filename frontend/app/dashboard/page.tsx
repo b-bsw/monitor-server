@@ -28,6 +28,7 @@ import {
   MachineProvider,
   useMachines,
 } from "@/components/machines/MachineProvider";
+import { readingTime } from "@/lib/readings";
 import { initialMachine } from "@/components/machines/model";
 import { MonitorShell } from "@/components/MonitorShell";
 import { useData } from "@/hooks/useData";
@@ -817,7 +818,12 @@ function OverviewPage({ data }: { data: Overview }) {
 function RemoteLive({ id }: { id: string }) {
   const { data: n, error } = useData<Machine>("/api/nodes/" + id);
   return (
-    <MonitorShell id={id} active="Live" connected={!!n && online(n)}>
+    <MonitorShell
+      id={id}
+      active="Live"
+      status={n?.Status ?? (error ? "unavailable" : "connecting")}
+      updated={n && readingTime(n)}
+    >
       {n ? (
         <MachineCards machine={n} />
       ) : (

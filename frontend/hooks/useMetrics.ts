@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState, useCallback } from "react"
 import { apiFetch, clearToken, getToken, isTokenExpired } from "@/lib/auth"
+import { FRESH_SECONDS, isMetrics, isServices } from "@/lib/readings"
 import type { ContainerInfo, MetricsResponse, ServicesResponse } from "@/types"
 
 const WS_RECONNECT_DELAY = 3_000
@@ -30,8 +31,9 @@ export function useMetrics() {
   const [metrics, setMetrics] = useState<MetricsResponse | null>(null)
   const [services, setServices] = useState<ServicesResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [serviceError, setServiceError] = useState<string | null>(null)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
-  const [connected, setConnected] = useState(false)
+  const [status, setStatus] = useState<"connecting" | "reconnecting" | "live" | "polling">("connecting")
 
   const [dockerRefreshing, setDockerRefreshing] = useState(false)
   const [dockerError, setDockerError] = useState<string | null>(null)
@@ -40,6 +42,7 @@ export function useMetrics() {
 
   // HTTP and WebSocket delivery can arrive out of order across connections.
   const applyServices = useCallback((data: ServicesResponse) => {
+    setServiceError(null)
     setServices((previous) => {
       if (previous && (data.docker_revision ?? 0) < (previous.docker_revision ?? 0)) {
         return { ...data, containers: previous.containers, docker_revision: previous.docker_revision,
@@ -73,129 +76,142 @@ export function useMetrics() {
     }
   }, [])
 
-  const wsRef = useRef<WebSocket | null>(null)
-  const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const reconnectAttempt = useRef(0)
   const [reconnectNonce, setReconnectNonce] = useState(0)
-
-  const fetchServices = useCallback(async () => {
-    try {
-      const data = await apiFetch<ServicesResponse>("/api/services")
-      applyServices(data)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to fetch services")
-    }
-  }, [applyServices])
-
   const reconnect = useCallback(() => {
-    // cancel any pending auto-reconnect
-    if (reconnectTimer.current) {
-      clearTimeout(reconnectTimer.current)
-      reconnectTimer.current = null
-    }
-    // close existing connection
-    if (wsRef.current) {
-      wsRef.current.onclose = null
-      wsRef.current.close()
-    }
-    wsRef.current = null
-    reconnectAttempt.current = 0
+    setStatus("reconnecting")
     setError(null)
     setReconnectNonce((value) => value + 1)
   }, [])
 
   useEffect(() => {
     unmounted.current = false
-    const connect = () => {
-      if (unmounted.current) return
+    const controller = new AbortController()
+    const { signal } = controller
+    let socket: WebSocket | undefined
+    let retry: ReturnType<typeof setTimeout>
+    let silence: ReturnType<typeof setTimeout>
+    let attempts = 0
+    let streaming = false
+    let serviceVersion = 0
+    let servicePending = false
+    let frame = 0
+
+    function scheduleRetry() {
+      if (signal.aborted) return
+      streaming = false
+      setStatus((current) => current === "live" ? "reconnecting" : current)
+      clearTimeout(silence)
+      const base = Math.min(WS_MAX_RECONNECT_DELAY, WS_RECONNECT_DELAY * 2 ** attempts++)
+      retry = setTimeout(connect, base + Math.random() * Math.min(1_000, base * 0.2))
+    }
+
+    function connect() {
       const token = getToken()
-      if (!token) return
+      if (!token || signal.aborted) return
       if (isTokenExpired(token)) {
         clearToken()
         window.location.href = "/login"
         return
       }
 
-      const ws = new WebSocket(getWsUrl(token))
-      wsRef.current = ws
-      ws.onopen = () => {
-        if (unmounted.current) { ws.close(); return }
-        setConnected(true)
-        setError(null)
-        reconnectAttempt.current = 0
+      try {
+        socket = new WebSocket(getWsUrl(token))
+      } catch {
+        scheduleRetry()
+        return
       }
-      ws.onmessage = (ev) => {
+      socket.onclose = scheduleRetry
+      socket.onmessage = (ev) => {
+        if (signal.aborted) return
         try {
-          const parsed: unknown = JSON.parse(ev.data)
-          if (!isWsMessage(parsed)) {
-            setError("Invalid WebSocket response")
-            return
-          }
-          if (parsed.type === "metrics") {
-            setMetrics(parsed.data as MetricsResponse)
+          const msg: unknown = JSON.parse(ev.data)
+          if (!isWsMessage(msg)) throw new Error()
+          if (msg.type === "metrics") {
+            if (!isMetrics(msg.data)) throw new Error()
+            frame++
+            streaming = true
+            attempts = 0
+            setStatus("live")
+            setError(null)
+            setMetrics(msg.data)
             setLastUpdated(new Date())
-          } else if (parsed.type === "services") {
-            applyServices(parsed.data as ServicesResponse)
+            // An open socket can stop sending readings without firing onclose.
+            clearTimeout(silence)
+            silence = setTimeout(() => {
+              streaming = false
+              setStatus("reconnecting")
+            }, (FRESH_SECONDS + 1) * 1000)
+          } else if (msg.type === "services") {
+            if (!isServices(msg.data)) {
+              setServiceError("Invalid service data")
+              return
+            }
+            serviceVersion++
+            applyServices(msg.data)
           }
         } catch {
-          setError("Invalid WebSocket response")
+          setError("Invalid live data")
         }
       }
-      ws.onerror = () => setError("WebSocket error")
-      ws.onclose = () => {
-        setConnected(false)
-        if (!unmounted.current) {
-          const base = Math.min(
-            WS_MAX_RECONNECT_DELAY,
-            WS_RECONNECT_DELAY * 2 ** reconnectAttempt.current,
-          )
-          reconnectAttempt.current++
-          const delay = base + Math.random() * Math.min(1_000, base * 0.2)
-          reconnectTimer.current = setTimeout(connect, delay)
-        }
+    }
+
+    // Share the lifetime of both transports. Late polls cannot replace a newer frame.
+    let pollTimer: ReturnType<typeof setTimeout>
+    const request = (path: string) => apiFetch<unknown>(path, {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+    })
+    async function fetchServices() {
+      if (servicePending) return
+      servicePending = true
+      const version = serviceVersion
+      try {
+        const services = await request("/api/services")
+        if (signal.aborted || serviceVersion !== version) return
+        if (!isServices(services)) throw new Error()
+        applyServices(services)
+      } catch {
+        if (!signal.aborted && serviceVersion === version) setServiceError("Services unavailable")
+      } finally {
+        servicePending = false
       }
+    }
+    async function poll() {
+      if (!streaming) {
+        const version = frame
+        try {
+          const snapshot = await request("/api/metrics")
+          if (!signal.aborted && version === frame) {
+            if (!isMetrics(snapshot)) throw new Error()
+            setStatus("polling")
+            setMetrics(snapshot)
+            setLastUpdated(new Date())
+            setError(null)
+          }
+        } catch {
+          if (!signal.aborted && version === frame) setError("Metrics unavailable")
+        }
+        if (!signal.aborted && !streaming) void fetchServices()
+      }
+      if (!signal.aborted) pollTimer = setTimeout(poll, 5000)
     }
 
     connect()
-    const initialFetch = setTimeout(() => void fetchServices(), 0)
+    void fetchServices()
+    pollTimer = setTimeout(poll, 1200)
     return () => {
       unmounted.current = true
-      clearTimeout(initialFetch)
-      clearTimeout(reconnectTimer.current ?? undefined)
-      const socket = wsRef.current
+      controller.abort()
+      clearTimeout(pollTimer)
+      clearTimeout(silence)
+      clearTimeout(retry)
       if (socket) {
-        socket.onclose = socket.onmessage = socket.onopen = socket.onerror = null
+        socket.onclose = socket.onmessage = null
         socket.close()
-        wsRef.current = null
       }
     }
-  }, [fetchServices, reconnectNonce, applyServices])
+  }, [reconnectNonce, applyServices])
 
-  // Keep the live view usable behind proxies without WebSocket upgrades.
-  useEffect(() => {
-    if (connected || !getToken()) return
-    const controller = new AbortController()
-    const { signal } = controller
-    let timer: ReturnType<typeof setTimeout>
-    async function poll() {
-      try {
-        const snapshot = await apiFetch<MetricsResponse | null>("/api/metrics", { signal })
-        if (snapshot && !signal.aborted) {
-          setMetrics(snapshot)
-          setLastUpdated(new Date())
-        }
-        const services = await apiFetch<ServicesResponse | null>("/api/services", { signal })
-        if (services && !signal.aborted) applyServices(services)
-      } catch {
-        // The WebSocket reconnect loop and this poll retry independently.
-      }
-      if (!signal.aborted) timer = setTimeout(poll, 5000)
-    }
-    timer = setTimeout(poll, 1200)
-    return () => { controller.abort(); clearTimeout(timer) }
-  }, [connected, applyServices])
-
-  return { metrics, services, error, lastUpdated, connected, reconnect, refetchServices: fetchServices, refreshDocker, dockerRefreshing, dockerError }
+  return { metrics, services, error: error ?? serviceError, lastUpdated, status, reconnect, refreshDocker, dockerRefreshing, dockerError }
 }
 
 const PING_INTERVAL = 1_000

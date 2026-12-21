@@ -1,4 +1,5 @@
 "use client";
+import { readingAge, readingTime } from "@/lib/readings";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -66,13 +67,14 @@ function TVStatus({
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const age = updated ? Math.max(0, Math.floor((now - updated) / 1000)) : null;
+  const { seconds: age, stale: expired } = readingAge(now, updated);
   const live = ["online", "running", "live", "polling"].includes(status);
-  const stale = live && age !== null && age > 20;
+  const stale = (live || status === "reconnecting") && expired;
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-b pb-3">
       <h1 className="monitor-heading min-w-0 break-all">{name}</h1>
       <span
+        role="status"
         className={
           live && !stale ? "text-xs text-emerald-400" : "text-xs text-amber-400"
         }
@@ -99,9 +101,7 @@ function LocalTV() {
     <>
       <TVStatus
         name={local.Name}
-        status={
-          data.connected ? "live" : data.lastUpdated ? "polling" : "connecting"
-        }
+        status={data.status}
         updated={data.lastUpdated?.getTime()}
       />
       <LocalPanels data={data} tv />
@@ -112,13 +112,13 @@ function RemoteTV({ id }: { id: string }) {
   const { data: n, error } = useData<Source>(
     "/api/nodes/" + encodeURIComponent(id),
   );
-  const timestamp = n?.Agent === "connected" && n.Seen ? n.Seen : n?.Updated;
+  const timestamp = n && readingTime(n);
   return (
     <>
       <TVStatus
         name={n?.Name && n.Name !== id ? n.Name + " · " + id : id}
         status={n?.Status ?? (error ? "unavailable" : "connecting")}
-        updated={timestamp ? timestamp * 1000 : undefined}
+        updated={timestamp}
       />
       {n ? (
         <MachineCards machine={n} tv />
