@@ -157,7 +157,7 @@ Cards share the black page background. A fine outline separates adjacent measure
 
 ## Colors
 
-The [global theme](frontend/app/globals.css) supplies the neutrals. [Ring](frontend/components/ui/Ring.tsx) and the panel components set the graph colors. Keep literal SVG colors separate from the similarly named Tailwind utilities, which use OKLCH.
+The [global theme](frontend/app/globals.css) supplies the neutrals. The [chart palette](frontend/lib/chartColors.ts) defines the fixed SVG colors and the thresholds for rings and usage lines. Keep literal SVG colors separate from the similarly named Tailwind utilities, which use OKLCH.
 
 ### Neutral
 
@@ -199,11 +199,11 @@ Use the system sans stack with antialiased text and tabular numerals for values 
 | Label / Action | 12 / 16px | 400 / 500 | Metric labels and supporting values / navigation and compact buttons. |
 | Identifier | 12 / 16px | 500 | Monospace VMIDs. |
 
-Keep the percent sign smaller (14px) and on the number's baseline. Picker group headings use uppercase 11px text with 0.05em tracking. Ping axis labels use 10px text in a dedicated right column.
+Keep the percent sign smaller (14px) and on the number's baseline. Picker group headings use uppercase 11px text with 0.05em tracking. Ping axis labels and notification hints use 12px text. Ping reserves a separate right column for its scale.
 
 ## Layout
 
-[MonitorShell](frontend/components/MonitorShell.tsx) fills the dynamic viewport. The 48px header stays in normal flow. The main area below it scrolls, including machine navigation. Header and content share 16px side insets, increasing to 24px at 640px. Login centers a single card up to 384px wide with 20px padding. TV uses a full-height scrolling canvas and reserves 80px below the content for controls.
+[MonitorShell](frontend/components/MonitorShell.tsx) fills the dynamic viewport. The header stays in normal flow. It is 48px high in its normal state and grows to accommodate connection notices or enlarged text. The main area below it scrolls, including machine navigation. Header and content share 16px side insets, increasing to 24px at 640px. Login centers a single card up to 384px wide with 20px padding. TV uses a full-height scrolling canvas and reserves 80px below the content for controls.
 
 [LiveLayout](frontend/components/dashboard/LiveLayout.tsx) uses 12 columns, 16px gaps and stretched items. The default wide rows are CPU / Memory / Uptime (4 + 4 + 4), Network / Disk (6 + 6), Ping / Health (6 + 6), Docker / Processes (4 + 8), then separate full-width rows for Power and Summary. Power starts hidden in the TV profile.
 
@@ -225,7 +225,7 @@ A default-width card with a missing partner takes the full row for Network and D
 
 **The Panel Border Rule.** A resting card should be easy to distinguish by its border alone. Its black shadow blends into the black canvas. Floating menus use Charcoal, a separate outline and a larger shadow.
 
-The command palette adds a 70% black scrim. The header and idle Ping overlay use a 4px backdrop blur.
+The command palette adds a 70% black scrim. The idle Ping overlay blurs only the chart and statistics so the panel title stays readable.
 
 ### Shadow vocabulary
 
@@ -270,9 +270,9 @@ Controls share a quiet inset surface. A [text field](frontend/components/ui/inpu
 
 ### Navigation and overlays
 
-The [machine picker](frontend/components/machines/MachinePicker.tsx) anchors the navigation. The trigger fills the available width below 768px, then measures 224px and reaches 256px at 1024px. Its search menu opens 6px away, up to 384px wide with 24px total viewport clearance. Rows group machines by source and type. A check marks the current machine independently of the highlighted search result.
+The [machine picker](frontend/components/machines/MachinePicker.tsx) anchors the navigation. Below 1024px, the command palette sits beside the picker and the tabs wrap below them. The picker takes the remaining width below 768px, then measures 224px and reaches 256px at 1024px. Its search menu opens 6px away, up to 384px wide with 24px total viewport clearance. Rows group machines by source and type. A check marks the current machine independently of the highlighted search result.
 
-Use 8px gaps between tabs and fill only the current one. The [command palette](frontend/components/CommandPalette.tsx) opens with ⌘K or Ctrl+K at 10dvh from the top. It is centered horizontally and limited to the smaller of 92vw and 544px. Keep keyboard focus visible when returning to the trigger.
+Use 8px gaps between tabs and fill only the current one. Machine navigation tabs and search controls have a minimum height of 44px on coarse pointers. The [command palette](frontend/components/CommandPalette.tsx) opens with ⌘K or Ctrl+K at 10dvh from the top. It is centered horizontally and limited to the smaller of 92vw and 544px. Keep keyboard focus visible when returning to the trigger.
 
 ### Badges and data rows
 
