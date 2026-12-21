@@ -20,9 +20,10 @@ See the [Proxmox and Linux agent guide](backend/docs/fleet.md).
 
 ```
 monitor-server/
-├── docker-compose.yml       # dev compose (backend + frontend)
+├── docker-compose.yml       # default production stack from GHCR
+├── docker-compose.dev.yml   # local builds and Next.js hot reload
 ├── backend/
-│   ├── docker-compose.yml   # PRODUCTION compose — always edit this one
+│   ├── docker-compose.yml   # shared production services and legacy entry point
 │   ├── main.go              # Gin server, routes
 │   ├── handlers/            # HTTP + WebSocket handlers
 │   ├── collectors/          # CPU/RAM/disk/net/process/docker/systemd/health
@@ -34,37 +35,36 @@ monitor-server/
     └── lib/, hooks/, types/
 ```
 
-## Quick start (Docker Compose)
+## Production with Docker Compose
 
-```bash
-cp .env.example .env
-# edit .env: set PASSCODE and JWT_SECRET at minimum
-docker compose up -d
-```
-
-Compose starts the Docker proxy, backend and frontend together. The frontend waits for the backend health check. Open `http://localhost:3000` for the dashboard. The backend is also available at `http://localhost:8000`. Use `docker compose up -d --build` to rebuild existing local images after source changes.
-
-`docker-compose.yml` (root) is for local dev. **`backend/docker-compose.yml`
-is what production actually runs** — when adding backend volumes/env, edit
-that file first and mirror the change in root for dev parity.
-
-## Production deployment from GHCR
-
-After the first successful release, run these commands from the repository root. For a fresh installation, copy `backend/.env.example` to `backend/.env` and configure credentials and frontend origin first. Keep the existing environment, configuration, certificates and data on upgrades.
+Run from the repository root. For a fresh installation, copy `.env.example` to `.env`, replace `PASSCODE` and `JWT_SECRET`, and set `FRONTEND_ORIGIN` to the exact origin seen by the browser. Keep existing credentials on upgrades. For private packages, sign in with `docker login ghcr.io` using an account with package read access.
 
 ```sh
-cd backend
-# For private packages, sign in with a GitHub account with package read access.
-# docker login ghcr.io -u YOUR_GITHUB_USERNAME
 docker compose config --quiet
-docker compose pull
 docker compose up -d
 docker compose ps
 ```
 
-Production Compose starts `ghcr.io/b-bsw/monitor-server-frontend` and uses `ghcr.io/b-bsw/monitor-server-backend` for the backend and Docker proxy. Both images default to `latest`. Set `MONITOR_VERSION` in `backend/.env` to pin both images to the same published version. Override `GHCR_OWNER` for a fork. Back up persisted data before downgrading. Root Compose still builds local sources. Vercel deployments remain independent.
+Open http://localhost:3000. The production ports bind to loopback. For remote access, point a reverse proxy or tunnel at `http://127.0.0.1:3000` and allow WebSocket upgrades. The frontend waits for backend readiness and proxies API requests and `/ws` to the backend.
 
-Production ports bind to loopback. Point your reverse proxy or tunnel at `http://127.0.0.1:3000` and allow WebSocket upgrades. The bundled frontend proxies API requests and `/ws` to the backend. Set `FRONTEND_ORIGIN` to the exact public origin seen by your browser.
+Root Compose uses the production services in [backend/docker-compose.yml](backend/docker-compose.yml). It pulls `ghcr.io/b-bsw/monitor-server-frontend` for the UI and `ghcr.io/b-bsw/monitor-server-backend` for both the API and Docker proxy. Both default to `latest`. Set `MONITOR_VERSION` in the root `.env` to pin a release and `GHCR_OWNER` to use a fork. To update, run `docker compose pull && docker compose up -d`. Back up persisted data before downgrading.
+
+### Switching existing installations
+
+- **Previously running development from root** — Run `docker compose -f docker-compose.dev.yml down` to free ports 3000 and 8000 before starting production. Production uses the existing `backend/data/` directory, including any previous local settings and history. Review these before exposing the dashboard.
+- **Already running production from backend/** — The existing commands still work in that directory. To switch to the root project, first run `docker compose down` from `backend/`. From root, use `docker compose --env-file backend/.env up -d` to keep the existing credentials. Use the same flag on subsequent commands or merge the production settings into the root `.env`. Both production entry points share `backend/data/`, `backend/config.yaml`, `backend/certs/` and optional `backend/fleet.env`. Run only one at a time.
+
+## Development with Docker Compose
+
+From the repository root, configure the root `.env` for local use or pass `--env-file .env.dev` to each command to use separate credentials. Stop production first if using the same ports.
+
+```sh
+docker compose -f docker-compose.dev.yml up -d --build
+docker compose -f docker-compose.dev.yml logs -f
+docker compose -f docker-compose.dev.yml down
+```
+
+Next.js reloads frontend source changes automatically. After Go changes run `docker compose -f docker-compose.dev.yml up -d --build backend`. The development database starts empty in the persistent `dev-data` volume. Both modes read the same fleet configuration and certificates. Use a separate checkout for a different fleet.
 
 ## GitHub Actions
 
@@ -177,7 +177,7 @@ For Docker on Linux, if `/run/udev/data/+dmi:id` exists on the host, include
 the read-only mount when deploying the backend from the project root.
 
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.ram.yml up -d --build backend
+docker compose -f docker-compose.yml -f docker-compose.ram.yml up -d
 ```
 
 ## Features
