@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Popover } from "radix-ui";
 import {
   Box,
@@ -89,6 +89,7 @@ export function MachinePicker({
   local,
   id,
 }: Props) {
+  const descriptionId = useId();
   const [open, setOpen] = useState(false);
   const current = machines.find((n) => n.ID === value);
   const groups = open ? machineGroups(machines) : [];
@@ -116,20 +117,23 @@ export function MachinePicker({
           role="combobox"
           aria-expanded={open}
           aria-label={label}
+          aria-describedby={descriptionId}
           disabled={disabled}
           className={cn(
-            "w-full min-w-0 justify-start font-normal text-sm pointer-coarse:min-h-11",
+            "@container/picker w-full min-w-0 justify-start font-normal text-sm pointer-coarse:min-h-11 max-[18rem]:gap-1 max-[18rem]:has-[>svg]:px-1.5",
             className,
           )}
         >
           {current ? (
             <>
-              <MachineIcon node={current} />
+              <span className="shrink-0 @max-[10rem]/picker:hidden">
+                <MachineIcon node={current} />
+              </span>
               <span className="min-w-0 truncate">
                 {duplicate && current.Cluster ? current.Cluster + " · " : ""}
                 {machineName(current)}
               </span>
-              <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground @max-[10rem]/picker:hidden">
                 {kindLabel(current)}
                 {vmid(current) && (
                   <Badge
@@ -146,16 +150,23 @@ export function MachinePicker({
               {value || placeholder}
             </span>
           )}
-          <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground @max-[10rem]/picker:ml-auto" />
         </Button>
       </Popover.Trigger>
+      <span hidden id={descriptionId}>
+        {current
+          ? [machineName(current), kindLabel(current), vmid(current)]
+              .filter(Boolean)
+              .join(" · ")
+          : value || placeholder}
+      </span>
       <Popover.Portal>
         <Popover.Content
           align="start"
           sideOffset={6}
           collisionPadding={10}
           aria-label={label}
-          className="z-[1005] w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border-2 border-white/10 bg-popover shadow-xl"
+          className="@container/options z-[1005] w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border-2 border-white/10 bg-popover shadow-xl"
         >
           <Command
             loop
@@ -209,10 +220,12 @@ export function MachinePicker({
                           ...(paired && local ? machineKeywords(local) : []),
                         ]}
                         onSelect={() => select(n.ID)}
-                        className="min-h-10 cursor-pointer gap-2 rounded-md px-2 py-2 max-[380px]:gap-1.5"
+                        className="min-h-10 cursor-pointer gap-2 rounded-md px-2 py-2 max-[380px]:gap-1.5 @max-[16rem]/options:flex-wrap"
                       >
-                        <MachineIcon node={n} />
-                        <span className="min-w-0 flex-1">
+                        <span className="shrink-0 @max-[16rem]/options:hidden">
+                          <MachineIcon node={n} />
+                        </span>
+                        <span className="min-w-0 flex-1 @max-[16rem]/options:basis-full">
                           <span className="line-clamp-2 wrap-anywhere">
                             {machineName(n)}
                           </span>
@@ -237,12 +250,12 @@ export function MachinePicker({
                             {vmid(n)}
                           </Badge>
                         )}
-                        <span className="w-[4.75rem] shrink-0">
+                        <span className="w-[4.75rem] shrink-0 @max-[16rem]/options:w-auto">
                           <Status status={n.Status} />
                         </span>
                         <Check
                           className={cn(
-                            "size-3.5 text-white",
+                            "size-3.5 text-white @max-[16rem]/options:ml-auto",
                             !active && "invisible",
                           )}
                           aria-hidden

@@ -350,7 +350,7 @@ export function NotificationSettings() {
                         {hint}
                       </span>
                     </span>
-                    <span className="flex items-center gap-1 @max-[17rem]:col-start-2">
+                    <span className="flex items-center gap-1 @max-[17rem]:col-span-full @max-[17rem]:justify-end">
                       <Input
                         aria-label={`${label} threshold percent`}
                         required
@@ -360,7 +360,7 @@ export function NotificationSettings() {
                         step="any"
                         value={Number.isNaN(form[key]) ? "" : form[key]}
                         onChange={(e) => update(key, e.target.valueAsNumber)}
-                        className="w-26 max-w-full px-2 text-right tabular-nums"
+                        className="w-26 max-w-full px-2 text-right tabular-nums @max-[10rem]:px-1"
                       />
                       <span className="text-xs text-muted-foreground">%</span>
                     </span>

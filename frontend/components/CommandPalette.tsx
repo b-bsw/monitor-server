@@ -139,7 +139,11 @@ export function CommandPalette({
       "/settings#machines",
     ],
     ["Health API", "ตรวจสอบสถานะ", "/settings#health-checks"],
-    ["Power settings", "ไฟฟ้า กำลังไฟ ปลั๊ก tuya watts", "/settings#power-settings"],
+    [
+      "Power settings",
+      "ไฟฟ้า กำลังไฟ ปลั๊ก tuya watts",
+      "/settings#power-settings",
+    ],
     ["Passkeys", "พาสคีย์ ลงชื่อเข้าใช้ passkey", "/settings#passkeys"],
     ["Notifications", "การแจ้งเตือน ntfy", "/settings#notifications-title"],
   ];
@@ -168,12 +172,16 @@ export function CommandPalette({
         <Button
           variant="ghost"
           size={tv ? "icon" : "sm"}
-          aria-label="Command palette"
           title="Search (⌘K / Ctrl+K)"
           aria-keyshortcuts="Meta+K Control+K"
-          className={tv ? "" : "ml-auto text-muted-foreground max-lg:size-9 max-lg:p-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"}
+          className={
+            tv
+              ? ""
+              : "ml-auto text-muted-foreground max-lg:size-9 max-lg:p-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          }
         >
           <Search />
+          <span className="sr-only">Command palette</span>
           {!tv && <kbd className="hidden text-xs lg:inline">⌘K</kbd>}
         </Button>
       </Dialog.Trigger>

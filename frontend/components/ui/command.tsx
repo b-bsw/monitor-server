@@ -30,7 +30,7 @@ function CommandInput({
       data-slot="command-input-wrapper"
       className="flex h-11 shrink-0 items-center gap-2 border-b px-3 focus-within:border-ring md:h-9"
     >
-      <SearchIcon className="size-4 shrink-0 opacity-50" />
+      <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(

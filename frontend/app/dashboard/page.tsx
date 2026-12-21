@@ -184,7 +184,7 @@ function Table({
             <Button
               variant="ghost"
               size="sm"
-              className="text-xs aria-pressed:bg-secondary"
+              className="text-xs aria-pressed:bg-secondary pointer-coarse:min-h-11"
               onClick={() => more(limit + 100)}
             >
               Show more
@@ -224,7 +224,7 @@ function Tabs({
           key={name}
           aria-pressed={name === current}
           onClick={() => change(name)}
-          className="text-xs aria-pressed:bg-secondary"
+          className="text-xs aria-pressed:bg-secondary pointer-coarse:min-h-11"
         >
           {name}
         </Button>
@@ -388,7 +388,7 @@ function Archive({ id, query }: { id: string; query: string }) {
         variant="ghost"
         size="sm"
         disabled={!page}
-        className="text-xs aria-pressed:bg-secondary"
+        className="text-xs aria-pressed:bg-secondary pointer-coarse:min-h-11"
         onClick={() => set(page - 1)}
       >
         Previous
@@ -397,7 +397,7 @@ function Archive({ id, query }: { id: string; query: string }) {
       <Button
         variant="ghost"
         size="sm"
-        className="text-xs aria-pressed:bg-secondary"
+        className="text-xs aria-pressed:bg-secondary pointer-coarse:min-h-11"
         disabled={data?.length !== 100}
         onClick={() => set(page + 1)}
       >

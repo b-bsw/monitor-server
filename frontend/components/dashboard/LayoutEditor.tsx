@@ -50,7 +50,12 @@ export function LayoutEditor({
           <span role="status" className="text-xs text-muted-foreground">
             {e.notice}
           </span>
-          <Button asChild size="sm" variant="outline" className="text-xs">
+          <Button
+            asChild
+            size="sm"
+            variant="outline"
+            className="text-xs pointer-coarse:min-h-11"
+          >
             <Link href={"/dashboard?tv=1&node=" + encodeURIComponent(machine)}>
               <Tv />
               TV mode
@@ -59,7 +64,7 @@ export function LayoutEditor({
           <Button
             size="sm"
             variant="outline"
-            className="text-xs"
+            className="text-xs pointer-coarse:min-h-11"
             disabled={busy || !e.live}
             onClick={() => e.edit()}
           >
@@ -268,7 +273,10 @@ export function LayoutTile({
           </Button>
         </div>
       )}
-      <div className="@container relative flex-1 min-w-0 grid grid-cols-1" inert={!!d}>
+      <div
+        className="@container relative flex-1 min-w-0 grid grid-cols-1"
+        inert={!!d}
+      >
         {children}
       </div>
     </Card>
