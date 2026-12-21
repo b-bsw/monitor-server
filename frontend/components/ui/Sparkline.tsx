@@ -59,12 +59,16 @@ export function Sparkline({
     const step = data.length > 1 ? width / (data.length - 1) : 0;
     prevLen.current = data.length;
 
-    // snap to offset, then transition to 0
-    g.style.transition = "none";
-    g.style.transform = `translateX(${step}px)`;
-    g.getBoundingClientRect(); // force reflow
-    g.style.transition = "transform 0.35s cubic-bezier(0.4, 0, 0.2, 1)";
-    g.style.transform = "translateX(0)";
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !g.animate
+    )
+      return;
+    const motion = g.animate(
+      [{ transform: `translateX(${step}px)` }, { transform: "translateX(0)" }],
+      { duration: 350, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
+    );
+    return () => motion.cancel();
   }, [data.length, width]);
 
   if (data.length < 2) return <svg width="100%" height={height} />;

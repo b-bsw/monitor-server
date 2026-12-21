@@ -25,7 +25,7 @@ export function Ring({ value, size = 56, stroke = 5 }: RingProps) {
         strokeDasharray={circ}
         strokeDashoffset={fill}
         strokeLinecap="round"
-        style={{ transition: "stroke-dashoffset 0.6s ease, stroke 0.3s" }}
+        className="motion-safe:[transition:stroke-dashoffset_0.6s_ease,stroke_0.3s]"
       />
     </svg>
   )
