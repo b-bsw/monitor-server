@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useSampleHistory, type SampleKey } from "@/hooks/useSampleHistory";
 import { Sparkline } from "@/components/ui/Sparkline";
 import { formatBps, formatBytes } from "@/lib/format";
 import type { NetworkInfo } from "@/types";
@@ -9,7 +9,13 @@ export function visibleLinks(rows: NetworkInfo[]) {
     (n) => n.kind !== "Loopback" && !/^lo0?$/.test(n.interface),
   );
 }
-export function NetPanel({ network: rows }: { network: NetworkInfo[] }) {
+export function NetPanel({
+  network: rows,
+  sampleKey = rows,
+}: {
+  network: NetworkInfo[];
+  sampleKey?: SampleKey;
+}) {
   const network = visibleLinks(rows);
   const physical = network.filter((n) => n.kind === "Physical");
   const primary =
@@ -26,21 +32,21 @@ export function NetPanel({ network: rows }: { network: NetworkInfo[] }) {
   return (
     <Traffic
       key={links.map((n) => n.interface).join(",")}
+      sampleKey={sampleKey}
       links={links}
       network={network}
     />
   );
 }
 function Traffic({
+  sampleKey,
   links,
   network,
 }: {
+  sampleKey: SampleKey;
   links: NetworkInfo[];
   network: NetworkInfo[];
 }) {
-  const [sendHist, setSendHist] = useState<number[]>([]);
-  const [recvHist, setRecvHist] = useState<number[]>([]);
-
   const total = links.reduce(
     (acc, n) => ({
       send: acc.send + n.send_rate_bps,
@@ -49,12 +55,8 @@ function Traffic({
     { send: 0, recv: 0 },
   );
 
-  useEffect(() => {
-    // This effect intentionally records each external metrics sample.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSendHist((h) => [...h.slice(-59), total.send]);
-    setRecvHist((h) => [...h.slice(-59), total.recv]);
-  }, [total.send, total.recv]);
+  const sendHist = useSampleHistory(sampleKey, total.send);
+  const recvHist = useSampleHistory(sampleKey, total.recv);
 
   return (
     <div>

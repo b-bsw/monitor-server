@@ -1,24 +1,21 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useSampleHistory, type SampleKey } from "@/hooks/useSampleHistory";
 import { Ring } from "@/components/ui/Ring";
 import { Sparkline } from "@/components/ui/Sparkline";
 import type { CPUInfo, LoadAvgInfo, CPUTempInfo } from "@/types";
 
 export function CpuPanel({
   cpu,
+  sampleKey = cpu,
   load,
   temp,
 }: {
   cpu: CPUInfo;
+  sampleKey?: SampleKey;
   load?: LoadAvgInfo;
   temp?: CPUTempInfo;
 }) {
-  const [history, setHistory] = useState<number[]>([]);
-  useEffect(() => {
-    // This effect intentionally records each external metrics sample.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHistory((h) => [...h.slice(-59), cpu.usage_percent]);
-  }, [cpu.usage_percent]);
+  const history = useSampleHistory(sampleKey, cpu.usage_percent);
   const pct = cpu.usage_percent;
   const color =
     pct > 90 ? "text-red-400" : pct > 75 ? "text-yellow-400" : "text-white";

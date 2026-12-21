@@ -1,17 +1,12 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useSampleHistory, type SampleKey } from "@/hooks/useSampleHistory"
 import { Ring } from "@/components/ui/Ring"
 import { Sparkline } from "@/components/ui/Sparkline"
 import { formatBytes } from "@/lib/format"
 import type { RAMInfo, SwapInfo } from "@/types"
 
-export function RamPanel({ ram, swap }: { ram: RAMInfo; swap?: SwapInfo }) {
-  const [history, setHistory] = useState<number[]>([])
-  useEffect(() => {
-    // This effect intentionally records each external metrics sample.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setHistory((h) => [...h.slice(-59), ram.used_percent])
-  }, [ram.used_percent])
+export function RamPanel({ ram, swap, sampleKey = ram }: { ram: RAMInfo; swap?: SwapInfo; sampleKey?: SampleKey }) {
+  const history = useSampleHistory(sampleKey, ram.used_percent)
   const pct = ram.used_percent
   const color = pct > 90 ? "text-red-400" : pct > 75 ? "text-yellow-400" : "text-white"
   const swapColor = swap && swap.used_percent > 50 ? "text-yellow-400" : "text-zinc-400"

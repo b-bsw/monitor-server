@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import { isMetrics, isServices, readingAge, readingTime } from "./readings";
+import { appendSample } from "../hooks/useSampleHistory";
+import { formatBytes, formatBps } from "./format";
 import { passkeyNameError } from "./auth";
 
 test("staleness starts after 20 seconds, with no negative age on clock skew", () => {
@@ -10,6 +12,19 @@ test("staleness starts after 20 seconds, with no negative age on clock skew", ()
   const machine = { Agent: "connected", Seen: 8, Updated: 4 };
   expect(readingTime(machine)).toBe(8000);
   expect(readingTime({ ...machine, Agent: "disconnected" })).toBe(4000);
+});
+
+test("a repeated value is a sample, a repeated snapshot is not", () => {
+  const readings = [30, 30, 30, 30, 80, 30, 30, 30];
+  let history = { key: 0, values: [] };
+  for (const reading of readings) {
+    const key = {};
+    history = appendSample(history, key, reading);
+    expect(appendSample(history, key, reading)).toBe(history);
+  }
+  expect(history.values).toEqual(readings);
+  for (let i = 1; i <= 100; i++) history = appendSample(history, i, i);
+  expect(history.values).toEqual(Array.from({ length: 60 }, (_, i) => 41 + i));
 });
 
 test("malformed responses cannot refresh readings, nil Go slices are valid", () => {
@@ -34,6 +49,14 @@ test("malformed responses cannot refresh readings, nil Go slices are valid", () 
   }
   expect(isServices({ errors: {}, containers: null, health: [] })).toBe(true);
   expect(isServices({ errors: {}, containers: [{}], health: [] })).toBe(false);
+});
+
+test("byte formatting stays meaningful for unavailable, tiny and huge values", () => {
+  expect(formatBytes(NaN)).toBe("—");
+  expect(formatBytes(-1)).toBe("—");
+  expect(formatBytes(0.5)).toBe("0.5 B");
+  expect(formatBytes(1024 ** 5)).toBe("1 PB");
+  expect(formatBps(1024 ** 3)).toBe("1 GB/s");
 });
 
 test("passkey names use the server's trimmed 100 code point limit", () => {

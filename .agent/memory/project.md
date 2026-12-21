@@ -9,6 +9,8 @@ metadata:
 
 Self-hosted server monitoring dashboard.
 
+- Live and TV share the 20-second freshness threshold in `frontend/lib/readings.ts`. Local freshness measures receipt of a valid metrics snapshot (WebSocket or HTTP), independent of service messages. Remote readings use agent Seen or inventory Updated. Graphs keep the latest 60 samples, including equal values.
+
 - TV mode at /dashboard?tv=1 uses the TV layout and the authenticated /api/settings/tv playlist. The active screen picks up saves immediately, other screens on reopening. The player renews the signed-in session on entry and every 30 minutes. Playback does not require fullscreen or screen wake lock.
 
 - Live dashboards use @dnd-kit/core and @dnd-kit/sortable with a 12-column layout. Edit either the shared or per-machine layout for the normal or TV profile. Changes and resets are drafts until Save. The normal dashboard never applies the TV profile. CPU expansion remains a per-machine browser preference.
