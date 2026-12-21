@@ -292,10 +292,18 @@ function History({ id }: { id: string }) {
       </div>
       {error ||
         (!last ? (
-          "Waiting for samples"
+          <p
+            role="status"
+            className="text-sm text-muted-foreground wrap-anywhere"
+          >
+            {data === undefined
+              ? "Loading history…"
+              : `No ${metric} samples in the last ${hours}. Try another metric or time range.`}
+          </p>
         ) : (
           <>
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-400">
+              <span>Latest minute · {shortDate(last.Time)}</span>
               {(["Avg", "Min", "Max"] as const).map((k) => (
                 <span key={k}>
                   {k}{" "}
@@ -304,7 +312,9 @@ function History({ id }: { id: string }) {
                   </strong>
                 </span>
               ))}
-              <span className="sm:ml-auto">Peak {display(peak)}</span>
+              <span className="sm:ml-auto">
+                {hours} peak {display(peak)}
+              </span>
             </div>
             <svg
               viewBox="0 0 900 180"
