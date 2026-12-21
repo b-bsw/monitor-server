@@ -118,7 +118,7 @@ export function MachinePicker({
           aria-label={label}
           disabled={disabled}
           className={cn(
-            "w-full min-w-0 justify-start font-normal text-sm",
+            "w-full min-w-0 justify-start font-normal text-sm pointer-coarse:min-h-11",
             className,
           )}
         >
@@ -217,7 +217,7 @@ export function MachinePicker({
                             {machineName(n)}
                           </span>
                           {secondary.length > 0 && (
-                            <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground max-[380px]:text-[11px]">
+                            <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
                               {secondary.map((item, index) => (
                                 <span
                                   className="max-w-full truncate"

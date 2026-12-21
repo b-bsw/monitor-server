@@ -139,6 +139,8 @@ export function CommandPalette({
       "/settings#machines",
     ],
     ["Health API", "ตรวจสอบสถานะ", "/settings#health-checks"],
+    ["Power settings", "ไฟฟ้า กำลังไฟ ปลั๊ก tuya watts", "/settings#power-settings"],
+    ["Passkeys", "พาสคีย์ ลงชื่อเข้าใช้ passkey", "/settings#passkeys"],
     ["Notifications", "การแจ้งเตือน ntfy", "/settings#notifications-title"],
   ];
   function group(title: string, items: Action[]) {
@@ -169,7 +171,7 @@ export function CommandPalette({
           aria-label="Command palette"
           title="Search (⌘K / Ctrl+K)"
           aria-keyshortcuts="Meta+K Control+K"
-          className={tv ? "" : "ml-auto text-muted-foreground"}
+          className={tv ? "" : "ml-auto text-muted-foreground max-lg:size-9 max-lg:p-0 pointer-coarse:min-h-11 pointer-coarse:min-w-11"}
         >
           <Search />
           {!tv && <kbd className="hidden text-xs lg:inline">⌘K</kbd>}
@@ -185,11 +187,11 @@ export function CommandPalette({
           <Command loop label="Search machines and commands">
             <CommandInput
               placeholder="Search machines, IP or commands…"
-              className="pr-9"
+              className="pr-9 max-md:pr-11"
             />
             <Dialog.Close asChild>
               <Button
-                className="absolute top-0 right-1"
+                className="absolute top-0 right-1 max-md:size-11"
                 size="icon"
                 variant="ghost"
                 aria-label="Close search"

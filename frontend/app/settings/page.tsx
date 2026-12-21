@@ -146,7 +146,7 @@ function SettingsContent() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_clamp(300px,25vw,420px)] items-start">
         <NotificationSettings />
 
-        <Card>
+        <Card id="passkeys" className="scroll-mt-4">
           <div className="flex items-center gap-2 mb-1">
             <Fingerprint size={16} />
             <h2 className="text-sm font-medium text-white">Passkey</h2>

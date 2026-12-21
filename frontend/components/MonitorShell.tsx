@@ -47,10 +47,10 @@ function MachineBar({ id, active }: { id: string; active: string }) {
   ];
   return (
     <nav aria-label="Machines" className="w-full shrink-0 pt-4">
-      <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-3">
+      <div className="flex flex-wrap items-center gap-2 lg:gap-3">
         <MachinePicker
           label="Select machine"
-          className="md:w-56 lg:w-64"
+          className="max-md:flex-1 md:w-56 lg:w-64"
           value={active === "Settings" ? "" : paired ? linked.ID : id}
           machines={choices}
           local={local}
@@ -61,13 +61,14 @@ function MachineBar({ id, active }: { id: string; active: string }) {
           <div
             role="group"
             aria-label="Machine source"
-            className="flex shrink-0 gap-1 rounded-lg border p-0.5"
+            className="flex shrink-0 gap-1 rounded-lg border p-0.5 max-md:order-1 max-md:w-full"
           >
             {["local", linked.ID].map((source) => (
               <Button
                 size="xs"
                 key={source}
                 variant={source === id ? "secondary" : "ghost"}
+                className="max-md:flex-1 pointer-coarse:min-h-10"
                 aria-pressed={source === id}
                 onClick={() => select(source)}
               >
@@ -76,13 +77,13 @@ function MachineBar({ id, active }: { id: string; active: string }) {
             ))}
           </div>
         )}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 md:basis-80">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 max-lg:order-last max-lg:basis-full lg:flex-1 lg:basis-80">
           {links.map(([name, href]) => (
             <Button
               asChild
               variant={active === name ? "secondary" : "ghost"}
               size="sm"
-              className="text-xs max-sm:px-2"
+              className="text-xs max-sm:px-2 pointer-coarse:min-h-11"
               key={name}
             >
               <Link
@@ -93,8 +94,8 @@ function MachineBar({ id, active }: { id: string; active: string }) {
               </Link>
             </Button>
           ))}
-          <CommandPalette id={id} />
         </div>
+        <CommandPalette id={id} />
       </div>
       {error && (
         <p role="status" className="mt-1 text-xs text-amber-400">
@@ -112,7 +113,7 @@ export function MonitorShell({
   ...header
 }: ShellProps) {
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background text-zinc-100">
+    <div className="flex h-dvh flex-col overflow-clip bg-background text-zinc-100">
       <Header {...header} />
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 sm:px-6 scrollbar-hide">
         <MachineBar id={id} active={active} />
