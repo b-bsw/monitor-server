@@ -66,6 +66,38 @@ function SettingsContent() {
 
   const busy = loading || !!deletingId || listState === "loading";
 
+  // Earlier sections grow independently as their requests finish. Keep the
+  // initial deep link visible until the operator starts navigating.
+  useEffect(() => {
+    const hash = window.location.hash;
+    const target = document.getElementById(hash.slice(1));
+    const content = target?.closest(".monitor-content");
+    if (!target || !content) return;
+    const controller = new AbortController();
+    const observer = new ResizeObserver(() => {
+      if (location.hash !== hash) return stop();
+      target.scrollIntoView({ block: "start" });
+    });
+    function stop() {
+      observer.disconnect();
+      controller.abort();
+    }
+    observer.observe(content);
+    for (const event of [
+      "wheel",
+      "pointerdown",
+      "touchstart",
+      "keydown",
+      "hashchange",
+    ]) {
+      window.addEventListener(event, stop, {
+        signal: controller.signal,
+        passive: true,
+      });
+    }
+    return stop;
+  }, []);
+
   function loadPasskeys() {
     return listPasskeys()
       .then((items) => {

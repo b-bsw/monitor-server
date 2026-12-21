@@ -115,7 +115,7 @@ export function MonitorShell({
   return (
     <div className="flex h-dvh flex-col overflow-clip bg-background text-zinc-100">
       <Header {...header} />
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 sm:px-6 scrollbar-hide">
+      <main className="relative flex min-h-0 flex-1 flex-col overflow-y-auto px-4 sm:px-6 scrollbar-hide">
         <MachineBar id={id} active={active} />
         <div className="monitor-content flex-auto">{children}</div>
       </main>
