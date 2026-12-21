@@ -26,10 +26,7 @@ export function PingPanel() {
   const hasData = latencies.length > 0;
   const dataMax = hasData ? Math.max(...latencies) : 0;
   const yMax = Math.max(100, Math.ceil(dataMax / 100) * 100);
-  const yLabels = Array.from(
-    { length: yMax / 100 + 1 },
-    (_, i) => i * 100,
-  ).reverse();
+  const yLabels = yMax === 100 ? [100, 0] : [yMax, yMax / 2, 0];
   const sparkColor =
     avg === null
       ? "#52525b"

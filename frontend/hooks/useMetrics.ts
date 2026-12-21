@@ -225,17 +225,20 @@ export function usePing() {
   const [loss, setLoss] = useState(0)
   const [sent, setSent] = useState(0)
   const [running, setRunning] = useState(false)
-  const stopRef = useRef(false)
-  useEffect(() => () => { stopRef.current = true }, [])
+  const session = useRef<AbortController | null>(null)
+  useEffect(() => () => session.current?.abort(), [])
 
   const stop = useCallback(() => {
-    stopRef.current = true
+    session.current?.abort()
+    session.current = null
     setRunning(false)
   }, [])
 
   const start = useCallback(async () => {
-    if (running) return
-    stopRef.current = false
+    if (session.current) return
+    const controller = new AbortController()
+    session.current = controller
+    const { signal } = controller
     setRunning(true)
     setLatencies([])
     setCurrent(null)
@@ -247,37 +250,38 @@ export function usePing() {
 
     let sentCount = 0
     let received = 0
-    const collected: number[] = []
+    let sum = 0
+    let timer: ReturnType<typeof setTimeout>
+    signal.onabort = () => clearTimeout(timer)
 
-    while (!stopRef.current) {
-      if (sentCount > 0) await new Promise((r) => setTimeout(r, PING_INTERVAL))
-      if (stopRef.current) break
-
+    async function ping() {
       sentCount++
       setSent(sentCount)
       const t0 = performance.now()
       try {
-        await fetch(
+        const res = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL ?? ""}/ping?_=${t0}`,
-          { method: "GET", cache: "no-store" }
+          { cache: "no-store", signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]) }
         )
+        if (signal.aborted) return
+        if (!res.ok) throw new Error()
         const rtt = performance.now() - t0
         received++
-        collected.push(rtt)
+        sum += rtt
         setCurrent(rtt)
-        setLatencies([...collected.slice(-60)])
-        const sorted = [...collected].sort((a, b) => a - b)
-        setMin(sorted[0])
-        setMax(sorted[sorted.length - 1])
-        setAvg(collected.reduce((s, v) => s + v, 0) / collected.length)
+        setLatencies(previous => [...previous.slice(-59), rtt])
+        setMin(previous => Math.min(previous ?? rtt, rtt))
+        setMax(previous => Math.max(previous ?? rtt, rtt))
+        setAvg(sum / received)
       } catch {
+        if (signal.aborted) return
         setCurrent(null)
       }
-      setLoss(sentCount > 0 ? ((sentCount - received) / sentCount) * 100 : 0)
+      setLoss(((sentCount - received) / sentCount) * 100)
+      timer = setTimeout(ping, PING_INTERVAL)
     }
-
-    setRunning(false)
-  }, [running])
+    await ping()
+  }, [])
 
   return { latencies, current, min, max, avg, loss, sent, running, start, stop }
 }
