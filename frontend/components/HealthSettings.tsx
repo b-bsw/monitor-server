@@ -204,14 +204,9 @@ export function HealthSettings() {
                   them. Replace or remove headers when changing the URL.
                 </p>
               </details>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button>{busy ? "Saving…" : "Save check"}</Button>
-                <Button
-                  variant="outline"
-                  type="button"
-
-                  onClick={() => reset()}
-                >
+                <Button variant="outline" type="button" onClick={() => reset()}>
                   Cancel
                 </Button>
               </div>
@@ -256,7 +251,7 @@ export function HealthSettings() {
               disabled={
                 busy || !!editing || (!!deleting && deleting !== item.id)
               }
-              className="flex items-center"
+              className="flex min-w-0 flex-wrap items-center gap-1"
             >
               {deleting === item.id ? (
                 <>
@@ -264,6 +259,7 @@ export function HealthSettings() {
                     variant="ghost"
                     size="sm"
                     className="text-xs text-red-400"
+                    aria-label={`Confirm delete ${item.name}`}
                     onClick={() => change("DELETE", item)}
                   >
                     Confirm delete
@@ -283,6 +279,7 @@ export function HealthSettings() {
                     variant="ghost"
                     size="sm"
                     className="text-xs"
+                    aria-label={`Edit ${item.name}`}
                     onClick={() => reset(item)}
                   >
                     Edit
@@ -291,6 +288,7 @@ export function HealthSettings() {
                     variant="ghost"
                     size="sm"
                     className="text-xs"
+                    aria-label={`${item.enabled ? "Pause" : "Resume"} ${item.name}`}
                     onClick={() =>
                       change("PUT", { ...item, enabled: !item.enabled })
                     }

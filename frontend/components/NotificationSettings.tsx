@@ -131,7 +131,7 @@ export function NotificationSettings() {
   };
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!form) return;
+    if (!form || busy || !dirty) return;
     setBusy("save");
     setError("");
     setMessage("");
@@ -182,66 +182,69 @@ export function NotificationSettings() {
   }
 
   return (
-    <Card aria-labelledby="notifications-title" className="overflow-hidden p-0">
-      <div className="flex items-start justify-between gap-4 p-4 border-b border-white/6">
-        <div className="flex gap-3">
+    <Card
+      aria-labelledby="notifications-title"
+      className="@container overflow-hidden p-0"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3 p-4 border-b border-white/6">
+        <div className="flex min-w-0 flex-1 basis-44 gap-2">
           <div className="text-zinc-300 pt-0.5">
-            <Bell size={19} />
+            <Bell size={16} />
           </div>
           <div>
             <h2
               id="notifications-title"
-              className="text-sm font-medium text-white"
+              className="scroll-mt-8 text-sm font-medium text-white"
             >
               Notifications
             </h2>
-            <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
               Send resource alerts and recovery messages through ntfy.
             </p>
           </div>
         </div>
-        <Badge
-          variant="outline"
-          className={` ${saved?.settings.enabled ? "border-emerald-400/20 text-emerald-400 bg-emerald-400/5" : "border-white/10 text-zinc-400"}`}
-        >
-          {saved?.settings.enabled ? "Enabled" : "Paused"}
-        </Badge>
+        {saved && (
+          <Badge
+            variant="outline"
+            className={` ${saved?.settings.enabled ? "border-emerald-400/20 text-emerald-400 bg-emerald-400/5" : "border-white/10 text-muted-foreground"}`}
+          >
+            {saved?.settings.enabled ? "Enabled" : "Paused"}
+          </Badge>
+        )}
       </div>
-      {error && (
-        <div
-          role="alert"
-          className="m-5 rounded-xl border border-red-400/20 bg-red-400/5 px-4 py-3 text-xs text-red-300"
-        >
+      {error && !form && (
+        <div role="alert" className="p-4 text-sm text-red-400">
           {error}
-          {!form && (
-            <Button
-              variant="link"
-              size="xs"
-              type="button"
-              onClick={() => setLoadAttempt((v) => v + 1)}
-              className="ml-3 underline"
-            >
-              Retry
-            </Button>
-          )}
+          <Button
+            variant="link"
+            size="xs"
+            type="button"
+            onClick={() => {
+              setError("");
+              setLoadAttempt((v) => v + 1);
+            }}
+            className="ml-3 underline"
+          >
+            Retry
+          </Button>
         </div>
       )}
       {!form ? (
-        <div className="p-6 text-sm text-zinc-400">
-          {error
-            ? "Notification settings unavailable."
-            : "Loading notification settings…"}
-        </div>
+        !error && (
+          <p role="status" className="p-4 text-sm text-muted-foreground">
+            Loading notification settings…
+          </p>
+        )
       ) : (
         <form onSubmit={save}>
-          <fieldset disabled={!!busy} className="disabled:opacity-70">
+          <fieldset disabled={!!busy} className="min-w-0 disabled:opacity-70">
             <div className="p-4 space-y-5">
               <label className="flex items-center justify-between gap-4 cursor-pointer">
                 <span>
                   <span className="text-sm text-zinc-200">
                     Enable resource alerts
                   </span>
-                  <span className="block text-xs text-zinc-400 mt-1">
+                  <span className="block text-xs text-muted-foreground mt-1">
                     Runs on the server, even with this page closed.
                   </span>
                 </span>
@@ -250,9 +253,10 @@ export function NotificationSettings() {
                   onCheckedChange={(value) => update("enabled", value)}
                 />
               </label>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block text-xs text-zinc-400">
-                  Base URL <span className="text-zinc-400">· base_url</span>
+              <div className="grid gap-4 @min-[32rem]:grid-cols-2">
+                <label className="block text-xs text-muted-foreground">
+                  Base URL{" "}
+                  <span className="text-muted-foreground">· base_url</span>
                   <Input
                     required
                     type="url"
@@ -262,24 +266,26 @@ export function NotificationSettings() {
                     className="mt-2"
                   />
                 </label>
-                <label className="block text-xs text-zinc-400">
-                  Subscribe <span className="text-zinc-400">· topic</span>
+                <label className="block text-xs text-muted-foreground">
+                  Subscribe{" "}
+                  <span className="text-muted-foreground">· topic</span>
                   <Input
                     required
-                    pattern="[A-Za-z0-9_-]{1,64}"
+                    pattern="[A-Za-z0-9_\-]{1,64}"
                     maxLength={64}
                     placeholder="my-server-alerts"
                     value={form.subscribe}
                     onChange={(e) => update("subscribe", e.target.value)}
                     className="mt-2"
                   />
-                  <span className="block text-[11px] text-zinc-400 mt-2">
+                  <span className="block text-xs text-muted-foreground mt-2">
                     Use this same topic in your ntfy app.
                   </span>
                 </label>
               </div>
-              <label className="block text-xs text-zinc-400">
-                Access token <span className="text-zinc-400">· optional</span>
+              <label className="block text-xs text-muted-foreground">
+                Access token{" "}
+                <span className="text-muted-foreground">· optional</span>
                 <Input
                   type="password"
                   autoComplete="new-password"
@@ -298,7 +304,7 @@ export function NotificationSettings() {
                   className="mt-2 font-mono"
                 />
               </label>
-              <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-zinc-400">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <ShieldCheck size={13} />
                   Saved token is never sent back to your browser.
@@ -318,30 +324,33 @@ export function NotificationSettings() {
               </div>
             </div>
             <div className="border-t border-white/6 p-4">
-              <div className="flex justify-between items-baseline gap-3 mb-4">
+              <div className="flex flex-wrap justify-between items-baseline gap-x-3 gap-y-1 mb-3">
                 <h3 className="text-xs font-medium text-zinc-200">
                   Alert thresholds
                 </h3>
-                <span className="text-[11px] text-zinc-400">
+                <span className="text-xs text-muted-foreground">
                   Set 0 to disable a rule
                 </span>
               </div>
-              <div className="grid sm:grid-cols-2 2xl:grid-cols-3 gap-3">
+              <div className="grid gap-x-6 @min-[39rem]:grid-cols-2 @min-[61rem]:grid-cols-3">
                 {rules.map(({ key, label, hint, icon: Icon, max }) => (
                   <label
                     key={key}
-                    className="flex items-center gap-3 rounded-xl border border-white/6 bg-black/30 p-3"
+                    className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 border-t py-3 @max-[17rem]:grid-cols-[auto_minmax(0,1fr)]"
                   >
-                    <Icon size={15} className="text-zinc-400 shrink-0" />
+                    <Icon
+                      size={15}
+                      className="text-muted-foreground shrink-0"
+                    />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-xs text-zinc-300">
+                      <span className="block text-sm text-zinc-200">
                         {label}
                       </span>
-                      <span className="block text-[10px] text-zinc-400 leading-relaxed mt-1">
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
                         {hint}
                       </span>
                     </span>
-                    <span className="flex items-center gap-1">
+                    <span className="flex items-center gap-1 @max-[17rem]:col-start-2">
                       <Input
                         aria-label={`${label} threshold percent`}
                         required
@@ -349,38 +358,48 @@ export function NotificationSettings() {
                         min={0}
                         max={max}
                         step="any"
-                        value={form[key]}
+                        value={Number.isNaN(form[key]) ? "" : form[key]}
                         onChange={(e) => update(key, e.target.valueAsNumber)}
-                        className="w-16 px-2 text-right tabular-nums"
+                        className="w-26 max-w-full px-2 text-right tabular-nums"
                       />
-                      <span className="text-[10px] text-zinc-400">%</span>
+                      <span className="text-xs text-muted-foreground">%</span>
                     </span>
                   </label>
                 ))}
               </div>
-              <div className="grid grid-cols-2 gap-4 mt-5">
-                <label className="text-xs text-zinc-400">
-                  Sustained for <span className="text-zinc-400">· seconds</span>
+              <div className="mt-3 grid items-end gap-4 @min-[20rem]:grid-cols-2">
+                <label className="text-xs text-muted-foreground">
+                  Sustained for{" "}
+                  <span className="text-muted-foreground">· seconds</span>
                   <Input
                     required
                     type="number"
                     min={10}
                     max={3600}
-                    value={form.sustained_seconds}
+                    value={
+                      Number.isNaN(form.sustained_seconds)
+                        ? ""
+                        : form.sustained_seconds
+                    }
                     onChange={(e) =>
                       update("sustained_seconds", e.target.valueAsNumber)
                     }
                     className="mt-2"
                   />
                 </label>
-                <label className="text-xs text-zinc-400">
-                  Repeat after <span className="text-zinc-400">· minutes</span>
+                <label className="text-xs text-muted-foreground">
+                  Repeat after{" "}
+                  <span className="text-muted-foreground">· minutes</span>
                   <Input
                     required
                     type="number"
                     min={1}
                     max={1440}
-                    value={form.cooldown_minutes}
+                    value={
+                      Number.isNaN(form.cooldown_minutes)
+                        ? ""
+                        : form.cooldown_minutes
+                    }
                     onChange={(e) =>
                       update("cooldown_minutes", e.target.valueAsNumber)
                     }
@@ -388,19 +407,24 @@ export function NotificationSettings() {
                   />
                 </label>
               </div>
-              <label className="flex items-center gap-2.5 text-xs text-zinc-400 mt-5 cursor-pointer">
+              <label className="flex items-center gap-2.5 text-xs text-muted-foreground mt-5 cursor-pointer">
                 <Switch
                   checked={form.recovery}
                   onCheckedChange={(value) => update("recovery", value)}
                 />
                 Notify when resources return to normal
               </label>
-              <p className="mt-2 text-[11px] text-zinc-400 leading-relaxed">
+              <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
                 Brief spikes are ignored. Recovery uses a 5% margin to avoid
                 repeated alerts near the limit.
               </p>
             </div>
           </fieldset>
+          {error && (
+            <p role="alert" className="px-4 pb-4 text-sm text-red-400">
+              {error}
+            </p>
+          )}
           {message && (
             <p
               role="status"
@@ -414,7 +438,10 @@ export function NotificationSettings() {
             <div className="flex flex-wrap items-center gap-2.5">
               <Button type="submit" disabled={!!busy || !dirty}>
                 {busy === "save" && (
-                  <LoaderCircle size={14} className="animate-spin" />
+                  <LoaderCircle
+                    size={14}
+                    className="motion-safe:animate-spin"
+                  />
                 )}
                 Save settings
               </Button>
@@ -425,7 +452,10 @@ export function NotificationSettings() {
                 disabled={!!busy || dirty || !saved?.settings.subscribe}
               >
                 {busy === "test" ? (
-                  <LoaderCircle size={14} className="animate-spin" />
+                  <LoaderCircle
+                    size={14}
+                    className="motion-safe:animate-spin"
+                  />
                 ) : (
                   <Send size={13} />
                 )}
@@ -437,13 +467,13 @@ export function NotificationSettings() {
                     href={`${saved.settings.base_url}/${encodeURIComponent(saved.settings.subscribe)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200 ml-auto"
+                    className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-zinc-200 ml-auto"
                   >
                     Subscribe <ExternalLink size={12} />
                   </a>
                 )}
             </div>
-            <p className="text-[11px] text-zinc-400">
+            <p className="text-xs text-muted-foreground">
               {dirty
                 ? "Unsaved changes · save before sending a test."
                 : saved?.last_error
