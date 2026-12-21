@@ -8,11 +8,11 @@ export function HealthPanel({ health }: { health: HealthResult[] }) {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between mb-3">
         <span className="text-xs text-zinc-400">
           Health · {healthy}/{health.length}
         </span>
-        <Button variant="ghost" size="xs" asChild>
+        <Button variant="ghost" size="xs" className="@max-[13rem]:px-0 @max-[13rem]:whitespace-normal @max-[13rem]:h-auto" asChild>
           <Link href="/settings#health-checks">
             {health.length ? "Manage" : "Add health check"}
           </Link>
@@ -23,11 +23,11 @@ export function HealthPanel({ health }: { health: HealthResult[] }) {
       )}
       <div className="space-y-2">
         {health.map((h) => (
-          <div key={h.id} className="flex items-center gap-2">
+          <div key={h.id} className="flex flex-wrap items-center gap-2">
             <span
               className={`h-1.5 w-1.5 rounded-full shrink-0 ${h.healthy ? "bg-green-400" : "bg-red-500"}`}
             />
-            <span className="text-sm text-zinc-300 truncate flex-1">
+            <span title={h.name} className="text-sm text-zinc-300 truncate flex-1 @max-[13rem]:basis-3/4">
               {h.name}
             </span>
             <Badge variant="outline" className="tabular-nums text-xs">

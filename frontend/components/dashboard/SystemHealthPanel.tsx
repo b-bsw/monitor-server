@@ -50,9 +50,9 @@ export function SystemHealthPanel({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex flex-wrap items-center justify-between mb-2">
         <span className="text-xs text-zinc-400">System Health</span>
-        <span className={`text-xs font-semibold tabular-nums ${textColor}`}>{score.toFixed(0)}%</span>
+        <span className={`text-xs font-semibold tabular-nums whitespace-nowrap ${textColor}`}>{score.toFixed(0)}%</span>
       </div>
       <div className="flex items-center gap-1.5">
         {Array.from({ length: 10 }).map((_, i) => (

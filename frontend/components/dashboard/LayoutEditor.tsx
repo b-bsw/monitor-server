@@ -268,7 +268,7 @@ export function LayoutTile({
           </Button>
         </div>
       )}
-      <div className="relative flex-1 min-w-0 grid grid-cols-1" inert={!!d}>
+      <div className="@container relative flex-1 min-w-0 grid grid-cols-1" inert={!!d}>
         {children}
       </div>
     </Card>

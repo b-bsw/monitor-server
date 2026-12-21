@@ -20,9 +20,9 @@ export function DockerPanel({ containers, onRefresh, refreshing, error }: {
 
   return (
     <div className="h-full flex flex-col" aria-busy={refreshing}>
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between mb-3">
         <span className="text-xs text-zinc-400">Docker</span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {failed.length > 0 && (
             <span className="text-xs text-red-400 font-medium">{failed.length} failed</span>
           )}

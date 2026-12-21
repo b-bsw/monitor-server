@@ -13,18 +13,18 @@ export function RamPanel({ ram, swap, sampleKey = ram }: { ram: RAMInfo; swap?: 
 
   return (
     <div className="h-full flex flex-col justify-between">
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 @max-[13rem]:[&>svg]:hidden">
         <Ring value={pct} size={52} stroke={4} />
         <div className="flex-1 min-w-0">
-          <div className="flex items-baseline justify-between">
+          <div className="flex flex-wrap items-baseline justify-between">
             <span className="text-xs text-zinc-400">Memory</span>
             <span className="text-xs text-zinc-400">{formatBytes(ram.total)}</span>
           </div>
-          <div className={`text-2xl font-semibold tabular-nums leading-tight ${color}`}>
+          <div className={`text-2xl @max-[7rem]:text-xl font-semibold tabular-nums leading-tight ${color}`}>
             {pct.toFixed(1)}<span className="text-sm text-zinc-400 ml-0.5">%</span>
           </div>
-          <div className="flex items-end justify-between gap-2">
-            <span className="shrink-0 text-xs text-zinc-400">{formatBytes(ram.used)} used</span>
+          <div className="flex items-end justify-between gap-2 @max-[13rem]:flex-col @max-[13rem]:items-stretch">
+            <span className="text-xs text-zinc-400">{formatBytes(ram.used)} used</span>
             <div className="min-w-0 flex-1"><Sparkline data={history} height={16} color={pct > 75 ? "#eab308" : "#22c55e"} /></div>
           </div>
         </div>

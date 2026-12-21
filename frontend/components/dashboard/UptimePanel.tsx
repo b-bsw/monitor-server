@@ -37,7 +37,7 @@ function Row({ label, value, truncate }: { label: string; value: string; truncat
   return (
     <div className="flex items-baseline justify-between gap-2">
       <span className="text-xs text-zinc-400 shrink-0">{label}</span>
-      <span className={`text-xs text-zinc-400 text-right ${truncate ? "min-w-0 truncate" : ""}`}>{value || "—"}</span>
+      <span dir="auto" title={value} className={`text-xs text-zinc-400 text-right min-w-0 wrap-anywhere ${truncate ? "truncate" : ""}`}>{value || "—"}</span>
     </div>
   )
 }

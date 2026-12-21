@@ -44,7 +44,7 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
   return (
     <div className="h-full flex flex-col">
       {/* Header row */}
-      <div className="flex items-center gap-2 max-[380px]:gap-1 mb-2 px-0.5">
+      <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,4rem)] items-center gap-2 @max-[17rem]:grid-cols-3 @max-[17rem]:gap-1 @max-[11rem]:flex @max-[11rem]:flex-wrap @max-[11rem]:gap-x-3 mb-2">
         {COLS.map((col) => (
           <Button
             variant="ghost"
@@ -52,7 +52,7 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
             key={col.key}
             onClick={() => handleSort(col.key)}
             className={`px-0 gap-0 text-xs transition-colors cursor-pointer select-none
-              ${col.key === "name" ? "flex-1 justify-start" : "w-16 max-[380px]:w-13 justify-end shrink-0"}
+              ${col.key === "name" ? "min-w-0 justify-start @max-[17rem]:col-span-full" : "min-w-0 justify-end"}
               ${sortKey === col.key ? "text-zinc-300" : "text-zinc-400 hover:text-white"}`}
           >
             {col.label}
@@ -65,11 +65,23 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
 
       {/* Rows */}
       <div className="flex-1 space-y-1.5 overflow-visible">
+        {!sorted.length && (
+          <p className="text-sm text-muted-foreground">No process data</p>
+        )}
         {sorted.map((p) => (
-          <div key={p.pid} className="flex items-center gap-2 max-[380px]:gap-1 group">
-            <div className="flex-1 min-w-0">
+          <div
+            key={p.pid}
+            className="grid grid-cols-[minmax(0,1fr)_repeat(3,4rem)] items-center gap-2 @max-[17rem]:grid-cols-3 @max-[17rem]:gap-1 @max-[11rem]:grid-cols-1 group"
+          >
+            <div className="min-w-0 @max-[17rem]:col-span-full">
               <div className="flex items-center gap-2">
-                <span className="text-xs text-zinc-300 truncate">{p.name}</span>
+                <span
+                  title={p.name}
+                  dir="auto"
+                  className="text-xs text-zinc-300 truncate"
+                >
+                  {p.name}
+                </span>
               </div>
               <div className="flex gap-1 mt-0.5">
                 {/* CPU bar */}
@@ -88,13 +100,16 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
                 </div>
               </div>
             </div>
-            <span className="text-xs tabular-nums text-zinc-400 w-16 max-[380px]:w-13 text-right shrink-0">
+            <span className="text-xs tabular-nums text-zinc-400 text-right wrap-anywhere @max-[11rem]:flex @max-[11rem]:flex-wrap @max-[11rem]:justify-between">
+              <span className="hidden @max-[11rem]:inline">CPU</span>
               {p.cpu_percent.toFixed(1)}%
             </span>
-            <span className="text-xs tabular-nums text-zinc-400 w-16 max-[380px]:w-13 text-right shrink-0">
+            <span className="text-xs tabular-nums text-zinc-400 text-right wrap-anywhere @max-[11rem]:flex @max-[11rem]:flex-wrap @max-[11rem]:justify-between">
+              <span className="hidden @max-[11rem]:inline">Memory</span>
               {formatBytes(p.mem_rss)}
             </span>
-            <span className="text-xs tabular-nums text-zinc-400 w-16 max-[380px]:w-13 text-right shrink-0">
+            <span className="text-xs tabular-nums text-zinc-400 text-right wrap-anywhere @max-[11rem]:flex @max-[11rem]:flex-wrap @max-[11rem]:justify-between">
+              <span className="hidden @max-[11rem]:inline">PID</span>
               {p.pid}
             </span>
           </div>

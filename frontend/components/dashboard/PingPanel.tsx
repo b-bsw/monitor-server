@@ -56,8 +56,8 @@ export function PingPanel() {
         </div>
       )}
 
-      <div className="flex items-center justify-between pb-3 border-b border-white/5">
-        <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-y-1 pb-3 border-b border-white/5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <ArrowUpRight size={14} className={currentColor} />
           <span className={`text-sm font-medium ${currentColor}`}>
             Ping to server
@@ -67,7 +67,7 @@ export function PingPanel() {
           )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {!hasData && !running ? (
             <span className="text-xs text-zinc-400">N/A</span>
           ) : (
@@ -94,7 +94,7 @@ export function PingPanel() {
         </div>
       </div>
 
-      <div className="flex-1 flex items-stretch gap-10 py-3 w-full overflow-hidden">
+      <div className="flex-1 flex items-stretch gap-10 @max-[14rem]:gap-2 py-3 w-full overflow-hidden">
         <div className="flex-1 min-w-0">
           <Sparkline
             data={latencies}
@@ -105,13 +105,13 @@ export function PingPanel() {
           />
         </div>
         <div
-          className="relative w-10 text-[10px] text-zinc-400 tabular-nums leading-none shrink-0"
+          className="relative w-16 text-xs text-zinc-400 tabular-nums leading-none shrink-0"
           style={{ height: SPARK_HEIGHT }}
         >
           {yLabels.map((v) => (
             <span
               key={v}
-              className="absolute -translate-y-1/2"
+              className="absolute right-0 -translate-y-1/2"
               style={{ top: sparklineY(v, yMax, SPARK_HEIGHT) }}
             >
               {v}ms
@@ -121,7 +121,7 @@ export function PingPanel() {
       </div>
 
       {
-        <div className="grid grid-cols-4 gap-2 pt-2 border-t border-white/5">
+        <div className="grid grid-cols-4 @max-[14rem]:grid-cols-2 @max-[8rem]:grid-cols-1 gap-2 pt-2 border-t border-white/5">
           {[
             { label: "min", val: ms(min) },
             { label: "avg", val: ms(avg) },

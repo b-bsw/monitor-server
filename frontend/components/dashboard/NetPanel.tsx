@@ -63,7 +63,7 @@ function Traffic({
       <div className="text-xs text-zinc-400 mb-3 truncate pr-5">
         Network · {links.length === 1 ? links[0].interface : "Physical links"}
       </div>
-      <div className="grid grid-cols-2 gap-4 mb-3">
+      <div className="grid grid-cols-2 @max-[13rem]:grid-cols-1 gap-4 mb-3">
         <div>
           <div className="text-xs text-zinc-400 mb-0.5">↑ Upload</div>
           <div className="text-lg font-semibold text-white tabular-nums">
@@ -84,9 +84,9 @@ function Traffic({
           {network.slice(0, 5).map((n) => (
             <div
               key={n.interface}
-              className="flex items-center justify-between text-xs text-zinc-400"
+              className="flex flex-wrap gap-x-1 items-center justify-between text-xs @max-[13rem]:flex-col @max-[13rem]:items-start text-zinc-400"
             >
-              <span className="w-16 truncate">{n.interface}</span>
+              <span title={n.interface} className="w-16 truncate">{n.interface}</span>
               <span className="text-green-500">
                 ↑ {formatBps(n.send_rate_bps)}
               </span>
