@@ -23,7 +23,7 @@ monitor-server/
 ├── docker-compose.yml       # default production stack from GHCR
 ├── docker-compose.dev.yml   # local builds and Next.js hot reload
 ├── backend/
-│   ├── docker-compose.yml   # shared production services and legacy entry point
+│   ├── docker-compose.yml   # legacy production entry point
 │   ├── main.go              # Gin server, routes
 │   ├── handlers/            # HTTP + WebSocket handlers
 │   ├── collectors/          # CPU/RAM/disk/net/process/docker/systemd/health
@@ -47,7 +47,9 @@ docker compose ps
 
 Open http://localhost:3000. The production ports bind to loopback. For remote access, point a reverse proxy or tunnel at `http://127.0.0.1:3000` and allow WebSocket upgrades. The frontend waits for backend readiness and proxies API requests and `/ws` to the backend.
 
-Root Compose uses the production services in [backend/docker-compose.yml](backend/docker-compose.yml). It pulls `ghcr.io/b-bsw/monitor-server-frontend` for the UI and `ghcr.io/b-bsw/monitor-server-backend` for both the API and Docker proxy. Both default to `latest`. Set `MONITOR_VERSION` in the root `.env` to pin a release and `GHCR_OWNER` to use a fork. To update, run `docker compose pull && docker compose up -d`. Back up persisted data before downgrading.
+The root [docker-compose.yml](docker-compose.yml) pins both GHCR images to `v0.1.1` and their SHA256 digests. The API and Docker proxy share the backend image. Running `docker compose pull` fetches the pinned release even when a newer version is available.
+
+To upgrade, copy both tags and their corresponding digests from the [GitHub release](https://github.com/B-bsw/monitor-server/releases) into the two `image` entries in the root file. Check `docker compose config --images`, then run `docker compose pull && docker compose up -d`. Back up persisted data before downgrading. Only the legacy Compose file in `backend/` uses `GHCR_OWNER` and `MONITOR_VERSION` and defaults to `latest`.
 
 ### Switching existing installations
 
