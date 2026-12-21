@@ -31,7 +31,13 @@ Production server runs `backend/docker-compose.yml`. Root `docker-compose.yml` i
 **Why:** container name was `backend-backend-1` not `monitor-server-backend-1` — reveals server runs from backend/ dir
 **How to apply:** when adding volumes/env/config to backend service, always edit `backend/docker-compose.yml`. Also update root compose for dev parity.
 
+## Prioritize the main machine
+
+The primary user is a homelab owner managing Proxmox and Linux. Prioritize checking the main machine in real time on entry, with direct switching to another machine as needed. See [Product](../../PRODUCT.md) for the confirmed workflows.
+
 ## Keep the original dashboard and header across views
+
+Use [Server Monitor](../../DESIGN.md) as the visual reference. Keep the interface calm and easy to scan, separate resting cards with borders and reserve visible elevation for floating controls. Use descriptive color names such as Pure Black and Soft White in documentation.
 
 The user wants one consistent interface for Proxmox and independent Linux. Align live cards by row. Cards in the same row match the tallest card in that row. Each row sizes independently. Keep ping and process panels wide and System Health at the bottom. Stack panels on mobile. Keep the existing 48px header in normal flow above the scroll area so content never starts behind it.
 
