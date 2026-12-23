@@ -1,4 +1,5 @@
 "use client";
+import { PanelLabel } from "./PanelLabel";
 import { chartColors } from "@/lib/chartColors";
 import { useSampleHistory, type SampleKey } from "@/hooks/useSampleHistory";
 import { Sparkline } from "@/components/ui/Sparkline";
@@ -26,9 +27,9 @@ export function NetPanel({
   const links = physical.length ? physical : primary ? [primary] : [];
   if (!links.length)
     return (
-      <div className="text-xs text-muted-foreground">
+      <PanelLabel panel="network" className="self-start">
         Network · No external interfaces
-      </div>
+      </PanelLabel>
     );
   return (
     <Traffic
@@ -61,9 +62,11 @@ function Traffic({
 
   return (
     <div>
-      <div className="text-xs text-zinc-400 mb-3 truncate pr-5">
-        Network · {links.length === 1 ? links[0].interface : "Physical links"}
-      </div>
+      <PanelLabel panel="network" className="mb-3 pr-5">
+        <span className="truncate">
+          Network · {links.length === 1 ? links[0].interface : "Physical links"}
+        </span>
+      </PanelLabel>
       <div className="grid grid-cols-2 @max-[13rem]:grid-cols-1 gap-4 mb-3 compact:[&_svg]:h-[34px] compact:[&_svg]:mt-1.5">
         <div>
           <div className="text-xs text-zinc-400 mb-0.5">↑ Upload</div>

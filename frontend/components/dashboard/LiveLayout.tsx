@@ -41,6 +41,7 @@ import {
   subscribe,
   type PanelId,
 } from "./layoutModel";
+import { UnavailablePanel } from "./PanelLabel";
 import { LayoutEditor, LayoutTile } from "./LayoutEditor";
 import { useDashboardLayout } from "./useDashboardLayout";
 
@@ -188,11 +189,7 @@ export function LiveLayout(panels: Panels) {
               {grid.flatMap(({ id, span, row }, index) => {
                 const tile = (
                   <LayoutTile key={id} id={id} span={span} editor={editor}>
-                    {content[id] ?? (
-                      <span className="text-xs text-muted-foreground">
-                        Unavailable on this machine
-                      </span>
-                    )}
+                    {content[id] ?? <UnavailablePanel panel={id} />}
                     {id === "power" && !draft && power && (
                       <DetailsButton
                         label="Power details"

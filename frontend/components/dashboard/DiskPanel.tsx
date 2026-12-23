@@ -1,3 +1,4 @@
+import { PanelLabel } from "./PanelLabel";
 import { Progress } from "@/components/ui/progress";
 import { formatBytes } from "@/lib/format";
 import type { DiskInfo } from "@/types";
@@ -5,7 +6,7 @@ import type { DiskInfo } from "@/types";
 export function DiskPanel({ disks }: { disks: DiskInfo[] }) {
   return (
     <div>
-      <div className="text-xs text-zinc-400 mb-3">Disk</div>
+      <PanelLabel panel="disk" className="mb-3" />
       <div className="space-y-3">
         {disks.map((d) => {
           const color =

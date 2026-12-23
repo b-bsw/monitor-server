@@ -1,6 +1,6 @@
 "use client";
 
-import { Zap } from "lucide-react";
+import { PanelLabel } from "./PanelLabel";
 import { Card } from "@/components/ui/card";
 import { useData } from "@/hooks/useData";
 
@@ -128,7 +128,7 @@ export function PowerPanel({ data }: { data?: PowerReading }) {
       <div className="grid items-center gap-3 @3xl:grid-cols-[1fr_2fr_2fr] @3xl:gap-6">
         <div className="space-y-2">
           <div className="flex min-w-0 items-center gap-1.5 pr-6 text-xs text-zinc-400">
-            <Zap size={14} className="shrink-0 text-amber-400" /> Power
+            <PanelLabel panel="power" className="shrink-0" />
             {data?.name && <span className="truncate">· {data.name}</span>}
           </div>
           <div className="flex flex-wrap items-baseline gap-2">
@@ -178,7 +178,11 @@ export function PowerDetails({
   return (
     <Card id="power-details" className="col-span-full space-y-4 tabular-nums">
       <div className="flex items-center flex-wrap gap-2">
-        <h2 className="text-sm font-medium">Power · Last 24 hours</h2>
+        <h2 className="text-sm font-medium">
+          <PanelLabel panel="power" className="text-sm text-inherit">
+            Power · Last 24 hours
+          </PanelLabel>
+        </h2>
         <span className="text-xs text-muted-foreground">
           1 minute averages · Asia/Bangkok
         </span>

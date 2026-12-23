@@ -1,4 +1,5 @@
 "use client";
+import { UnavailablePanel } from "./PanelLabel";
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { getToken, isTokenExpired, clearToken, refreshToken } from "@/lib/auth";
@@ -58,9 +59,6 @@ export function LocalPanels({
   const { metrics, services, refreshDocker, dockerRefreshing, dockerError } =
     data;
   const errors = metrics?.errors ?? {};
-  const unavailable = (name: string) => (
-    <p className="text-xs text-muted-foreground">{name} · unavailable</p>
-  );
   const containers = services?.containers ?? [];
   const health = services?.health ?? [];
   const processes = metrics?.processes ?? [];
@@ -83,7 +81,7 @@ export function LocalPanels({
           perCore={errors.cores ? undefined : metrics.cpu.per_core}
           cpu={
             errors.cpu ? (
-              unavailable("CPU")
+              <UnavailablePanel panel="cpu" />
             ) : (
               <CpuPanel
                 cpu={metrics.cpu}
@@ -94,7 +92,7 @@ export function LocalPanels({
           }
           memory={
             errors.ram ? (
-              unavailable("Memory")
+              <UnavailablePanel panel="memory" />
             ) : (
               <RamPanel
                 ram={metrics.ram}
@@ -104,7 +102,7 @@ export function LocalPanels({
           }
           uptime={
             errors.uptime ? (
-              unavailable("Uptime")
+              <UnavailablePanel panel="uptime" />
             ) : (
               <UptimePanel
                 uptime={metrics.uptime}
@@ -115,7 +113,7 @@ export function LocalPanels({
           interfaces={metrics.network}
           network={
             errors.network ? (
-              unavailable("Network")
+              <UnavailablePanel panel="network" />
             ) : (
               <NetPanel network={metrics.network ?? []} />
             )
@@ -124,14 +122,18 @@ export function LocalPanels({
           diskHealth={metrics.disk_health}
           disk={
             errors.disk || !metrics.disks?.length ? (
-              unavailable("Disk")
+              <UnavailablePanel panel="disk" />
             ) : (
               <DiskPanel disks={metrics.disks ?? []} />
             )
           }
           ping={<PingPanel />}
           health={
-            services ? <HealthPanel health={health} /> : unavailable("Health")
+            services ? (
+              <HealthPanel health={health} />
+            ) : (
+              <UnavailablePanel panel="health" />
+            )
           }
           containers={
             <DockerPanel
@@ -146,7 +148,7 @@ export function LocalPanels({
           }
           processes={
             errors.processes ? (
-              unavailable("Processes")
+              <UnavailablePanel panel="processes" />
             ) : (
               <ProcessesPanel processes={processes} />
             )

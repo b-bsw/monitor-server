@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelLabel } from "./PanelLabel";
 import type { CPUInfo, CPUTempInfo } from "@/types";
 import { Collapsible, Tabs } from "radix-ui";
 import { ChevronUp } from "lucide-react";
@@ -20,7 +21,11 @@ export function CpuCoresPanel({
     <Collapsible.Content asChild>
       <Card className="col-span-full motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out fade-in-0 fade-out-0 duration-150">
         <div className="flex flex-wrap items-center gap-2 mb-3">
-          <h2 className="text-sm font-medium">CPU details</h2>
+          <h2 className="text-sm font-medium">
+            <PanelLabel panel="cpu" className="text-sm text-inherit">
+              CPU details
+            </PanelLabel>
+          </h2>
           <span className="text-xs text-muted-foreground">
             {values?.length ? values.length + " logical CPUs" : ""}
           </span>

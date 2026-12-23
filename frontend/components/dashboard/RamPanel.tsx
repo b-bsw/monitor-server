@@ -1,4 +1,5 @@
 "use client"
+import { PanelLabel } from "./PanelLabel";
 import { usageLineColor } from "@/lib/chartColors"
 import { useSampleHistory, type SampleKey } from "@/hooks/useSampleHistory"
 import { Ring } from "@/components/ui/Ring"
@@ -16,9 +17,9 @@ export function RamPanel({ ram, swap, sampleKey = ram }: { ram: RAMInfo; swap?: 
     <div className="h-full flex flex-col justify-between">
       <div className="flex items-center gap-4 @max-[13rem]:[&>svg]:hidden compact:[&>svg]:hidden">
         <Ring value={pct} size={52} stroke={4} />
-        <div className="flex-1 min-w-0 compact:[&_svg]:h-8 compact:[&_svg]:mt-1.5">
-          <div className="flex flex-wrap items-baseline justify-between">
-            <span className="text-xs text-zinc-400">Memory</span>
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center justify-between">
+            <PanelLabel panel="memory" />
             <span className="text-xs text-zinc-400">{formatBytes(ram.total)}</span>
           </div>
           <div className={`text-2xl @max-[7rem]:text-xl font-semibold tabular-nums leading-tight ${color}`}>
@@ -26,7 +27,7 @@ export function RamPanel({ ram, swap, sampleKey = ram }: { ram: RAMInfo; swap?: 
           </div>
           <div className="flex items-end justify-between gap-2 compact:block @max-[13rem]:flex-col @max-[13rem]:items-stretch">
             <span className="text-xs text-zinc-400">{formatBytes(ram.used)} used</span>
-            <div className="min-w-0 flex-1"><Sparkline data={history} height={16} color={usageLineColor("memory", pct)} /></div>
+            <div className="min-w-0 flex-1 compact:[&>svg]:h-8 compact:[&>svg]:mt-1.5"><Sparkline data={history} height={16} color={usageLineColor("memory", pct)} /></div>
           </div>
         </div>
       </div>

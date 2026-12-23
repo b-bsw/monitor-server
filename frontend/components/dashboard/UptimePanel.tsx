@@ -1,3 +1,4 @@
+import { PanelLabel } from "./PanelLabel";
 import type { UptimeInfo, HostInfo } from "@/types"
 
 export function UptimePanel({ uptime, host }: { uptime: UptimeInfo; host?: HostInfo }) {
@@ -5,7 +6,7 @@ export function UptimePanel({ uptime, host }: { uptime: UptimeInfo; host?: HostI
     <div className="h-full flex flex-col justify-between compact:@min-[58rem]:grid compact:@min-[58rem]:grid-cols-[auto_minmax(0,1fr)] compact:@min-[58rem]:gap-6 compact:@min-[58rem]:items-center">
       {/* Uptime */}
       <div>
-        <div className="text-xs text-zinc-400 mb-1">Uptime</div>
+        <PanelLabel panel="uptime" className="mb-1" />
         <div className="flex flex-wrap items-baseline gap-1 tabular-nums compact:@min-[58rem]:[&>.text-2xl]:text-base">
           {uptime.days > 0 && (
             <><span className="text-2xl font-semibold text-white">{uptime.days}</span><span className="text-sm text-zinc-400 mr-1">d</span></>

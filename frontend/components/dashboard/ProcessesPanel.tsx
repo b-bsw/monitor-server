@@ -1,4 +1,5 @@
 "use client";
+import { PanelLabel } from "./PanelLabel";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useMemo } from "react";
@@ -63,7 +64,11 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
               ${col.align === "left" ? "min-w-0 justify-start @max-[19rem]:col-span-full" : "min-w-0 justify-end"}
               ${sortKey === col.key ? "text-zinc-300" : "text-zinc-400 hover:text-white"}`}
           >
-            {col.label}
+            {col.key === "name" ? (
+              <PanelLabel panel="processes" className="text-inherit">
+                {col.label}
+              </PanelLabel>
+            ) : col.label}
             {sortKey === col.key && (
               <>
                 <SortArrow className="ml-0.5 size-3" aria-hidden="true" />
