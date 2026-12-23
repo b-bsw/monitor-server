@@ -50,6 +50,7 @@ monitor-server/
     ├── next.config.ts              # rewrites /auth/*, /api/*, /passkey/*, /ping and /ws to BACKEND_URL
     ├── public/
     │   └── sw.js                   # production PWA v4, network-first pages and immutable Next assets with offline fallback
+    ├── demo/                       # Isolated frontend dashboard demo with in-browser sample data
     ├── app/
     │   ├── globals.css
     │   ├── layout.tsx

@@ -22,6 +22,7 @@ Self-hosted server monitoring dashboard.
 - **Compose**: two files — `backend/docker-compose.yml` (production, used on server) and root `docker-compose.yml` (dev, both services)
 
 ## Architecture
+- Run `bun run demo` in `frontend/` for a dashboard preview at http://127.0.0.1:3001. The separate Next.js project in `frontend/demo/` imports the dashboard and resolves auth and data hooks to local simulations. Keep preview code out of the normal app, login and backend rewrites.
 - ntfy settings use the shared fleet.sqlite database (0600). A transaction seeds notification_settings once from notifications.json or defaults, preserving any legacy backup. Layout, preferences and TV settings use separate versioned tables. Authenticated Settings UI configures the destination, token, thresholds, duration, cooldown, and recovery behavior. Tokens are omitted from API responses; omission preserves a saved token, an explicit empty string clears it.
 - Resource alert evaluation and HTTP publication run in a separate bounded-channel worker, without blocking metrics collection. All readable processes are evaluated; dashboard output remains the CPU top 20. Per-process CPU now uses sample deltas and PID creation time.
 - One backend monitors local metrics, independent Linux hosts and optional Proxmox clusters. Users manage guests in Proxmox. Discovery polls the read-only API every five seconds. A failed poll marks the inventory stale.
