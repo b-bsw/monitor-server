@@ -25,11 +25,8 @@ User explicitly rejected gradient fill under sparklines ("no shadow/glow effects
 **Why:** user said so after gradient was added in session 2
 **How to apply:** Sparkline = line only, no area fill, no shadow
 
-## Edit backend/docker-compose.yml not root
-Production server runs `backend/docker-compose.yml`. Root `docker-compose.yml` is dev only.
-
-**Why:** container name was `backend-backend-1` not `monitor-server-backend-1` — reveals server runs from backend/ dir
-**How to apply:** when adding volumes/env/config to backend service, always edit `backend/docker-compose.yml`. Also update root compose for dev parity.
+## Production Compose at the repository root
+Keep `docker compose up -d` at the root on the latest release for both frontend and backend. Use `docker-compose.dev.yml` for local builds. Preserve the legacy entry point in `backend/` for existing installations.
 
 ## Prioritize the main machine
 

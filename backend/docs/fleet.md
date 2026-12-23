@@ -16,7 +16,7 @@ All dashboard logins share the same read access, including addresses and process
 LAB_PVE_TOKEN='monitor@pve!dashboard=REPLACE_WITH_API_SECRET'
 ```
 
-From the repository root, run `docker compose config --quiet` then `docker compose pull && docker compose up -d`. Recreate the backend after changing credentials. Use a Compose version supporting optional env files.
+From the repository root, run `docker compose config --quiet` then `docker compose up -d`. Each run checks the latest release images on GHCR. Recreate the backend after changing credentials. Use a Compose version supporting optional env files.
 Keep the backend behind HTTPS and route `/ws` with WebSocket upgrade support. Avoid logging query strings. Route `/api/agent/report` to the backend with an 8 MiB body limit.
 
 Discovery reads `cluster/resources` every five seconds. Auxiliary cluster status, HA, replication, Ceph, backup jobs and recent tasks refresh about once a minute. Check Clusters for individual errors, including HTTP 403. Failed discovery preserves the last inventory marked stale. A successful response defines the visible inventory. Removing permissions can therefore hide a guest. A disappearance followed by reappearance starts a new history generation. Reusing a VMID between polls without a visible disappearance is indistinguishable from a rename. Rotate the old agent token before reusing that ID.
