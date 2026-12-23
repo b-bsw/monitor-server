@@ -43,7 +43,7 @@ export function HealthPanel({ health }: { health: HealthResult[] }) {
               <span
                 title={h.name}
                 dir="auto"
-                className="truncate text-sm text-zinc-300"
+                className={`truncate text-sm text-zinc-300 ${h.healthy ? "" : "compact:text-destructive"}`}
               >
                 {h.name}
               </span>

@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Temporary Impeccable preview sessions and local browser state
+.impeccable/live/*
+!.impeccable/live/config.json

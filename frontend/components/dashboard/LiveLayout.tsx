@@ -180,7 +180,11 @@ export function LiveLayout(panels: Panels) {
             open={expanded && !draft}
             onOpenChange={toggle}
           >
-            <div className="grid grid-cols-12 items-stretch gap-y-4 sm:gap-x-4">
+            <div
+              className={`grid grid-cols-12 items-stretch gap-y-4 sm:gap-x-4 ${
+                draft?.profile === "tv" || panels.tv ? "" : "monitor-compact"
+              }`}
+            >
               {grid.flatMap(({ id, span, row }, index) => {
                 const tile = (
                   <LayoutTile key={id} id={id} span={span} editor={editor}>
