@@ -1,4 +1,5 @@
 "use client";
+import { PanelLabel } from "./PanelLabel";
 import { usageLineColor } from "@/lib/chartColors";
 import { useSampleHistory, type SampleKey } from "@/hooks/useSampleHistory";
 import { Ring } from "@/components/ui/Ring";
@@ -29,11 +30,11 @@ export function CpuPanel({
 
   return (
     <div className="h-full flex flex-col justify-between">
-      <div className="flex items-center gap-4 @max-[13rem]:[&>svg]:hidden">
+      <div className="flex items-center gap-4 @max-[13rem]:[&>svg]:hidden compact:[&>svg]:hidden">
         <Ring value={pct} size={52} stroke={4} />
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-baseline justify-between gap-1 pr-6">
-            <span className="text-xs text-zinc-400">CPU</span>
+        <div className="flex-1 min-w-0 compact:[&>svg]:h-8 compact:[&>svg]:mt-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-1 pr-6">
+            <PanelLabel panel="cpu" />
             <span className="text-xs text-zinc-400">{cpu.cores} cores</span>
           </div>
           <div

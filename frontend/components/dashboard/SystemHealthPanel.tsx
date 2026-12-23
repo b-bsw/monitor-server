@@ -1,3 +1,4 @@
+import { PanelLabel } from "./PanelLabel";
 import type { MetricsResponse, ServicesResponse } from "@/types"
 
 function computeHealthScore(metrics: MetricsResponse, services: ServicesResponse | null): number | null {
@@ -36,7 +37,7 @@ export function SystemHealthPanel({
   services: ServicesResponse | null
 }) {
   const score = computeHealthScore(metrics, services)
-  if (score === null) return <p className="text-xs text-muted-foreground">System Health · unavailable</p>
+  if (score === null) return <PanelLabel panel="footer">System Health · unavailable</PanelLabel>
   const filledSegments = Math.round(score / 10)
 
   const color =
@@ -51,7 +52,7 @@ export function SystemHealthPanel({
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between mb-2">
-        <span className="text-xs text-zinc-400">System Health</span>
+        <PanelLabel panel="footer">System Health</PanelLabel>
         <span className={`text-xs font-semibold tabular-nums whitespace-nowrap ${textColor}`}>{score.toFixed(0)}%</span>
       </div>
       <div className="flex items-center gap-1.5">

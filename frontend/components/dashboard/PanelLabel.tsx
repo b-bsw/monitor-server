@@ -1,0 +1,61 @@
+import type { ReactNode } from "react";
+import {
+  Clock3,
+  Container,
+  Cpu,
+  Gauge,
+  HardDrive,
+  HeartPulse,
+  ListTree,
+  MemoryStick,
+  Network,
+  Radio,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { names, type PanelId } from "./layoutModel";
+
+const icons = {
+  uptime: Clock3,
+  cpu: Cpu,
+  memory: MemoryStick,
+  network: Network,
+  power: Zap,
+  processes: ListTree,
+  containers: Container,
+  health: HeartPulse,
+  disk: HardDrive,
+  ping: Radio,
+  footer: Gauge,
+} satisfies Record<PanelId, LucideIcon>;
+
+export function PanelLabel({
+  panel,
+  children,
+  className,
+}: {
+  panel: PanelId;
+  children?: ReactNode;
+  className?: string;
+}) {
+  const Icon = icons[panel];
+  return (
+    <span className={cn("flex min-w-0 items-center gap-1.5 text-xs text-zinc-400", className)}>
+      <Icon
+        aria-hidden="true"
+        data-slot="panel-icon"
+        className={cn("size-3.5 shrink-0", panel === "power" && "text-amber-400")}
+      />
+      {children ?? names[panel]}
+    </span>
+  );
+}
+
+export function UnavailablePanel({ panel }: { panel: PanelId }) {
+  return (
+    <PanelLabel panel={panel} className="self-start">
+      {names[panel]} · unavailable
+    </PanelLabel>
+  );
+}

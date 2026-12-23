@@ -1,3 +1,4 @@
+import { PanelLabel } from "./PanelLabel";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
@@ -9,12 +10,9 @@ export function HealthPanel({ health }: { health: HealthResult[] }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between mb-3">
-        <span className="text-xs text-zinc-400">
-          Health ·{" "}
-          <span className="tabular-nums">
-            {healthy}/{health.length}
-          </span>
-        </span>
+        <PanelLabel panel="health" className="tabular-nums">
+          Health · {healthy}/{health.length}
+        </PanelLabel>
         <Button
           variant="ghost"
           size="xs"
@@ -43,7 +41,7 @@ export function HealthPanel({ health }: { health: HealthResult[] }) {
               <span
                 title={h.name}
                 dir="auto"
-                className="truncate text-sm text-zinc-300"
+                className={`truncate text-sm text-zinc-300 ${h.healthy ? "" : "compact:text-destructive"}`}
               >
                 {h.name}
               </span>

@@ -26,7 +26,7 @@ export type LayoutView = {
   source: "builtin" | "shared" | "node";
   settings: { cards: LayoutCard[] };
 };
-const initialSpans: Record<PanelId, Span> = {
+const legacySpans: Record<PanelId, Span> = {
   cpu: 4,
   memory: 4,
   uptime: 4,
@@ -47,11 +47,31 @@ const partners: Partial<Record<PanelId, PanelId>> = {
   containers: "processes",
   processes: "containers",
 };
-export const defaults: LayoutCard[] = Object.entries(initialSpans).map(
-  ([id, span]) => ({ id, span, hidden: false }),
+// Each group fills a row independently when a host lacks an agent or a panel is hidden.
+const liveRows: PanelId[][] = [
+  ["uptime"],
+  ["cpu", "memory", "network", "power"],
+  ["processes", "containers"],
+  ["health", "disk", "ping"],
+  ["footer"],
+];
+
+function liveSpan(id: PanelId, count: number, size: Screen): Span {
+  if (count === 1) return 12;
+  if (count === 4) return 3;
+  if (count === 3) return 4;
+  if (size === "desktop" || size === "wide") {
+    if (id === "processes") return 8;
+    if (id === "containers") return 4;
+  }
+  return 6;
+}
+
+export const defaults: LayoutCard[] = liveRows.flatMap((group) =>
+  group.map((id) => ({ id, span: liveSpan(id, group.length, "wide"), hidden: false })),
 );
-const tvDefaults = defaults.map((card) =>
-  card.id === "power" ? { ...card, hidden: true } : card,
+const tvDefaults: LayoutCard[] = Object.entries(legacySpans).map(
+  ([id, span]) => ({ id, span, hidden: id === "power" }),
 );
 
 export function cardsOf(
@@ -90,6 +110,25 @@ export function subscribe(resize: () => void) {
   return () => queries.forEach((q) => q.removeEventListener("change", resize));
 }
 
+function arrangeLive(visible: LayoutCard[], size: Screen) {
+  const limit = size === "phone" ? 1 : size === "wide" ? 4 : size === "desktop" ? 3 : 2;
+  const result: { id: PanelId; span: Span; row: number; hidden: boolean }[] = [];
+  let row = 0;
+  for (const group of liveRows) {
+    const ids = group.filter((id) => visible.some((c) => c.id === id));
+    // Split four readings into two pairs at laptop widths.
+    const perRow = ids.length === 4 && limit === 3 ? 2 : limit;
+    for (let start = 0; start < ids.length; start += perRow) {
+      const cells = ids.slice(start, start + perRow);
+      for (const id of cells) {
+        result.push({ id, span: liveSpan(id, cells.length, size), row, hidden: false });
+      }
+      row++;
+    }
+  }
+  return result;
+}
+
 // Compute the same row boundaries as CSS grid so the expansion follows its row.
 // Only modify the render copy. A missing agent panel must survive a later save.
 export function arrange(
@@ -98,6 +137,13 @@ export function arrange(
   size: Screen,
 ) {
   const visible = cards.filter((c) => !c.hidden && available.has(c.id));
+  // Respect explicit reordering and resizing, including older saved profiles.
+  if (
+    cards.length === defaults.length &&
+    cards.every((c, i) => c.id === defaults[i].id && c.span === defaults[i].span)
+  ) {
+    return arrangeLive(visible, size);
+  }
   let used = 0;
   let row = 0;
   return visible.map((c) => {
@@ -127,7 +173,7 @@ export function arrange(
     if (
       partner &&
       !visible.some((p) => p.id === partner) &&
-      c.span === initialSpans[id]
+      c.span === legacySpans[id]
     )
       span = 12;
     if (used + span > 12) {

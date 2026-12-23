@@ -23,14 +23,44 @@ test("Power starts visible on the dashboard and respects saved visibility", () =
     )?.hidden,
   ).toBe(false);
 });
-test("built-in rows keep the current dashboard groups", () => {
+test("compact Live groups the host, readings, workloads and checks", () => {
   const grid = arrange(defaults, available, "wide");
-  expect(grid.map((c) => c.row)).toEqual([0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 5]);
-  expect(grid.map((c) => c.span)).toEqual([4, 4, 4, 6, 6, 6, 6, 4, 8, 12, 12]);
-  expect(
-    arrange(defaults, available, "phone").every((c) => c.span === 12),
-  ).toBe(true);
+  expect(grid.map((c) => c.id)).toEqual([
+    "uptime", "cpu", "memory", "network", "power", "processes",
+    "containers", "health", "disk", "ping", "footer",
+  ]);
+  expect(grid.map((c) => c.row)).toEqual([0, 1, 1, 1, 1, 2, 2, 3, 3, 3, 4]);
+  expect(grid.map((c) => c.span)).toEqual([12, 3, 3, 3, 3, 8, 4, 4, 4, 4, 12]);
+  expect(arrange(defaults, available, "phone").every((c) => c.span === 12)).toBe(true);
 });
+
+test("Live fills each row across sizes and when guests lack panels", () => {
+  const guest = new Set(["cpu", "memory", "uptime", "network", "power", "disk", "footer"]);
+  for (const size of ["phone", "tablet", "medium", "desktop", "wide"]) {
+    for (const source of [available, guest]) {
+      const grid = arrange(defaults, source, size);
+      const widths = [];
+      for (const { row, span } of grid) widths[row] = (widths[row] ?? 0) + span;
+      expect(widths.every((width) => width === 12)).toBe(true);
+    }
+  }
+  const laptop = arrange(defaults, available, "desktop");
+  expect(laptop.slice(1, 5).map((c) => c.span)).toEqual([6, 6, 6, 6]);
+});
+
+test("TV and saved legacy profiles keep their own layout", () => {
+  const tv = cardsOf(undefined, "tv");
+  expect(arrange(tv, available, "wide").map((c) => c.span)).toEqual([
+    4, 4, 4, 6, 6, 6, 6, 4, 8, 12,
+  ]);
+  const legacy = tv.map((c) => ({ ...c, hidden: false }));
+  const saved = cardsOf({ settings: { cards: legacy } });
+  expect(saved).toEqual(legacy);
+  expect(arrange(saved, available, "wide").map((c) => c.row)).toEqual([
+    0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 5,
+  ]);
+});
+
 test("an absent sibling frees the full row without changing saved widths", () => {
   const visible = new Set(available);
   visible.delete("containers");

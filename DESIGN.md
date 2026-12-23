@@ -143,7 +143,7 @@ components:
 
 **Creative North Star: "Server Monitor"**
 
-The dashboard stays quiet so a change in a reading is easy to spot. On the CPU card, the number gives the current percentage, the ring shows how much capacity is in use and the line shows whether usage is rising. The unit stays beside the value, even on a phone.
+The dashboard stays quiet so a change in a reading is easy to spot. On the CPU card, the number gives the current percentage and the line shows whether usage is rising. TV mode adds a usage ring. The unit stays beside the value, even on a phone.
 
 Cards share the black page background. A fine outline separates adjacent measurements. A menu gets a lighter surface when it opens above them. This keeps the selected machine and its readings easy to find as the screen fills up.
 
@@ -191,7 +191,7 @@ Use the system sans stack with antialiased text and tabular numerals for values 
 
 | Role | Size / line height | Weight | Typical use |
 | --- | --- | --- | --- |
-| Reading | 24 / 30px | 600 | CPU and Memory percentages. Uptime and Power use the looser 32px line. |
+| Reading | 24 / 30px | 600 | CPU and Memory percentages. Power uses a 32px line. The wide host strip uses 16px uptime values. |
 | Heading | 18 / 28px | 600 | Settings, login title and network rates. |
 | Title | 14 / 20px | 500 | Section headings and default button text. |
 | Body | 14 / 20px | 400 | Machine names, form controls and service names. |
@@ -205,21 +205,22 @@ Keep the percent sign smaller (14px) and on the number's baseline. Picker group 
 
 [MonitorShell](frontend/components/MonitorShell.tsx) fills the dynamic viewport. The header stays in normal flow. It is 48px high in its normal state and grows to accommodate connection notices or enlarged text. The main area below it scrolls, including machine navigation. Header and content share 16px side insets, increasing to 24px at 640px. Login centers a single card up to 384px wide with 20px padding. TV uses a full-height scrolling canvas and reserves 80px below the content for controls.
 
-[LiveLayout](frontend/components/dashboard/LiveLayout.tsx) uses 12 columns, 16px gaps and stretched items. The default wide rows are CPU / Memory / Uptime (4 + 4 + 4), Network / Disk (6 + 6), Ping / Health (6 + 6), Docker / Processes (4 + 8), then separate full-width rows for Power and Summary. Power starts hidden in the TV profile.
+[LiveLayout](frontend/components/dashboard/LiveLayout.tsx) uses 12 columns, 16px gaps and stretched items. The default Live layout starts with a full-width host strip. Uptime and host details sit side by side when the card has at least 58rem of usable space. Smaller cards stack the details beneath uptime.
 
 **Row height follows the tallest visible card in that row.** Expanding CPU, Network, Disk or Power adds a full-width detail panel after that row. Adjacent cards stay together.
 
-[Layout rules](frontend/components/dashboard/layoutModel.ts) adjust a copy of the saved spans. Widths below assume a 16px root.
+[Layout rules](frontend/components/dashboard/layoutModel.ts) adjust the rendered spans without writing those changes to saved layouts. The default Live groups use these widths, expressed in columns.
 
-| Viewport | Live layout |
-| --- | --- |
-| Below 640px | Stack each card across all 12 columns. Wrap the tabs below the picker. |
-| 640–767px | Use at least 6 columns. The default Uptime card and 8-column cards take a full row. |
-| 768–1023px | CPU, Memory, Uptime and Docker can use 4 columns. Other narrow cards use at least 6. |
-| 1024–1279px | Widen 3-column Processes, Network, Ping and Memory to 4 columns. |
-| 1280px and up | Honor saved spans of 3, 4, 6, 8 or 12. |
+| Group | 640–1023px | 1024–1279px | 1280px and up |
+| --- | --- | --- | --- |
+| CPU, Memory, Network, Power | Two pairs of 6 | Two pairs of 6 | 3 + 3 + 3 + 3 |
+| Processes, Docker | 6 + 6 | 8 + 4 | 8 + 4 |
+| Health, Disk, Ping | 6 + 6 then 12 | 4 + 4 + 4 | 4 + 4 + 4 |
+| Summary | 12 | 12 | 12 |
 
-A default-width card with a missing partner takes the full row for Network and Disk, Ping and Health, or Docker and Processes. Power switches its internal layout at a **container** width of 48rem. Use 4px increments for most spacing, 8px between related controls and 12px between a reading and its supporting section.
+Below 640px each card fills a row. Hidden or unavailable panels release their space to others in the same group. Saved arrangements keep their own order and width preferences. TV mode retains its independent layout with CPU, Memory and Uptime first and Power hidden by default.
+
+Power switches its internal layout at a **container** width of 48rem. Use 4px increments for most spacing, 8px between related controls and 12px between a reading and its supporting section.
 
 ## Elevation & Depth
 
@@ -280,9 +281,11 @@ An outlined HTTP badge keeps the status code separate from latency. It uses 2px 
 
 ### Metric cards and graphs
 
-A [card](frontend/components/ui/card.tsx) starts with 16px padding. In the [CPU card](frontend/components/dashboard/CpuPanel.tsx), a 52px ring with a 4px stroke sits 16px from the reading. The top-right chevron turns when the detail panel opens. A thin divider separates the load and temperature values below.
+[Panel labels](frontend/components/dashboard/PanelLabel.tsx) pair a static 14px Lucide icon with the visible name, separated by 6px. Reuse the icon for expanded details and unavailable readings. Icons inherit the label color, with Amber for Power and the current latency color for Ping. Hide decorative icons from screen readers.
 
-[Sparklines](frontend/components/ui/Sparkline.tsx) use a 1.5px non-scaling stroke, rounded ends and joins, 85% opacity and no fill. CPU and Memory reserve 16px of height, Network 18px and Ping 56px. Ping leaves a 40px gap before its right-side labels. Keep the line empty until two samples exist. The separate Power graph uses a 2px Amber stroke and breaks the line at gaps in coverage.
+A [card](frontend/components/ui/card.tsx) starts with 16px padding. Hovering a card with a full-card detail button changes only its border from 8% to 20% white. In edit mode and on cards without a detail button, keep the resting border. In TV mode the [CPU card](frontend/components/dashboard/CpuPanel.tsx) places a 52px ring with a 4px stroke 16px from the reading. The top-right chevron turns when the detail panel opens. A thin divider separates the load and temperature values below.
+
+[Sparklines](frontend/components/ui/Sparkline.tsx) use a 1.5px non-scaling stroke, rounded ends and joins, 85% opacity and no fill. Live reserves 32px for CPU and Memory, 34px for Network and 56px for Ping. TV keeps the 16px CPU and Memory charts and 18px Network charts. Ping leaves a 40px gap before its right-side labels. Keep the line empty until two samples exist. The separate Power graph uses a 2px Amber stroke and breaks the line at gaps in coverage.
 
 ## Do's and Don'ts
 

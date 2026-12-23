@@ -1,4 +1,5 @@
 "use client";
+import { PanelLabel } from "./PanelLabel";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useMemo } from "react";
@@ -63,7 +64,11 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
               ${col.align === "left" ? "min-w-0 justify-start @max-[19rem]:col-span-full" : "min-w-0 justify-end"}
               ${sortKey === col.key ? "text-zinc-300" : "text-zinc-400 hover:text-white"}`}
           >
-            {col.label}
+            {col.key === "name" ? (
+              <PanelLabel panel="processes" className="text-inherit">
+                {col.label}
+              </PanelLabel>
+            ) : col.label}
             {sortKey === col.key && (
               <>
                 <SortArrow className="ml-0.5 size-3" aria-hidden="true" />
@@ -77,14 +82,14 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
       </div>
 
       {/* Rows */}
-      <div className="flex-1 space-y-1.5 overflow-visible">
+      <div className="flex-1 space-y-1.5 compact:space-y-0 overflow-visible">
         {!sorted.length && (
           <p className="text-sm text-muted-foreground">No process data</p>
         )}
         {sorted.map((p) => (
-          <div key={p.pid} className={`${processRow} @max-[11rem]:grid-cols-1`}>
-            <div className="min-w-0 @max-[19rem]:col-span-full">
-              <div className="flex items-center gap-2">
+          <div key={p.pid} className={`${processRow} @max-[11rem]:grid-cols-1 compact:border-t compact:py-[5px]`}>
+            <div className="min-w-0 @max-[19rem]:col-span-full compact:flex compact:flex-wrap compact:items-center compact:gap-2">
+              <div className="flex items-center gap-2 compact:min-w-0 compact:flex-[2_1_8rem]">
                 <span
                   title={p.name}
                   dir="auto"
@@ -93,16 +98,16 @@ export function ProcessesPanel({ processes }: { processes: ProcessInfo[] }) {
                   {p.name}
                 </span>
               </div>
-              <div className="flex gap-1 mt-0.5">
+              <div className="flex gap-1 mt-0.5 compact:flex-[1_1_4rem]">
                 {/* CPU bar */}
-                <div className="relative h-0.5 flex-1 rounded-full bg-white/8 overflow-hidden">
+                <div className="relative h-0.5 compact:h-1 flex-1 rounded-full bg-white/8 overflow-hidden">
                   <div
                     className="absolute inset-y-0 left-0 rounded-full bg-blue-500 motion-safe:transition-[width] motion-safe:duration-500"
                     style={{ width: `${(p.cpu_percent / maxCpu) * 100}%` }}
                   />
                 </div>
                 {/* Mem bar */}
-                <div className="relative h-0.5 flex-1 rounded-full bg-white/8 overflow-hidden">
+                <div className="relative h-0.5 compact:h-1 flex-1 rounded-full bg-white/8 overflow-hidden">
                   <div
                     className="absolute inset-y-0 left-0 rounded-full bg-violet-500 motion-safe:transition-[width] motion-safe:duration-500"
                     style={{ width: `${(p.mem_rss / maxMem) * 100}%` }}

@@ -41,6 +41,7 @@ import {
   subscribe,
   type PanelId,
 } from "./layoutModel";
+import { UnavailablePanel } from "./PanelLabel";
 import { LayoutEditor, LayoutTile } from "./LayoutEditor";
 import { useDashboardLayout } from "./useDashboardLayout";
 
@@ -180,15 +181,15 @@ export function LiveLayout(panels: Panels) {
             open={expanded && !draft}
             onOpenChange={toggle}
           >
-            <div className="grid grid-cols-12 items-stretch gap-y-4 sm:gap-x-4">
+            <div
+              className={`grid grid-cols-12 items-stretch gap-y-4 sm:gap-x-4 ${
+                draft?.profile === "tv" || panels.tv ? "" : "monitor-compact"
+              }`}
+            >
               {grid.flatMap(({ id, span, row }, index) => {
                 const tile = (
                   <LayoutTile key={id} id={id} span={span} editor={editor}>
-                    {content[id] ?? (
-                      <span className="text-xs text-muted-foreground">
-                        Unavailable on this machine
-                      </span>
-                    )}
+                    {content[id] ?? <UnavailablePanel panel={id} />}
                     {id === "power" && !draft && power && (
                       <DetailsButton
                         label="Power details"
@@ -231,6 +232,7 @@ export function LiveLayout(panels: Panels) {
                       )}
                     {id === "cpu" && !draft && (
                       <Collapsible.Trigger
+                        data-panel-trigger=""
                         aria-label="CPU cores"
                         className="absolute -inset-4 rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                       >
@@ -316,6 +318,7 @@ function DetailsButton({
   return (
     <button
       type="button"
+      data-panel-trigger=""
       aria-label={label}
       aria-expanded={expanded}
       aria-controls={expanded ? target : undefined}

@@ -1,4 +1,5 @@
 "use client";
+import { PanelLabel } from "./PanelLabel";
 import { chartColors } from "@/lib/chartColors";
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
@@ -99,7 +100,11 @@ export function NetworkDetails({ interfaces }: { interfaces: NetworkInfo[] }) {
   return (
     <Card id="network-details" className="col-span-full space-y-4">
       <div className="flex flex-wrap gap-2 items-center">
-        <h2 className="text-sm font-medium mr-auto">Network details</h2>
+        <h2 className="text-sm font-medium mr-auto">
+          <PanelLabel panel="network" className="text-sm text-inherit">
+            Network details
+          </PanelLabel>
+        </h2>
         <Select value={filter} onValueChange={setFilter}>
           <SelectTrigger aria-label="Interface filter" className="sm:w-40">
             <SelectValue />

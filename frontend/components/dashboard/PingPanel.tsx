@@ -1,7 +1,7 @@
 "use client";
+import { PanelLabel } from "./PanelLabel";
 import { chartColors } from "@/lib/chartColors";
 import { Button } from "@/components/ui/button";
-import { ArrowUpRight } from "lucide-react";
 import { Sparkline, sparklineY } from "@/components/ui/Sparkline";
 import { usePing } from "@/hooks/useMetrics";
 
@@ -50,10 +50,9 @@ export function PingPanel() {
     <div className="h-full flex flex-col relative">
       <div className="flex flex-wrap items-center justify-between gap-y-1 pb-3 border-b border-white/5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <ArrowUpRight size={14} className={currentColor} />
-          <span className={`text-sm font-medium ${currentColor}`}>
+          <PanelLabel panel="ping" className={`text-sm font-medium ${currentColor}`}>
             Ping to server
-          </span>
+          </PanelLabel>
           {running && (
             <span className="text-xs text-zinc-400 ml-1">{sent} sent</span>
           )}

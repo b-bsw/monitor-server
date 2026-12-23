@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelLabel, UnavailablePanel } from "./PanelLabel";
 import { readingTime } from "@/lib/readings";
 import Link from "next/link";
 import type { MetricsResponse, ContainerInfo } from "@/types";
@@ -175,7 +176,7 @@ export function MachineCards({
                 temp={r?.Temperature}
               />
             ) : (
-              <Missing name="CPU" />
+              <UnavailablePanel panel="cpu" />
             )
           }
           memory={
@@ -186,14 +187,14 @@ export function MachineCards({
                 swap={!r?.Errors?.swap ? r?.Swap : undefined}
               />
             ) : (
-              <Missing name="Memory" />
+              <UnavailablePanel panel="memory" />
             )
           }
           uptime={
             uptime ? (
               <UptimePanel uptime={uptime} host={r?.Host} />
             ) : (
-              <Missing name="Uptime" />
+              <UnavailablePanel panel="uptime" />
             )
           }
           interfaces={active ? network : undefined}
@@ -202,16 +203,14 @@ export function MachineCards({
               <NetPanel network={network} sampleKey={sampleKey} />
             ) : p && active && n.Kind !== "node" ? (
               <>
-                <p className="text-xs text-muted-foreground mb-3">
-                  Network · cumulative
-                </p>
+                <PanelLabel panel="network" className="mb-3">Network · cumulative</PanelLabel>
                 <p className="text-lg font-semibold">
                   ↑ {formatBytes(Number(p.NetOut))} · ↓{" "}
                   {formatBytes(Number(p.NetIn))}
                 </p>
               </>
             ) : (
-              <Missing name="Network" />
+              <UnavailablePanel panel="network" />
             )
           }
           filesystems={r?.Disks}
@@ -221,13 +220,11 @@ export function MachineCards({
               <DiskPanel disks={disks} />
             ) : capacity > 0 ? (
               <>
-                <p className="text-xs text-muted-foreground mb-3">
-                  Disk · allocated
-                </p>
+                <PanelLabel panel="disk" className="mb-3">Disk · allocated</PanelLabel>
                 <p className="text-lg font-semibold">{formatBytes(capacity)}</p>
               </>
             ) : (
-              <Missing name="Disk" />
+              <UnavailablePanel panel="disk" />
             )
           }
           containers={
@@ -246,6 +243,7 @@ export function MachineCards({
           }
           footer={
             <div className="flex flex-wrap gap-4 text-xs text-zinc-400">
+              <PanelLabel panel="footer" />
               {Object.entries({
                 Ports: "Ports",
                 Connections: "Ports",
@@ -275,8 +273,4 @@ export function MachineCards({
       )}
     </div>
   );
-}
-
-function Missing({ name }: { name: string }) {
-  return <p className="text-xs text-muted-foreground">{name} · unavailable</p>;
 }

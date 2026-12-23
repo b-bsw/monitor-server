@@ -1,3 +1,4 @@
+import { PanelLabel } from "./PanelLabel";
 import type { ReactNode } from "react";
 import type { DiskInfo, DiskHealth } from "@/types";
 import { formatBytes } from "@/lib/format";
@@ -60,7 +61,11 @@ export function DiskDetails({
   const parts = devices.filter((d) => d.kind === "part");
   return (
     <Card id="disk-details" className="col-span-full space-y-4">
-      <h2 className="text-sm font-medium">Disk health</h2>
+      <h2 className="text-sm font-medium">
+        <PanelLabel panel="disk" className="text-sm text-inherit">
+          Disk health
+        </PanelLabel>
+      </h2>
       {errors.map(([name, status]) => (
         <p key={name} className="break-words text-xs text-amber-400">
           {name} ·{" "}
