@@ -281,6 +281,8 @@ An outlined HTTP badge keeps the status code separate from latency. It uses 2px 
 
 ### Metric cards and graphs
 
+[Panel labels](frontend/components/dashboard/PanelLabel.tsx) pair a static 14px Lucide icon with the visible name, separated by 6px. Reuse the icon for expanded details and unavailable readings. Icons inherit the label color, with Amber for Power and the current latency color for Ping. Hide decorative icons from screen readers.
+
 A [card](frontend/components/ui/card.tsx) starts with 16px padding. Hovering a card with a full-card detail button changes only its border from 8% to 20% white. In edit mode and on cards without a detail button, keep the resting border. In TV mode the [CPU card](frontend/components/dashboard/CpuPanel.tsx) places a 52px ring with a 4px stroke 16px from the reading. The top-right chevron turns when the detail panel opens. A thin divider separates the load and temperature values below.
 
 [Sparklines](frontend/components/ui/Sparkline.tsx) use a 1.5px non-scaling stroke, rounded ends and joins, 85% opacity and no fill. Live reserves 32px for CPU and Memory, 34px for Network and 56px for Ping. TV keeps the 16px CPU and Memory charts and 18px Network charts. Ping leaves a 40px gap before its right-side labels. Keep the line empty until two samples exist. The separate Power graph uses a 2px Amber stroke and breaks the line at gaps in coverage.
