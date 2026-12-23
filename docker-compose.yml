@@ -1,9 +1,10 @@
-# Production release. For local builds use docker-compose.dev.yml.
+# Follow the latest GHCR release. For local builds use docker-compose.dev.yml.
 name: monitor-server-prod
 
 services:
   backend:
-    image: &backend-image ghcr.io/b-bsw/monitor-server-backend:v0.1.1@sha256:1c6ee06aacf2f455f983bd4d2bffce984f6573a6609e19cd5a679a727124ad12
+    image: &backend-image ghcr.io/b-bsw/monitor-server-backend:latest
+    pull_policy: always
     restart: unless-stopped
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
@@ -36,7 +37,8 @@ services:
     stop_grace_period: 15s
 
   frontend:
-    image: ghcr.io/b-bsw/monitor-server-frontend:v0.1.1@sha256:6a13ca1daca2e3e6c1be3b15bd00b31697c0eaacb7b29f90a63bae8d0257019b
+    image: ghcr.io/b-bsw/monitor-server-frontend:latest
+    pull_policy: always
     restart: unless-stopped
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
@@ -46,6 +48,7 @@ services:
 
   docker-proxy:
     image: *backend-image
+    pull_policy: always
     command: ["./docker-proxy"]
     network_mode: none
     restart: unless-stopped

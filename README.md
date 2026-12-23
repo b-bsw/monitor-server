@@ -47,9 +47,7 @@ docker compose ps
 
 Open http://localhost:3000. The production ports bind to loopback. For remote access, point a reverse proxy or tunnel at `http://127.0.0.1:3000` and allow WebSocket upgrades. The frontend waits for backend readiness and proxies API requests and `/ws` to the backend.
 
-The root [docker-compose.yml](docker-compose.yml) pins both GHCR images to `v0.1.1` and their SHA256 digests. The API and Docker proxy share the backend image. Running `docker compose pull` fetches the pinned release even when a newer version is available.
-
-To upgrade, copy both tags and their corresponding digests from the [GitHub release](https://github.com/B-bsw/monitor-server/releases) into the two `image` entries in the root file. Check `docker compose config --images`, then run `docker compose pull && docker compose up -d`. Back up persisted data before downgrading. Only the legacy Compose file in `backend/` uses `GHCR_OWNER` and `MONITOR_VERSION` and defaults to `latest`.
+To upgrade after a [GitHub Release](https://github.com/B-bsw/monitor-server/releases/latest), run `docker compose up -d` from the repository root. The root [docker-compose.yml](docker-compose.yml) uses `pull_policy: always` to check both GHCR `latest` tags on every run and recreate services whose images changed. The API and Docker proxy share the backend image. Only the legacy Compose file in `backend/` uses `GHCR_OWNER` and `MONITOR_VERSION`.
 
 ### Switching existing installations
 

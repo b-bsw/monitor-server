@@ -9,9 +9,10 @@ metadata:
 
 ```
 monitor-server/
-├── docker-compose.yml              # dev compose: backend + frontend
+├── docker-compose.yml              # production, follows the latest GHCR release
+├── docker-compose.dev.yml          # local builds and hot reload
 ├── backend/
-│   ├── docker-compose.yml          # PRODUCTION compose (used on server) ← always edit this one
+│   ├── docker-compose.yml          # legacy production entry point
 │   ├── main.go                     # Gin server, routes, calls handlers.StartCache()
 │   ├── go.mod / go.sum
 │   ├── config.yaml                 # initial health checks, optional Proxmox and agent mappings

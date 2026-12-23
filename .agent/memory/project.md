@@ -19,7 +19,7 @@ Self-hosted server monitoring dashboard.
 - **Backend**: Go (Gin) — binary inside Alpine Docker container
 - **Frontend**: Next.js 16 + Tailwind CSS v4 + shadcn/ui (New York, zinc) + TypeScript
 - **Package manager (frontend)**: bun
-- **Compose**: two files — `backend/docker-compose.yml` (production, used on server) and root `docker-compose.yml` (dev, both services)
+- **Compose**: root `docker-compose.yml` for production, `docker-compose.dev.yml` for development and `backend/docker-compose.yml` for legacy installations.
 
 ## Architecture
 - Run `bun run demo` in `frontend/` for a dashboard preview at http://127.0.0.1:3001. The separate Next.js project in `frontend/demo/` imports the dashboard and resolves auth and data hooks to local simulations. Keep preview code out of the normal app, login and backend rewrites.
@@ -70,14 +70,12 @@ Self-hosted server monitoring dashboard.
 
 ## CI and releases
 
-GitHub Actions tests both components and checks default services in both Compose files on every branch push and pull request. Successful main pushes call the serialized CD workflow. It publishes backend and frontend images for linux/amd64 and linux/arm64 on GHCR and a GitHub Release with both Linux agents and SHA256SUMS. Tags start at v0.1.0 and increment the patch. Vercel remains independent. Production Compose uses monitor-server-frontend and shares monitor-server-backend with the Docker proxy. Set GHCR_OWNER or MONITOR_VERSION in backend/.env to override both images. Deploy explicitly with docker compose pull and docker compose up -d.
+GitHub Actions tests both components and checks production and development Compose services on every branch push and pull request. Successful main pushes call the serialized CD workflow. It publishes backend and frontend images for linux/amd64 and linux/arm64 on GHCR and a GitHub Release with both Linux agents and SHA256SUMS. Tags start at v0.1.0 and increment the patch. Vercel remains independent. Production Compose uses monitor-server-frontend and shares monitor-server-backend with the Docker proxy. Root production uses GHCR latest with pull_policy always for all three services. Run `docker compose up -d` after publication to deploy. Only legacy installations use GHCR_OWNER and MONITOR_VERSION in backend/.env.
 
 ## Docker compose notes
-- Both Compose files start frontend, backend and docker-proxy by default. The frontend waits for backend readiness. Production publishes ports on loopback for a reverse proxy or tunnel.
+- All three stacks start frontend, backend and docker-proxy by default. The frontend waits for backend readiness. Production publishes ports on loopback for a reverse proxy or tunnel.
 - The backend reads Docker inventory via a restricted Unix socket proxy. The native Linux agent can use a separately configured Docker endpoint.
-- `backend/docker-compose.yml` — production compose used on the actual server, has the real volume mounts
-- Root `docker-compose.yml` — dev compose, may lag behind backend compose for new mounts
-- Always add new backend volumes to **`backend/docker-compose.yml`** (that's what the server runs)
+- Both production entry points share `backend/data/`. The development stack uses its own named volume.
 - `/etc/os-release:/host/os-release:ro` — bind-mount for host OS detection
 - `pid: "host"` — for process listing + `/proc/1/net/fib_trie` host IP access
 

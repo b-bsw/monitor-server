@@ -37,19 +37,12 @@ class ComposeTest(unittest.TestCase):
             with self.subTest(files=files):
                 prod = services(*files)
                 self.assertEqual(set(prod), {"frontend", "backend", "docker-proxy"})
-                tags = set()
                 for name, service in prod.items():
                     image = "frontend" if name == "frontend" else "backend"
-                    repository = f"ghcr.io/b-bsw/monitor-server-{image}"
-                    repo, _, version = service["image"].partition(":")
-                    self.assertEqual(repo, repository)
-                    if files:  # Legacy deployment from backend/
-                        self.assertEqual(version, "latest")
-                    else:
-                        self.assertRegex(version, r"^v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$")
-                    tags.add(version.partition("@")[0])
+                    self.assertEqual(service["image"], f"ghcr.io/b-bsw/monitor-server-{image}:latest")
+                    if not files:  # Root production stack
+                        self.assertEqual(service["pull_policy"], "always")
                     self.assertNotIn("build", service)
-                self.assertEqual(len(tags), 1)
                 self.assertEqual(prod["docker-proxy"]["image"], prod["backend"]["image"])
                 self.assertEqual(Path(storage(prod)["source"]).resolve(), (ROOT / "backend/data").resolve())
 
