@@ -235,6 +235,7 @@ export function LiveLayout(panels: Panels) {
                       )}
                     {id === "cpu" && !draft && (
                       <Collapsible.Trigger
+                        data-panel-trigger=""
                         aria-label="CPU cores"
                         className="absolute -inset-4 rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                       >
@@ -320,6 +321,7 @@ function DetailsButton({
   return (
     <button
       type="button"
+      data-panel-trigger=""
       aria-label={label}
       aria-expanded={expanded}
       aria-controls={expanded ? target : undefined}

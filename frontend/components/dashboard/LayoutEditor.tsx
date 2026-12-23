@@ -222,7 +222,7 @@ export function LayoutTile({
       className={cn(
         "relative flex flex-col compact:shadow-none",
         widths[span],
-        id === "cpu" && "hover:border-white/20",
+        "hover:has-[[data-panel-trigger]]:border-white/20",
         isDragging && "opacity-40",
         isOver && !isDragging && "border-ring",
       )}
