@@ -166,13 +166,13 @@ export function MachinePicker({
           sideOffset={6}
           collisionPadding={10}
           aria-label={label}
-          className="@container/options z-[1005] w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border-2 border-white/10 bg-popover shadow-xl"
+          className="@container/options z-998 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-zinc-800 shadow-xl"
         >
           <Command
             loop
             defaultValue={current?.ID}
             label={label}
-            className="h-auto max-h-[var(--radix-popover-content-available-height)]"
+            className="h-auto backdrop-blur-lg backdrop-saturate-0 supports-backdrop-filter:bg-black/5 max-h-(--radix-popover-content-available-height"
             filter={(id, query, keywords) => {
               const text = [id, ...(keywords ?? [])].join(" ").toLowerCase();
               return query
