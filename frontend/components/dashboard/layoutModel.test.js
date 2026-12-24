@@ -1,7 +1,23 @@
 import { test, expect } from "bun:test";
-import { arrange, cardsOf, defaults, layoutPath, names } from "./layoutModel";
+import { arrange, cardsOf, defaults, layoutPath, names, sameLayout } from "./layoutModel";
 
 const available = new Set(Object.keys(names));
+test("reverting edits keeps an inherited layout linked to its source", () => {
+  for (const profile of ["default", "tv"]) {
+    const original = cardsOf({ source: "builtin", settings: { cards: [] } }, profile);
+    const copy = original.map((card) => ({ ...card }));
+    const first = copy[0];
+    expect(sameLayout(copy, original)).toBe(true);
+    first.hidden = !first.hidden;
+    expect(sameLayout(copy, original)).toBe(false);
+    first.hidden = !first.hidden;
+    expect(sameLayout(copy, original)).toBe(true);
+    expect(sameLayout(copy.slice(1), original)).toBe(false);
+    expect(sameLayout([...copy].reverse(), original)).toBe(false);
+    expect(sameLayout([{ ...first, span: 6 }, ...copy.slice(1)], original)).toBe(false);
+  }
+});
+
 test("Power starts visible on the dashboard and respects saved visibility", () => {
   const previous = defaults.filter((card) => card.id !== "power");
   const upgraded = cardsOf({ settings: { cards: previous } });
