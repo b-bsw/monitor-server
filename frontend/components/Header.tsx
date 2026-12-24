@@ -36,7 +36,7 @@ export function Header({
   const showNotice = showAge || !!error;
 
   return (
-    <header className="relative z-999 shrink-0 border-b border-white/6 px-4 sm:px-6">
+    <header className="relative z-999 shrink-0 border-b border-white/10 px-4 sm:py-1 backdrop-blur-sm backdrop-saturate-200 supports-backdrop-filter:bg-black/5 sm:px-6">
       <div className="flex min-h-11.75 flex-wrap items-center justify-between gap-x-2">
         <div className="flex flex-wrap items-center gap-x-3 min-w-0">
           <Button
