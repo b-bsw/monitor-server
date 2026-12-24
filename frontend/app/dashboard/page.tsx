@@ -135,7 +135,7 @@ function Table({
         <span className="ml-2 text-xs text-zinc-400">{rows.length}</span>
       </Heading>
       {rows.length ? (
-        <div className="[&>[data-slot=table-container]]:max-h-[55vh]">
+        <div className="*:data-[slot=table-container]:max-h-[55vh">
           <DataTable className="text-left w-full text-xs">
             <TableHeader className="sticky top-0 bg-zinc-950 text-zinc-400">
               <TableRow>
@@ -158,7 +158,7 @@ function Table({
                   {keys.map((k) => (
                     <TableCell
                       key={k}
-                      className="p-3 max-w-lg whitespace-pre-wrap break-words align-top tabular-nums text-zinc-300"
+                      className="p-3 max-w-lg whitespace-pre-wrap wrap-break-word align-top tabular-nums text-zinc-300"
                     >
                       {typeof r[k] === "object" && r[k] != null ? (
                         <details>
@@ -328,7 +328,11 @@ function History({ id }: { id: string }) {
               aria-label={metric + " trend"}
             >
               {[0, 45, 90, 135, 180].map((y) => (
-                <path key={y} d={"M0 " + y + "H900"} stroke={chartColors.grid} />
+                <path
+                  key={y}
+                  d={"M0 " + y + "H900"}
+                  stroke={chartColors.grid}
+                />
               ))}
               {(["Max", "Avg", "Min"] as const).map((key) => (
                 <path

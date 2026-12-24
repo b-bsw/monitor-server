@@ -36,13 +36,13 @@ export function Header({
   const showNotice = showAge || !!error;
 
   return (
-    <header className="relative z-999 shrink-0 border-b border-white/6 px-4 sm:px-6">
-      <div className="flex min-h-[47px] flex-wrap items-center justify-between gap-x-2">
+    <header className="relative z-999 shrink-0 border-b border-white/10 px-4 sm:py-1 backdrop-blur-sm backdrop-saturate-200 supports-backdrop-filter:bg-black/5 sm:px-6">
+      <div className="flex min-h-11.75 flex-wrap items-center justify-between gap-x-2">
         <div className="flex flex-wrap items-center gap-x-3 min-w-0">
           <Button
             variant="ghost"
             size="sm"
-            className="min-h-[44px] h-auto p-0 hover:bg-transparent dark:hover:bg-transparent text-sm font-medium text-white cursor-pointer"
+            className="min-h-11 h-auto p-0 hover:bg-transparent dark:hover:bg-transparent text-sm font-medium text-white cursor-pointer"
             onClick={() => router.push("/dashboard")}
           >
             Monitor
