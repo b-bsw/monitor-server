@@ -4,6 +4,7 @@ import { apiFetch } from "@/lib/auth";
 import {
   cardsOf,
   layoutPath,
+  sameLayout,
   type LayoutCard,
   type LayoutView,
 } from "./layoutModel";
@@ -94,7 +95,12 @@ export function useDashboardLayout(
   }, [live, draft, edit, profile]);
   function change(cards: LayoutCard[]) {
     if (draft && !busy)
-      setDraft({ ...draft, cards, reset: false, dirty: true });
+      setDraft({
+        ...draft,
+        cards,
+        reset: false,
+        dirty: !sameLayout(cards, cardsOf(draft.original, draft.profile)),
+      });
   }
   function reset() {
     if (draft)
@@ -114,7 +120,7 @@ export function useDashboardLayout(
     setNotice("");
   }
   async function save() {
-    if (!draft || busy) return;
+    if (!draft?.dirty || busy) return;
     setBusy(true);
     setError("");
     const { profile, scope, original, cards, reset } = draft;

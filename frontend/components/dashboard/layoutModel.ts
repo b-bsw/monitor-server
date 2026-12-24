@@ -88,6 +88,17 @@ export function cardsOf(
   return [...saved, ...missing];
 }
 
+// Saving a copy of an inherited layout would freeze it across future upgrades.
+export function sameLayout(cards: LayoutCard[], original: LayoutCard[]) {
+  return (
+    cards.length === original.length &&
+    cards.every((card, i) => {
+      const other = original[i];
+      return card.id === other.id && card.span === other.span && card.hidden === other.hidden;
+    })
+  );
+}
+
 export function layoutPath(profile: "default" | "tv", node?: string) {
   return (
     "/api/settings/dashboard/" +

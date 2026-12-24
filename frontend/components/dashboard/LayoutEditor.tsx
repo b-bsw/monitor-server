@@ -30,6 +30,12 @@ import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
 type Editor = ReturnType<typeof useDashboardLayout>;
+const sourceLabels = {
+  node: "This machine has its own layout.",
+  shared: "Using the shared layout.",
+  builtin: "Using the built-in layout.",
+};
+
 export function LayoutEditor({
   editor: e,
   machine,
@@ -136,9 +142,10 @@ export function LayoutEditor({
               </Button>
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground" role="status">
+            {!d.dirty && <>{sourceLabels[d.original.source]} </>}
             {d.reset
-              ? d.scope === "node"
+              ? d.scope === "node" && d.shared.source === "shared"
                 ? "Save to inherit the shared layout."
                 : "Save to restore the built-in layout."
               : empty

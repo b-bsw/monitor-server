@@ -14,6 +14,7 @@ Self-hosted server monitoring dashboard.
 - TV mode at /dashboard?tv=1 uses the TV layout and the authenticated /api/settings/tv playlist. The active screen picks up saves immediately, other screens on reopening. The player renews the signed-in session on entry and every 30 minutes. Playback does not require fullscreen or screen wake lock.
 
 - Live dashboards use @dnd-kit/core and @dnd-kit/sortable with a 12-column layout. Edit either the shared or per-machine layout for the normal or TV profile. Changes and resets are drafts until Save. The normal dashboard never applies the TV profile. CPU expansion remains a per-machine browser preference.
+- When Dev and Production show different card orders or visibility, check the layout source in Edit layout. Separate SQLite volumes preserve per-machine and shared layouts across releases. Reset previews the inherited layout and Save confirms it. Undoing an edit back to the original cards keeps Save disabled to avoid creating an override.
 
 ## Stack
 - **Backend**: Go (Gin) — binary inside Alpine Docker container

@@ -121,6 +121,8 @@ Drag a grip, or focus it and use Space, the arrow keys and Space again. Select a
 
 **Save** applies the draft. **Cancel** discards it. **Reset** previews the inherited layout for one machine or the built-in layout for all machines. Save to confirm. Machine-specific layouts take priority over shared settings.
 
+If the same release shows different cards in development and production, check the layout source in **Edit layout**. Development keeps settings in `dev-data` and production uses `backend/data/`. Updating the image preserves saved layouts. To follow the defaults again, select **Dashboard → This machine → Reset**, check the preview and click **Save**. A shared layout still takes precedence over the built-in layout.
+
 ## TV mode
 
 Choose **TV mode** next to Edit layout or visit `/dashboard?tv=1`. Move the pointer, tap the screen or press a key to reveal the controls. They hide after five seconds. Use **Fullscreen** to fill a supported display, and **Exit TV mode** or Escape to return to Live. The browser can deny fullscreen or the optional screen wake lock without stopping playback.
