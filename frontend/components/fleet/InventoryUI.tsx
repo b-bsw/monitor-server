@@ -45,7 +45,8 @@ export function MachineLink({
   tab: string;
 }) {
   const navigate = useMonitorNavigation();
-  const href = "/dashboard?node=" + encodeURIComponent(source || n.ID) + "&tab=" + tab;
+  const href =
+    "/dashboard?node=" + encodeURIComponent(source || n.ID) + "&tab=" + tab;
   return (
     <Link
       className="block group hover:text-white"
@@ -64,7 +65,11 @@ export function MachineLink({
           displayID(n),
           n.Cluster,
           n.Parent,
-          source && n.ID !== "local" ? (source === "local" ? "Local" : "Agent") : "",
+          source && n.ID !== "local"
+            ? source === "local"
+              ? "Local"
+              : "Agent"
+            : "",
         ]
           .filter(Boolean)
           .join(" · ")}

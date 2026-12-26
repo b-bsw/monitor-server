@@ -23,6 +23,7 @@ import { useSearchParams } from "next/navigation";
 import { useMonitorNavigation } from "@/hooks/useMonitorNavigation";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { Storage } from "@/components/fleet/Storage";
 import { Containers } from "@/components/fleet/Containers";
 import { TVMode } from "@/components/dashboard/TVMode";
 import { LocalDashboard } from "@/components/dashboard/LocalDashboard";
@@ -461,6 +462,7 @@ function Detail({ id }: { id: string }) {
     Disks: {
       Filesystems: r?.Disks,
       Devices: (x?.devices as Row)?.blockdevices,
+      "Disk health": (r?.disk_health as Row)?.devices,
       "Block IO": x?.["block IO"],
     },
     Network: {
@@ -613,7 +615,7 @@ function OverviewPage({ data }: { data: Overview }) {
       <h1 className="monitor-heading">
         {tab === "Alerts" ? "Alerts" : "All machines"}
       </h1>
-      {tab !== "Containers" && (
+      {tab !== "Containers" && tab !== "Storage" && (
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
@@ -790,43 +792,7 @@ function OverviewPage({ data }: { data: Overview }) {
       ) : tab === "Alerts" ? (
         <Table title="Current conditions" value={data.alerts} />
       ) : tab === "Storage" ? (
-        <>
-          {nodes.map((n) => {
-            const disks = Object.entries(n.Values).filter(([key]) =>
-              key.startsWith("Disk "),
-            );
-            if (!disks.length) return null;
-            return (
-              <Link
-                href={"?node=" + encodeURIComponent(n.ID) + "&tab=Disks"}
-                key={n.ID}
-                className="block group"
-              >
-                <Card className="group-hover:border-ring">
-                  <h2 className="text-sm font-medium">
-                    {n.Name || n.ID} · {n.ID}
-                  </h2>
-                  {disks.map(([key, v]) => (
-                    <div
-                      key={key}
-                      className="mt-3 grid grid-cols-2 gap-4 text-xs"
-                    >
-                      <span className="break-all">{key.slice(5)}</span>
-                      <Meter v={v} />
-                    </div>
-                  ))}
-                </Card>
-              </Link>
-            );
-          })}
-          {clusters.map(([k, c]) => (
-            <Table key={k} title={k + " · Proxmox storage"} value={c.Storage} />
-          ))}
-          {!clusters.length &&
-            !nodes.some((n) =>
-              Object.keys(n.Values).some((k) => k.startsWith("Disk ")),
-            ) && <p>No filesystem data available</p>}
-        </>
+        <Storage />
       ) : clusters.length ? (
         clusters.map(([k, c]) => (
           <div className="space-y-4" key={k}>
