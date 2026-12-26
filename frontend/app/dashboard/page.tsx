@@ -558,8 +558,19 @@ function Detail({ id }: { id: string }) {
 function OverviewPage({ data }: { data: Overview }) {
   const params = useSearchParams();
   const navigate = useMonitorNavigation();
-  const tab = params.get("tab") || "Machines";
-  function set(next: string) {
+  const requested = params.get("tab") || "Machines";
+  const tabs = [
+    "Machines",
+    ...(Object.keys(data.clusters).length ? ["Clusters"] : []),
+    "Storage",
+    "Containers",
+    "Network & ports",
+    "Services",
+    ...(Object.keys(data.clusters).length ? ["Backups"] : []),
+  ];
+  const tab =
+    requested === "Alerts" || tabs.includes(requested) ? requested : "Machines";
+  function selectTab(next: string) {
     const query = new URLSearchParams(params.toString());
     query.set("tab", next);
     navigate("/dashboard?" + query);
@@ -668,19 +679,7 @@ function OverviewPage({ data }: { data: Overview }) {
           ),
       )}
       {tab !== "Alerts" && (
-        <Tabs
-          names={[
-            "Machines",
-            ...(clusters.length ? ["Clusters"] : []),
-            "Storage",
-            "Containers",
-            "Network & ports",
-            "Services",
-            ...(clusters.length ? ["Backups"] : []),
-          ]}
-          current={tab}
-          change={set}
-        />
+        <Tabs names={tabs} current={tab} change={selectTab} />
       )}
       {tab === "Containers" ? (
         <Containers />

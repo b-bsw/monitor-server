@@ -64,7 +64,7 @@ export function Storage() {
           ["Proxmox pools", pools.length],
           ["Filesystems", mounts.length],
           ["Physical disks", physical.length],
-          ["Unavailable machines", missing.length],
+          ["Machines missing data", missing.length],
         ]}
       />
       {pools.length > 0 && (

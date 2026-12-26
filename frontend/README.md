@@ -10,6 +10,8 @@ bun run demo
 
 Open [http://127.0.0.1:3001](http://127.0.0.1:3001). The dashboard runs with simulated Linux and Proxmox readings, including a VM under load and a local service outage. Ping and power readings are simulated too. Layout and TV playlist changes reset on reload.
 
+Try [Containers](http://127.0.0.1:3001/dashboard?view=all&tab=Containers) and [Storage](http://127.0.0.1:3001/dashboard?view=all&tab=Storage). Filter by **Issues only** for simulated Docker and Podman exits, a nearly full mount and a failed SMART check. The archive VM has no agent and the staging LXC is stopped.
+
 The demo runs a separate Next.js project in `demo/`. Its TypeScript paths replace authentication, polling and streaming with in-browser fixtures. It needs no backend, credentials or environment file. Sign-in and server settings are unavailable. The regular app has no demo route.
 
 ## Getting Started

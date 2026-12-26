@@ -36,6 +36,11 @@ export function Containers() {
   const missing = coverage(nodes, f);
   const running = rows.filter(({ c }) => c.running).length;
   const docker = rows.filter(({ runtime }) => runtime === "docker").length;
+  const noReadings = !nodes.some(
+    (n) =>
+      matchesScope(n, f) &&
+      (f.runtime ? n.sources[f.runtime] : n.sources.docker || n.sources.podman),
+  );
   const empty = nodes
     .filter((n) => matchesScope(n, f))
     .flatMap((n) =>
@@ -54,14 +59,18 @@ export function Containers() {
       <Toolbar nodes={nodes} filters={f} change={change} />
       <Summary
         items={[
-          ["Total", rows.length],
-          ["Running", running],
-          ["Stopped", rows.length - running],
-          ["Unavailable machines", missing.length],
+          ["Total", noReadings ? "—" : rows.length],
+          ["Running", noReadings ? "—" : running],
+          ["Stopped", noReadings ? "—" : rows.length - running],
+          ["Machines missing data", missing.length],
         ]}
       />
       <InventoryTable
-        title={`Docker ${docker} · Podman ${rows.length - docker} · Containers`}
+        title={
+          noReadings
+            ? "Containers"
+            : `Docker ${docker} · Podman ${rows.length - docker}`
+        }
         columns={[
           "Container",
           "Runtime",

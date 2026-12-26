@@ -5,6 +5,18 @@ The local view keeps the original one-second feed, Docker refresh, ping and HTTP
 In Docker the backend sees its own network and mounts. Use a native agent to measure the host.
 All dashboard logins share the same read access, including addresses and process names.
 
+## Fleet containers and storage
+
+Open **All machines → Containers** to search Docker and Podman by machine, name, ID, image or port. The runtime and machine ID distinguish repeated names. **Stopped** includes every non-running state. The Status column keeps the runtime's detailed status. Click a machine to open its report. The dashboard cannot start, stop or restart containers.
+
+**All machines → Storage** separates Proxmox pools, reported allocations, mounted filesystems, guest or virtual devices and physical disks. QEMU allocations show capacity alone. For filesystem usage inside a guest, install the Linux agent there. Shared pools flagged by Proxmox appear once per cluster and storage ID, with their reporting hosts listed. Mounts can share backing storage, so capacity is never summed across rows. SMART values require device access and may be unavailable even if filesystem usage works.
+
+Search and filters apply to the displayed counts. **Issues only** shows non-running containers, usage above 75% (red above 90%) or a failed SMART result. Use **Unavailable** to see missing probes separately. A machine can have live Docker data and missing Podman data at the same time. A successful empty container listing counts as zero. Stale inventory, stopped guests, disconnected agents and failed probes contribute no cached rows. The backend can list local Docker containers through its restricted proxy. Podman requires an agent and reports only containers visible to the service account.
+
+The authenticated read-only endpoints `GET /api/overview/containers` and `GET /api/overview/storage` each return `nodes`. A node's `sources` maps successful sections to their machine IDs, even when empty arrays are omitted. Its `unavailable` map gives missing sections and reasons. Storage may include a top-level `pools` list. The selected tab polls its endpoint every five seconds. This refreshes the view of cached values. SMART retains its own collection interval.
+
+When **Link Local to Proxmox** is configured, the linked machine represents both sources in these two views. A successful agent section wins, including an empty list. A fresh Local report can supply missing sections for a running target. A Local link opens the underlying Local report. If the linked target leaves the inventory, Local returns as a separate machine.
+
 ## Connect Proxmox
 
 1. Manage nodes and guests in the Proxmox UI. Create a dedicated API token with audit access to the intended inventory. Check effective permissions for the user and token. No power, console or configuration privileges are needed by this client.

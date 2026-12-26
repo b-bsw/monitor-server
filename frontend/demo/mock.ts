@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { StorageView } from "../components/fleet/storageModel";
+import type { InventoryNode } from "../components/fleet/inventory";
 import { defaults } from "../components/machines/model";
 import { dailyPower, machines, power, sample } from "./samples";
 
@@ -17,9 +19,90 @@ function snapshot(machine: (typeof machines)[number], now: number) {
   return sample(machine, scenario, Math.floor((now - started) / 1000));
 }
 
+const pool = {
+  Cluster: "lab",
+  Hosts: ["pve"],
+  Type: "lvmthin",
+  Name: "local-lvm",
+  Shared: false,
+  Status: "available",
+  capacity: { total: 500 * 2 ** 30, used: 400 * 2 ** 30 },
+};
+
+function pods(machine: (typeof machines)[number]) {
+  if (machine.Kind !== "linux" && machine.Kind !== "qemu") return [];
+  const running = machine.Kind === "qemu";
+  return [
+    {
+      id: "718be029bc19",
+      name: "worker",
+      image: "worker:2",
+      running,
+      status: running ? "Running" : "Exited (1)",
+      ports: ["8081 → 80/tcp"],
+    },
+  ];
+}
+
+function noReport(machine: (typeof machines)[number]) {
+  if (machine.Status === "stopped") return "stopped";
+  if (machine.ID === "lab.qemu.105") return "Agent required";
+}
+
+function inventory(storage: boolean, now: number): StorageView {
+  return {
+    pools: storage ? [pool] : undefined,
+    nodes: machines.map((machine): StorageView["nodes"][number] => {
+      const missing = noReport(machine);
+      const n: InventoryNode = { ...machine, sources: {}, unavailable: {} };
+      const { metrics, services } = snapshot(machine, now);
+      const capacity = machine.Kind === "qemu" ? { total: 48 * 2 ** 30 } : undefined;
+      if (missing)
+        return {
+          ...n,
+          unavailable: { machine: missing },
+          capacity: storage ? capacity : undefined,
+        };
+      if (storage) {
+        n.sources.filesystems = machine.ID;
+        if (metrics.disk_health) n.sources.devices = machine.ID;
+        else n.unavailable.devices = "unsupported";
+        return {
+          ...n,
+          filesystems: metrics.disks,
+          devices: metrics.disk_health?.devices,
+          capacity,
+        };
+      }
+      n.sources.docker = machine.ID;
+      n.docker = services.containers.map((c) => ({
+        ...c,
+        ports: c.ports.map(
+          (p) => p.host_ip + ":" + p.host_port + " → " + p.internal + "/" + p.proto,
+        ),
+      }));
+      if (machine.ID === "local") n.unavailable.podman = "Agent required";
+      else {
+        n.sources.podman = machine.ID;
+        n.podman = pods(machine);
+      }
+      return n;
+    }),
+  };
+}
+
 function node(machine: (typeof machines)[number], now: number) {
   const { metrics: m, services } = snapshot(machine, now);
   const seconds = Math.floor(now / 1000);
+  if (noReport(machine))
+    return {
+      ...machine,
+      Agent: "",
+      Updated: seconds,
+      Seen: 0,
+      Values: {},
+      Resource: { MaxDisk: 48 * 2 ** 30 },
+    };
   const ports = services.containers.filter((c) => c.running).flatMap((c) => c.ports);
   const failed = services.health.filter((check) => !check.healthy).length;
   return {
@@ -33,7 +116,7 @@ function node(machine: (typeof machines)[number], now: number) {
       CPU: m.cpu.usage_percent,
       RAM: m.ram.used_percent,
       Disk: m.disks[0].used_percent,
-      Containers: services.containers.length,
+      Containers: services.containers.length + pods(machine).length,
       Ports: ports.length,
       "Failed services": failed,
       "Disk /": m.disks[0].used_percent,
@@ -54,7 +137,7 @@ function node(machine: (typeof machines)[number], now: number) {
       Checks: services.health,
       Services: services.systemd,
       Errors: m.errors,
-      Extra: { cores: m.cpu.per_core, network: m.network },
+      Extra: { cores: m.cpu.per_core, network: m.network, podman: pods(machine) },
       network: m.network,
       disk_health: m.disk_health,
     },
@@ -98,6 +181,8 @@ function read(path: string, options: RequestInit) {
   }
   if (pathname === "/api/settings/machines") return { version: 1, settings: defaults };
   if (pathname === "/api/nodes") return machines;
+  if (pathname === "/api/overview/storage") return inventory(true, now);
+  if (pathname === "/api/overview/containers") return inventory(false, now);
   if (pathname === "/api/overview")
     return {
       nodes: machines.map((machine) => node(machine, now)),
