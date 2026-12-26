@@ -128,6 +128,7 @@ Notifications: `backend/notifications/` contains SQLite settings migration and s
 | GET | /ws | JWT (`?token=`) | WebSocket: `{type:"metrics"}` every 1s, `{type:"services"}` every 5s |
 | GET | /ping | — | latency ping endpoint |
 | POST | /api/ping | JWT | TCP ping to arbitrary host |
+| GET | /api/overview/containers, /api/overview/storage | JWT | Read-only snapshot projections in handlers/inventory.go for frontend/components/fleet, polled every 5s by the active tab |
 | GET | /api/overview, /api/nodes, /api/clusters, /api/alerts | JWT | fleet inventory and status |
 | GET | /api/nodes/:id | JWT | one machine with its available report |
 | GET | /api/nodes/:id/:section | JWT | metrics, history, disks, containers, ports or connections |

@@ -106,7 +106,7 @@ func StartFleet(ctx context.Context, r *gin.Engine, protected *gin.RouterGroup) 
 	f.h = h
 	r.GET("/ws", f.WS)
 	r.POST("/api/agent/report", f.ingest)
-	for _, path := range []string{"overview", "nodes", "clusters", "alerts", "nodes/:id", "nodes/:id/:section"} {
+	for _, path := range []string{"overview", "overview/containers", "overview/storage", "nodes", "clusters", "alerts", "nodes/:id", "nodes/:id/:section"} {
 		protected.GET("/"+path, f.get)
 	}
 	for _, p := range clients {
@@ -276,6 +276,9 @@ func (f *fleet) get(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	nodes, clusters, alerts, dbErr := f.snapshot()
 	switch c.FullPath() {
+	case "/api/overview/containers", "/api/overview/storage":
+		f.inventory(c, nodes, clusters)
+		return
 	case "/api/alerts":
 		c.JSON(200, alerts)
 		return

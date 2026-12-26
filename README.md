@@ -113,6 +113,10 @@ In **Settings → Machines**, set the shared **Default machine** and an optional
 
 If you know which Proxmox host, VM or LXC runs Monitor, choose it under **Link Local to Proxmox**. The main picker then shows one entry. Switch between **Local** and **Proxmox** beside the picker. Each source keeps its own measurements, history, alerts and settings. If the linked machine disappears, Local returns to the list. Select **No link** to remove the association.
 
+## Fleet inventory
+
+In **All machines**, open **Containers** for Docker and Podman or **Storage** for Proxmox pools, allocations, mounts and disk health. Filter by cluster, host, machine type and status. **Issues only** highlights non-running containers, disks above 75% usage and failed SMART checks. Each tab refreshes every five seconds. See [agent requirements and how linked machines are counted](backend/docs/fleet.md#fleet-containers-and-storage).
+
 ## Customize the live dashboard
 
 Open **Edit layout** on a local or remote Live dashboard. Choose Dashboard or TV and select **This machine** or **All machines** before changing anything. TV saves an independent layout used by TV mode.

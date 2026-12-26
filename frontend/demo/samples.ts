@@ -30,6 +30,23 @@ export const machines: Machine[] = [
     Status: "running",
     LocalIPs: ["192.0.2.21"],
   },
+  { ID: "linux.db", Name: "database", Kind: "linux", Status: "online", LocalIPs: ["192.0.2.30"] },
+  {
+    ID: "lab.qemu.105",
+    Name: "archive",
+    Kind: "qemu",
+    Cluster: "lab",
+    Parent: "pve",
+    Status: "running",
+  },
+  {
+    ID: "lab.lxc.106",
+    Name: "staging",
+    Kind: "lxc",
+    Cluster: "lab",
+    Parent: "pve",
+    Status: "stopped",
+  },
 ];
 
 type Scenario = "Normal" | "High load" | "Service outage";
@@ -175,9 +192,9 @@ export function sample(machine: Machine, scenario: Scenario, tick: number) {
     containers: ["nginx", "postgres", "files", "redis"].map((name, i) => {
       const running = !(outage && name === "files");
       return {
-        id: name,
+        id: ["ab92152ce701", "7fb62a14bc01", "1f274bc903f8", "a184f3dd02af"][i],
         name,
-        image: name,
+        image: ["nginx:alpine", "postgres:17", "files:2", "redis:7"][i],
         running,
         created: 1,
         status: running ? "Up 3 days" : "Exited (1)",
@@ -203,6 +220,16 @@ export function sample(machine: Machine, scenario: Scenario, tick: number) {
       };
     }),
   };
+  if (machine.Kind === "linux") {
+    metrics.disks[1] = { ...metrics.disks[1], ...storage(2048, 94) };
+    if (metrics.disk_health) metrics.disk_health.devices[1].passed = false;
+    services.containers = [];
+  }
+  if (machine.Kind === "qemu") {
+    metrics.disk_health = {
+      devices: [{ name: "vda", kind: "disk", media: "Virtual", size: 48 * GB }],
+    };
+  }
   return { metrics, services };
 }
 

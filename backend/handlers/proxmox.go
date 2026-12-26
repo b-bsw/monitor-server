@@ -20,6 +20,8 @@ type pveClient struct {
 	http            *http.Client
 }
 type resource struct {
+	Shared                                                                 json.RawMessage `json:",omitempty"`
+	PluginType                                                             string          `json:",omitempty"`
 	Type, Name, Node, Status, Storage                                      string
 	VMID                                                                   int
 	CPU                                                                    *float64

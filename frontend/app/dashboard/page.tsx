@@ -23,6 +23,8 @@ import { useSearchParams } from "next/navigation";
 import { useMonitorNavigation } from "@/hooks/useMonitorNavigation";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { Storage } from "@/components/fleet/Storage";
+import { Containers } from "@/components/fleet/Containers";
 import { TVMode } from "@/components/dashboard/TVMode";
 import { LocalDashboard } from "@/components/dashboard/LocalDashboard";
 import { MachineCards } from "@/components/dashboard/MachineCards";
@@ -460,6 +462,7 @@ function Detail({ id }: { id: string }) {
     Disks: {
       Filesystems: r?.Disks,
       Devices: (x?.devices as Row)?.blockdevices,
+      "Disk health": (r?.disk_health as Row)?.devices,
       "Block IO": x?.["block IO"],
     },
     Network: {
@@ -553,9 +556,26 @@ function Detail({ id }: { id: string }) {
 }
 
 function OverviewPage({ data }: { data: Overview }) {
-  const initial = useSearchParams().get("tab");
-  const [tab, set] = useState(initial === "Alerts" ? "Alerts" : "Machines"),
-    [query, search] = useState(""),
+  const params = useSearchParams();
+  const navigate = useMonitorNavigation();
+  const requested = params.get("tab") || "Machines";
+  const tabs = [
+    "Machines",
+    ...(Object.keys(data.clusters).length ? ["Clusters"] : []),
+    "Storage",
+    "Containers",
+    "Network & ports",
+    "Services",
+    ...(Object.keys(data.clusters).length ? ["Backups"] : []),
+  ];
+  const tab =
+    requested === "Alerts" || tabs.includes(requested) ? requested : "Machines";
+  function selectTab(next: string) {
+    const query = new URLSearchParams(params.toString());
+    query.set("tab", next);
+    navigate("/dashboard?" + query);
+  }
+  const [query, search] = useState(""),
     [kind, filter] = useState("All");
   const { local } = useMachines();
   const nodes = data.nodes.map((n) =>
@@ -564,7 +584,6 @@ function OverviewPage({ data }: { data: Overview }) {
     up = nodes.filter(online).length,
     guests = nodes.filter((n) => ["lxc", "qemu"].includes(n.Kind)).length;
   const byTab: Record<string, string> = {
-    Containers: "Containers",
     "Network & ports": "Ports",
     Services: "Failed services",
   };
@@ -607,44 +626,49 @@ function OverviewPage({ data }: { data: Overview }) {
       <h1 className="monitor-heading">
         {tab === "Alerts" ? "Alerts" : "All machines"}
       </h1>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {[
-          { label: "Machines", v: nodes.length, Icon: Server },
-          { label: "Online", v: up, Icon: Activity },
-          clusters.length
-            ? { label: "VMs & LXC", v: guests, Icon: Boxes }
-            : {
-                label: "Filesystems",
-                v: nodes.reduce(
-                  (count, n) =>
-                    count +
-                    Object.keys(n.Values).filter((k) => k.startsWith("Disk "))
-                      .length,
-                  0,
-                ),
-                Icon: Boxes,
-              },
-          { label: "Alerts", v: data.alerts.length, Icon: TriangleAlert },
-        ].map(({ label, v, Icon }) => (
-          <Card key={label} className="p-4">
-            <div className="text-xs text-zinc-400 flex justify-between">
-              {label}
-              <Icon size={16} />
-            </div>
-            <p className="text-2xl font-semibold mt-1 tabular-nums">{v}</p>
-          </Card>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-400">
-        <span>{offline} offline or stopped</span>
-        <span>{stale} stale</span>
-        <span>{failed} failed services reported</span>
-        {hosts.length > 0 && (
-          <span>
-            Host averages · CPU {average("CPU")} · RAM {average("RAM")}
-          </span>
-        )}
-      </div>
+      {tab !== "Containers" && tab !== "Storage" && (
+        <>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[
+              { label: "Machines", v: nodes.length, Icon: Server },
+              { label: "Online", v: up, Icon: Activity },
+              clusters.length
+                ? { label: "VMs & LXC", v: guests, Icon: Boxes }
+                : {
+                    label: "Filesystems",
+                    v: nodes.reduce(
+                      (count, n) =>
+                        count +
+                        Object.keys(n.Values).filter((k) =>
+                          k.startsWith("Disk "),
+                        ).length,
+                      0,
+                    ),
+                    Icon: Boxes,
+                  },
+              { label: "Alerts", v: data.alerts.length, Icon: TriangleAlert },
+            ].map(({ label, v, Icon }) => (
+              <Card key={label} className="p-4">
+                <div className="text-xs text-zinc-400 flex justify-between">
+                  {label}
+                  <Icon size={16} />
+                </div>
+                <p className="text-2xl font-semibold mt-1 tabular-nums">{v}</p>
+              </Card>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-400">
+            <span>{offline} offline or stopped</span>
+            <span>{stale} stale</span>
+            <span>{failed} failed services reported</span>
+            {hosts.length > 0 && (
+              <span>
+                Host averages · CPU {average("CPU")} · RAM {average("RAM")}
+              </span>
+            )}
+          </div>
+        </>
+      )}
       {data.error && <p className="text-rose-400">{data.error}</p>}
       {clusters.map(
         ([k, c]) =>
@@ -655,21 +679,11 @@ function OverviewPage({ data }: { data: Overview }) {
           ),
       )}
       {tab !== "Alerts" && (
-        <Tabs
-          names={[
-            "Machines",
-            ...(clusters.length ? ["Clusters"] : []),
-            "Storage",
-            "Containers",
-            "Network & ports",
-            "Services",
-            ...(clusters.length ? ["Backups"] : []),
-          ]}
-          current={tab}
-          change={set}
-        />
+        <Tabs names={tabs} current={tab} change={selectTab} />
       )}
-      {tab === "Machines" || byTab[tab] ? (
+      {tab === "Containers" ? (
+        <Containers />
+      ) : tab === "Machines" || byTab[tab] ? (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-[1fr_auto_auto] items-center gap-2">
             <label className="col-span-2 sm:col-span-1 flex items-center gap-2 text-zinc-400">
@@ -777,43 +791,7 @@ function OverviewPage({ data }: { data: Overview }) {
       ) : tab === "Alerts" ? (
         <Table title="Current conditions" value={data.alerts} />
       ) : tab === "Storage" ? (
-        <>
-          {nodes.map((n) => {
-            const disks = Object.entries(n.Values).filter(([key]) =>
-              key.startsWith("Disk "),
-            );
-            if (!disks.length) return null;
-            return (
-              <Link
-                href={"?node=" + encodeURIComponent(n.ID) + "&tab=Disks"}
-                key={n.ID}
-                className="block group"
-              >
-                <Card className="group-hover:border-ring">
-                  <h2 className="text-sm font-medium">
-                    {n.Name || n.ID} · {n.ID}
-                  </h2>
-                  {disks.map(([key, v]) => (
-                    <div
-                      key={key}
-                      className="mt-3 grid grid-cols-2 gap-4 text-xs"
-                    >
-                      <span className="break-all">{key.slice(5)}</span>
-                      <Meter v={v} />
-                    </div>
-                  ))}
-                </Card>
-              </Link>
-            );
-          })}
-          {clusters.map(([k, c]) => (
-            <Table key={k} title={k + " · Proxmox storage"} value={c.Storage} />
-          ))}
-          {!clusters.length &&
-            !nodes.some((n) =>
-              Object.keys(n.Values).some((k) => k.startsWith("Disk ")),
-            ) && <p>No filesystem data available</p>}
-        </>
+        <Storage />
       ) : clusters.length ? (
         clusters.map(([k, c]) => (
           <div className="space-y-4" key={k}>
