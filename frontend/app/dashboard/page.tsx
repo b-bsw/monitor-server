@@ -1,4 +1,5 @@
 "use client";
+import { Inventory } from "@/components/fleet/FleetInventory";
 import { chartColors } from "@/lib/chartColors";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -254,17 +255,11 @@ function Fleet() {
               </Link>
             </Card>
           )}
-          {machines.map((n) => (
-            <Link
-              className="block text-sm"
-              key={n.ID}
-              href={"/dashboard?node=" + n.ID}
-            >
-              {n.Name} · {status(n)}
-            </Link>
-          ))}
+          <Inventory tab={tab} key={tab} />
           {!primary && <BackendChecks />}
         </div>
+      ) : tab === "Containers" ? (
+        <Inventory key={id} only={node} tab={tab} />
       ) : tab === "Live" ? (
         <MachineCards key={node.ID} machine={node} />
       ) : tab === "History" ? (
