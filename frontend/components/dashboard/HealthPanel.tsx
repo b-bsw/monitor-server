@@ -11,7 +11,7 @@ export function HealthPanel({ health }: { health: HealthResult[] }) {
     <div>
       <div className="flex flex-wrap items-center justify-between mb-3">
         <PanelLabel panel="health" className="tabular-nums">
-          Health · {healthy}/{health.length}
+          Health · Backend · {healthy}/{health.length}
         </PanelLabel>
         <Button
           variant="ghost"

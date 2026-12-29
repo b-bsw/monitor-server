@@ -15,16 +15,6 @@ import { Button } from "@/components/ui/button";
 import { useMachines } from "./machines/MachineProvider";
 import { machineKeywords, machineName } from "./machines/model";
 
-const sections: Record<string, string> = {
-  CPU: "ซีพียู processor",
-  Memory: "แรม หน่วยความจำ ram",
-  Disks: "ดิสก์ พื้นที่เก็บข้อมูล storage",
-  Network: "เครือข่าย เน็ตเวิร์ก",
-  Ports: "พอร์ต",
-  Containers: "คอนเทนเนอร์ docker",
-  Processes: "โปรเซส",
-  Services: "บริการ",
-};
 type Action = [string, string, string | (() => void)];
 export function CommandPalette({
   id,
@@ -98,24 +88,24 @@ export function CommandPalette({
     ["All machines", "ทุกเครื่อง fleet", "/dashboard?view=all"],
     ["Alerts", "แจ้งเตือน", "/dashboard?view=all&tab=Alerts"],
   ];
-  const monitor: Action[] = (current?.Sections ?? [])
-    .filter((k) => Object.hasOwn(sections, k))
-    .map((k) => [k, sections[k], base + "&tab=" + k]);
+  if (!current) nav.splice(0, 3);
+  const monitor: Action[] = [
+    ["Containers", "docker", "/dashboard?view=all&tab=Containers"],
+    ["Storage", "disk", "/dashboard?view=all&tab=Storage"],
+  ];
   const actions: Action[] = [];
-  if (
-    id === "local" ||
-    (current && ["online", "running"].includes(current.Status))
-  )
+  if (current)
     actions.push([
       "Edit layout",
       "ปรับแต่ง จัดหน้า dashboard preferences",
       base + "&edit=1",
     ]);
-  actions.push(
-    tv
-      ? ["Exit TV mode", "ออกทีวี", base]
-      : ["TV mode", "จอทีวี โทรทัศน์", base + "&tv=1"],
-  );
+  if (current)
+    actions.push(
+      tv
+        ? ["Exit TV mode", "ออกทีวี", base]
+        : ["TV mode", "จอทีวี โทรทัศน์", base + "&tv=1"],
+    );
   if (open && (document.fullscreenEnabled || fullscreen))
     actions.push([
       document.fullscreenElement ? "Leave fullscreen" : "Fullscreen",
@@ -133,11 +123,7 @@ export function CommandPalette({
     ]);
   const settings: Action[] = [
     ["Settings", "ตั้งค่า", "/settings"],
-    [
-      "Machine settings",
-      "เครื่องเริ่มต้น default alias local",
-      "/settings#machines",
-    ],
+    ["Beszel settings", "เครื่องเริ่มต้น default token", "/settings#beszel"],
     ["Health API", "ตรวจสอบสถานะ", "/settings#health-checks"],
     [
       "Power settings",
@@ -194,7 +180,7 @@ export function CommandPalette({
           </Dialog.Description>
           <Command loop label="Search machines and commands">
             <CommandInput
-              placeholder="Search machines, IP or commands…"
+              placeholder="Search machines, ID or commands…"
               className="pr-9 max-md:pr-11"
             />
             <Dialog.Close asChild>
@@ -230,7 +216,7 @@ export function CommandPalette({
                       <span className="min-w-0 break-all">
                         {machineName(n)}
                         <span className="block text-xs text-muted-foreground">
-                          {[n.ID, ...(n.LocalIPs ?? [])].join(" · ")}
+                          {n.ID}
                         </span>
                       </span>
                       <span className="ml-auto text-xs text-muted-foreground">

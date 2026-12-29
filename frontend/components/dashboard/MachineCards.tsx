@@ -1,276 +1,203 @@
 "use client";
-
-import { PanelLabel, UnavailablePanel } from "./PanelLabel";
-import { readingTime } from "@/lib/readings";
 import Link from "next/link";
-import type { MetricsResponse, ContainerInfo } from "@/types";
-import { formatBytes } from "@/lib/format";
 import { LiveLayout } from "./LiveLayout";
+import { HealthPanel } from "./HealthPanel";
+import { PingPanel } from "./PingPanel";
+import { PanelLabel } from "./PanelLabel";
+import { useMachines } from "../machines/MachineProvider";
+import { status, type Machine } from "../machines/model";
+import { Ring } from "@/components/ui/Ring";
+import { Sparkline } from "@/components/ui/Sparkline";
+import { chartColors, usageLineColor } from "@/lib/chartColors";
+import { formatBytes, formatBps } from "@/lib/format";
+import { useData } from "@/hooks/useData";
 import { Card } from "@/components/ui/card";
-import { CpuPanel } from "./CpuPanel";
-import { RamPanel } from "./RamPanel";
-import { UptimePanel } from "./UptimePanel";
-import { DiskPanel } from "./DiskPanel";
-import { NetPanel } from "./NetPanel";
-import { ProcessesPanel } from "./ProcessesPanel";
-import { DockerPanel } from "./DockerPanel";
 
-type Report = {
-  network?: MetricsResponse["network"];
-  Host: MetricsResponse["host"];
-  CPU: MetricsResponse["cpu"];
-  RAM: MetricsResponse["ram"];
-  Load: MetricsResponse["load"];
-  Swap: MetricsResponse["swap"];
-  Temperature: MetricsResponse["cpu_temp"];
-  Uptime: MetricsResponse["uptime"];
-  disk_health?: MetricsResponse["disk_health"];
-  Disks: MetricsResponse["disks"];
-  Processes: MetricsResponse["processes"];
-  Containers: ContainerInfo[] | null;
-  Errors: Record<string, string>;
-  Extra: {
-    cores?: number[];
-    network?: Array<{
-      interface: string;
-      "in bytes": number;
-      "out bytes": number;
-      "in B/s"?: number;
-      "out B/s"?: number;
-    }>;
-  };
-};
-export type Source = {
-  Updated?: number;
-  Seen?: number;
-  ID: string;
-  Name: string;
-  Status: string;
-  Parent: string;
-  Kind: string;
-  Agent: string;
-  Values: Record<string, number>;
-  Resource?: Record<string, unknown>;
-  Report?: Record<string, unknown>;
-};
-
+export function BackendChecks() {
+  const { overview } = useMachines();
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <Card className="p-4">
+        <HealthPanel health={overview?.health ?? []} />
+      </Card>
+      <Card className="p-4">
+        <PingPanel />
+      </Card>
+    </div>
+  );
+}
+type Point = { Time: number; Values: Record<string, { Avg: number }> };
 export function MachineCards({
   machine: n,
   tv = false,
 }: {
-  machine: Source;
+  machine: Machine;
   tv?: boolean;
 }) {
-  const r = n.Report as Report | undefined;
-  const p = n.Resource;
-  const sampleKey = readingTime(n) ?? n;
-  const inventoryKey = n.Updated ? n.Updated * 1000 : n;
-  const active = ["running", "online"].includes(n.Status);
-  const target = "/dashboard?node=" + encodeURIComponent(n.ID) + "&tab=";
-  const cpu = n.Values.CPU;
-  const ram = n.Values.RAM;
-  const total = Number(p?.MaxMem);
-  const used = Number(p?.Mem);
-  const capacity = Number(p?.MaxDisk);
-  const seconds = Number(p?.Uptime);
-  const uptime =
-    r?.Uptime && !r.Errors?.uptime
-      ? r.Uptime
-      : active && seconds > 0
-        ? {
-            seconds,
-            days: Math.floor(seconds / 86400),
-            hours: Math.floor(seconds / 3600) % 24,
-            minutes: Math.floor(seconds / 60) % 60,
-          }
-        : null;
-  const network =
-    r?.network ??
-    r?.Extra?.network
-      ?.filter((row) => row["in B/s"] != null && row["out B/s"] != null)
-      .map((row) => ({
-        interface: row.interface,
-        sample_ms: (n.Seen || n.Updated || 0) * 1000 || undefined,
-        bytes_recv: row["in bytes"],
-        bytes_sent: row["out bytes"],
-        send_rate_bps: row["out B/s"]!,
-        recv_rate_bps: row["in B/s"]!,
-      }));
-  const memory =
-    r?.RAM?.total && !r.Errors?.ram
-      ? r.RAM
-      : total > 0
-        ? { total, used, free: Math.max(0, total - used), used_percent: ram }
-        : null;
-  const disks = r?.Disks?.length
-    ? r.Disks
-    : n.Values.Disk != null && capacity > 0
-      ? [
-          {
-            path: "Proxmox",
-            total: capacity,
-            used: Number(p?.Disk),
-            free: capacity - Number(p?.Disk),
-            used_percent: n.Values.Disk,
-          },
-        ]
-      : [];
-  return (
-    <div className="space-y-4">
-      {!tv && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
-          <h1 className="monitor-heading wrap-anywhere" dir="auto">
-            {n.Name || n.ID}
-          </h1>
-          <span className="wrap-anywhere">{n.ID}</span>
-          {n.Parent && n.Kind !== "node" && (
-            <Link
-              className="hover:text-white"
-              href={
-                "/dashboard?node=" + n.ID.split(".")[0] + ".node." + n.Parent
-              }
-            >
-              Host · {n.Parent} ↗
-            </Link>
+  const { overview, primary } = useMachines();
+  const { data } = useData<Point[]>(
+    "/api/nodes/" + n.ID + "/history?hours=1",
+    30000,
+  );
+  const v = n.Values;
+  const base = "/dashboard?node=" + n.ID;
+  function spark(metric: string, color: string, max?: number) {
+    const points = (data ?? [])
+      .filter((p) => p.Time !== n.Updated && p.Values[metric])
+      .map((p) => p.Values[metric].Avg);
+    if (v[metric] != null) points.push(v[metric]);
+    return (
+      <Sparkline data={points} color={color} height={32} maxOverride={max} />
+    );
+  }
+  function reading(
+    panel: "cpu" | "memory" | "disk",
+    key: string,
+    detail?: string,
+  ) {
+    const value = v[key];
+    if (value == null && !detail) return;
+    return (
+      <Link
+        data-panel-trigger=""
+        className="flex h-full items-center gap-4"
+        href={base + "&tab=History&metric=" + key}
+      >
+        {value != null && <Ring value={value} size={52} stroke={4} />}
+        <div className="min-w-0 flex-1">
+          <PanelLabel panel={panel} />
+          <div
+            className={`text-2xl font-semibold tabular-nums ${value > 90 ? "text-red-400" : value > 75 ? "text-yellow-400" : "text-white"}`}
+          >
+            {value == null ? "—" : value.toFixed(1) + "%"}
+          </div>
+          {detail && <div className="text-xs text-zinc-400">{detail}</div>}
+          {spark(
+            key,
+            panel === "disk" ? chartColors.cyan : usageLineColor(panel, value),
+            100,
           )}
-          <span className={active ? "text-emerald-400" : "text-amber-400"}>
-            {n.Status}
-          </span>
-          {n.Agent && <span>Agent {n.Agent}</span>}
         </div>
-      )}
-      {!active && !r ? (
-        <Card>
-          <p className="text-sm text-zinc-400">
-            Live metrics unavailable · {n.Status}
-          </p>
-          <Link className="text-xs text-blue-400" href={target + "History"}>
-            View history →
-          </Link>
-        </Card>
-      ) : (
-        <LiveLayout
-          tv={tv}
-          machineId={n.ID}
-          cpuInfo={
-            active
-              ? (r?.CPU ??
-                (p?.MaxCPU && cpu != null
-                  ? { cores: Number(p.MaxCPU), usage_percent: cpu }
-                  : undefined))
-              : undefined
-          }
-          temperature={active ? r?.Temperature : undefined}
-          perCore={active && !r?.Errors?.cores ? r?.Extra?.cores : undefined}
-          cpu={
-            cpu != null ? (
-              <CpuPanel
-                sampleKey={
-                  r?.CPU?.cores && !r.Errors?.cpu ? sampleKey : inventoryKey
-                }
-                cpu={{
-                  usage_percent: cpu,
-                  cores: r?.CPU?.cores || Number(p?.MaxCPU) || 0,
-                }}
-                load={!r?.Errors?.load ? r?.Load : undefined}
-                temp={r?.Temperature}
-              />
-            ) : (
-              <UnavailablePanel panel="cpu" />
-            )
-          }
-          memory={
-            ram != null && memory ? (
-              <RamPanel
-                sampleKey={memory === r?.RAM ? sampleKey : inventoryKey}
-                ram={memory}
-                swap={!r?.Errors?.swap ? r?.Swap : undefined}
-              />
-            ) : (
-              <UnavailablePanel panel="memory" />
-            )
-          }
-          uptime={
-            uptime ? (
-              <UptimePanel uptime={uptime} host={r?.Host} />
-            ) : (
-              <UnavailablePanel panel="uptime" />
-            )
-          }
-          interfaces={active ? network : undefined}
-          network={
-            network?.length ? (
-              <NetPanel network={network} sampleKey={sampleKey} />
-            ) : p && active && n.Kind !== "node" ? (
-              <>
-                <PanelLabel panel="network" className="mb-3">Network · cumulative</PanelLabel>
-                <p className="text-lg font-semibold">
-                  ↑ {formatBytes(Number(p.NetOut))} · ↓{" "}
-                  {formatBytes(Number(p.NetIn))}
-                </p>
-              </>
-            ) : (
-              <UnavailablePanel panel="network" />
-            )
-          }
-          filesystems={r?.Disks}
-          diskHealth={active ? r?.disk_health : undefined}
-          disk={
-            disks.length ? (
-              <DiskPanel disks={disks} />
-            ) : capacity > 0 ? (
-              <>
-                <PanelLabel panel="disk" className="mb-3">Disk · allocated</PanelLabel>
-                <p className="text-lg font-semibold">{formatBytes(capacity)}</p>
-              </>
-            ) : (
-              <UnavailablePanel panel="disk" />
-            )
-          }
-          containers={
-            r?.Containers ? (
-              <DockerPanel
-                containers={r.Containers}
-                refreshing={false}
-                error={null}
-              />
-            ) : null
-          }
-          processes={
-            r?.Processes?.length ? (
-              <ProcessesPanel processes={r.Processes} />
-            ) : null
-          }
-          footer={
-            <div className="flex flex-wrap gap-4 text-xs text-zinc-400">
-              <PanelLabel panel="footer" />
-              {Object.entries({
-                Ports: "Ports",
-                Connections: "Ports",
-                Containers: "Containers",
-                "Failed services": "Services",
-              }).map(
-                ([key, tab]) =>
-                  n.Values[key] != null && (
-                    <Link
-                      key={key}
-                      className="hover:text-white"
-                      href={target + tab}
-                    >
-                      {key} · {n.Values[key]}
-                    </Link>
-                  ),
-              )}
-              <Link
-                className="ml-auto hover:text-white"
-                href={target + "Summary"}
-              >
-                All details →
-              </Link>
+      </Link>
+    );
+  }
+  const sensors = Object.entries(n.Temperatures ?? {}).filter(
+    ([, x]) => x != null,
+  );
+  const containers = n.Docker.containers;
+  const primaryHere = primary === n.ID;
+  const rx = v["RX B/s"],
+    tx = v["TX B/s"];
+  const capacity = (
+    name: string,
+    unit: string,
+    format: (x: number) => string,
+  ) => {
+    const used = v[name + " used " + unit],
+      total = v[name + " total " + unit];
+    return used == null && total == null
+      ? undefined
+      : [used, total].map((x) => (x == null ? "—" : format(x))).join(" / ");
+  };
+  return (
+    <>
+      <div className="mb-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">{n.Name}</span>
+        {n.Kind} · {status(n)} ·{" "}
+        {n.Updated ? new Date(n.Updated * 1000).toLocaleString() : "No sample"}
+      </div>
+      <LiveLayout
+        machineId={n.ID}
+        tv={tv}
+        cpu={reading("cpu", "CPU")}
+        memory={reading(
+          "memory",
+          "RAM",
+          capacity("RAM", "bytes", (x) => formatBytes(x)),
+        )}
+        disk={reading(
+          "disk",
+          "Disk",
+          capacity("Disk", "GiB", (x) => x.toFixed(2) + " GiB"),
+        )}
+        network={
+          rx != null || tx != null ? (
+            <Link
+              data-panel-trigger=""
+              href={base + "&tab=History&metric=RX%20B%2Fs"}
+            >
+              <PanelLabel panel="network" />
+              <div className="mt-2 grid grid-cols-2 gap-3 text-sm tabular-nums">
+                <div className="text-emerald-400">
+                  ↓ {formatBps(rx)}
+                  {spark("RX B/s", chartColors.green)}
+                </div>
+                <div className="text-blue-400">
+                  ↑ {formatBps(tx)}
+                  {spark("TX B/s", chartColors.blue)}
+                </div>
+              </div>
+            </Link>
+          ) : undefined
+        }
+        temperature={
+          sensors.length ? (
+            <div>
+              <PanelLabel panel="temperature" />
+              <dl className="mt-3 grid gap-x-6 gap-y-2 @md:grid-cols-2 text-xs">
+                {sensors.map(([key, t]) => (
+                  <div key={key} className="flex justify-between gap-2">
+                    <dt className="wrap-anywhere text-zinc-400">
+                      {key.replaceAll("_", " ")}
+                    </dt>
+                    <dd className="whitespace-nowrap tabular-nums">{t} °C</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
-          }
-        />
-      )}
-    </div>
+          ) : undefined
+        }
+        containers={
+          containers ? (
+            <Link data-panel-trigger="" href={base + "&tab=Containers"}>
+              <PanelLabel panel="containers">
+                Docker · {containers.length} · {n.Docker.state}
+              </PanelLabel>
+              <ul className="mt-3 grid max-h-56 gap-2 overflow-y-auto text-xs">
+                {containers.map((c) => (
+                  <li key={c.name} className="flex justify-between gap-2">
+                    <span className="truncate">{c.name}</span>
+                    <span
+                      className={
+                        c.health === "unhealthy"
+                          ? "text-red-400"
+                          : "text-zinc-400"
+                      }
+                    >
+                      {c.health === "unhealthy" ? c.health : c.status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Link>
+          ) : undefined
+        }
+        health={
+          primaryHere ? (
+            <HealthPanel health={overview?.health ?? []} />
+          ) : undefined
+        }
+        ping={primaryHere ? <PingPanel /> : undefined}
+        footer={
+          <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400">
+            <PanelLabel panel="footer" />
+            Beszel · {n.State} · Docker {n.Docker.state}
+            <Link className="ml-auto text-white" href={base + "&tab=Summary"}>
+              Details →
+            </Link>
+          </div>
+        }
+      />
+    </>
   );
 }

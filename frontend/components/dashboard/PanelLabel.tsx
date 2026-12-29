@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 import {
-  Clock3,
+  Thermometer,
   Container,
   Cpu,
   Gauge,
   HardDrive,
   HeartPulse,
-  ListTree,
   MemoryStick,
   Network,
   Radio,
@@ -17,12 +16,12 @@ import { cn } from "@/lib/utils";
 import { names, type PanelId } from "./layoutModel";
 
 const icons = {
-  uptime: Clock3,
+  temperature: Thermometer,
   cpu: Cpu,
   memory: MemoryStick,
   network: Network,
   power: Zap,
-  processes: ListTree,
+
   containers: Container,
   health: HeartPulse,
   disk: HardDrive,
@@ -41,11 +40,19 @@ export function PanelLabel({
 }) {
   const Icon = icons[panel];
   return (
-    <span className={cn("flex min-w-0 items-center gap-1.5 text-xs text-zinc-400", className)}>
+    <span
+      className={cn(
+        "flex min-w-0 items-center gap-1.5 text-xs text-zinc-400",
+        className,
+      )}
+    >
       <Icon
         aria-hidden="true"
         data-slot="panel-icon"
-        className={cn("size-3.5 shrink-0", panel === "power" && "text-amber-400")}
+        className={cn(
+          "size-3.5 shrink-0",
+          panel === "power" && "text-amber-400",
+        )}
       />
       {children ?? names[panel]}
     </span>

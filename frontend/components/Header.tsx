@@ -26,11 +26,10 @@ export function Header({
     return () => clearInterval(timer);
   }, []);
 
-  const { seconds, stale } = readingAge(now?.getTime() ?? 0, updated);
+  const { seconds } = readingAge(now?.getTime() ?? 0, updated);
   const active =
     status && ["live", "online", "running", "polling"].includes(status);
-  const label =
-    (active || status === "reconnecting") && stale ? "stale" : status;
+  const label = status;
   const warning = label === "stale";
   const showAge = warning || (seconds !== null && status === "reconnecting");
   const showNotice = showAge || !!error;

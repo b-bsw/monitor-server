@@ -52,11 +52,10 @@ export function useData<T>(
         ID?: string;
         Values?: object;
         nodes?: unknown;
-        clusters?: object;
       } | null;
       if (view === "node")
         return item?.ID === path.split("/").pop() && !!item?.Values;
-      return Array.isArray(item?.nodes) && !!item?.clusters;
+      return Array.isArray(item?.nodes);
     }
     poll();
     if (token && view) {
@@ -79,7 +78,7 @@ export function useData<T>(
             generation++; // Ignore any slower HTTP response already in flight.
             set({ path, data: msg.data });
             clearTimeout(timer);
-            timer = setTimeout(poll, 15000);
+            timer = setTimeout(poll, 2200);
           }
         };
       } catch {

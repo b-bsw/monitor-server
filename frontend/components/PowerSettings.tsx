@@ -330,10 +330,17 @@ function PowerForm({
               id="tuya-machine"
               className="mt-1"
               machines={inventory.machines}
-              value={node}
+              value={node.startsWith("beszel.") ? node : ""}
               onChange={setNode}
               disabled={busy}
             />
+            {enabled &&
+              !inventory.loading &&
+              !inventory.machines.some((m) => m.ID === node) && (
+                <p className="mt-1 text-amber-400">
+                  Select a Beszel machine to display power readings.
+                </p>
+              )}
             {inventory.error && (
               <p className="mt-1 text-amber-400">
                 Machine inventory unavailable

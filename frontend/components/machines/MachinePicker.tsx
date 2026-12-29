@@ -9,7 +9,6 @@ import {
   Monitor,
   Server,
   ServerCog,
-  Laptop,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,23 +32,21 @@ import {
 
 function MachineIcon({ node }: { node: Machine }) {
   const Icon =
-    node.ID === "local"
-      ? Laptop
-      : node.Kind === "node"
-        ? ServerCog
-        : node.Kind === "qemu"
-          ? Monitor
-          : node.Kind === "lxc"
-            ? Box
-            : Server;
+    node.Kind === "Host"
+      ? ServerCog
+      : node.Kind === "VM"
+        ? Monitor
+        : node.Kind === "LXC"
+          ? Box
+          : Server;
   return <Icon aria-hidden className="size-4 shrink-0 text-zinc-400" />;
 }
 
 function Status({ status }: { status: string }) {
   if (!status) return null;
-  const color = ["online", "running"].includes(status)
+  const color = ["up", "online", "running"].includes(status)
     ? "bg-emerald-400"
-    : ["offline", "error", "failed"].includes(status)
+    : ["down", "offline", "error", "failed"].includes(status)
       ? "bg-red-400"
       : ["stale", "paused", "waiting"].includes(status)
         ? "bg-amber-400"
@@ -71,8 +68,6 @@ type Props = {
   className?: string;
   disabled?: boolean;
   allowNone?: boolean;
-  linked?: string;
-  local?: Machine;
   id?: string;
 };
 
@@ -85,15 +80,12 @@ export function MachinePicker({
   className,
   disabled,
   allowNone,
-  linked,
-  local,
   id,
 }: Props) {
   const descriptionId = useId();
   const [open, setOpen] = useState(false);
   const current = machines.find((n) => n.ID === value);
   const groups = open ? machineGroups(machines) : [];
-  const multiHost = machines.filter((n) => n.Kind === "node").length > 1;
   const duplicate =
     current &&
     machines.some(
@@ -130,7 +122,7 @@ export function MachinePicker({
                 <MachineIcon node={current} />
               </span>
               <span className="min-w-0 truncate">
-                {duplicate && current.Cluster ? current.Cluster + " · " : ""}
+                {duplicate ? current.ID + " · " : ""}
                 {machineName(current)}
               </span>
               <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground @max-[10rem]/picker:hidden">
@@ -184,7 +176,7 @@ export function MachinePicker({
                 : 0;
             }}
           >
-            <CommandInput placeholder="Search name, IP or VMID…" />
+            <CommandInput placeholder="Search name, ID or type…" />
             <CommandList className="min-h-0 max-h-[min(36rem,70dvh)] p-1">
               <CommandEmpty>No matching machines.</CommandEmpty>
               {allowNone && (
@@ -203,22 +195,17 @@ export function MachinePicker({
                   className="border-t border-white/8 first:border-0 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider"
                 >
                   {items.map((n) => {
-                    const paired = linked === n.ID;
                     const active = value === n.ID;
-                    const secondary = [
-                      paired && "Local",
-                      multiHost && vmid(n) && n.Parent,
-                      n.LocalIPs?.[0] ?? (paired && local?.LocalIPs?.[0]),
-                    ].filter((item): item is string => !!item);
+                    const secondary = machines.some(
+                      (m) => m.ID !== n.ID && m.Name === n.Name,
+                    )
+                      ? [n.ID]
+                      : [];
                     return (
                       <CommandItem
                         key={n.ID}
                         value={n.ID}
-                        keywords={[
-                          heading,
-                          ...machineKeywords(n),
-                          ...(paired && local ? machineKeywords(local) : []),
-                        ]}
+                        keywords={[heading, ...machineKeywords(n)]}
                         onSelect={() => select(n.ID)}
                         className="min-h-10 cursor-pointer gap-2 rounded-md px-2 py-2 max-[380px]:gap-1.5 @max-[16rem]/options:flex-wrap"
                       >

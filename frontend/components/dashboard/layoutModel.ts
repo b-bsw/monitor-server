@@ -9,13 +9,12 @@ export type Span = keyof typeof widths;
 export const names = {
   cpu: "CPU",
   memory: "Memory",
-  uptime: "Uptime",
   network: "Network",
   disk: "Disk",
   ping: "Ping",
   health: "Health",
   containers: "Containers",
-  processes: "Processes",
+  temperature: "Temperature",
   power: "Power",
   footer: "Summary",
 };
@@ -27,15 +26,14 @@ export type LayoutView = {
   settings: { cards: LayoutCard[] };
 };
 const legacySpans: Record<PanelId, Span> = {
-  cpu: 4,
-  memory: 4,
-  uptime: 4,
+  cpu: 6,
+  memory: 6,
   network: 6,
   disk: 6,
   ping: 6,
   health: 6,
   containers: 4,
-  processes: 8,
+  temperature: 8,
   power: 12,
   footer: 12,
 };
@@ -44,14 +42,13 @@ const partners: Partial<Record<PanelId, PanelId>> = {
   disk: "network",
   ping: "health",
   health: "ping",
-  containers: "processes",
-  processes: "containers",
+  containers: "temperature",
+  temperature: "containers",
 };
-// Each group fills a row independently when a host lacks an agent or a panel is hidden.
+// Each group fills a row independently when a host lacks data or a panel is hidden.
 const liveRows: PanelId[][] = [
-  ["uptime"],
   ["cpu", "memory", "network", "power"],
-  ["processes", "containers"],
+  ["temperature", "containers"],
   ["health", "disk", "ping"],
   ["footer"],
 ];
@@ -61,14 +58,18 @@ function liveSpan(id: PanelId, count: number, size: Screen): Span {
   if (count === 4) return 3;
   if (count === 3) return 4;
   if (size === "desktop" || size === "wide") {
-    if (id === "processes") return 8;
+    if (id === "temperature") return 8;
     if (id === "containers") return 4;
   }
   return 6;
 }
 
 export const defaults: LayoutCard[] = liveRows.flatMap((group) =>
-  group.map((id) => ({ id, span: liveSpan(id, group.length, "wide"), hidden: false })),
+  group.map((id) => ({
+    id,
+    span: liveSpan(id, group.length, "wide"),
+    hidden: false,
+  })),
 );
 const tvDefaults: LayoutCard[] = Object.entries(legacySpans).map(
   ([id, span]) => ({ id, span, hidden: id === "power" }),
@@ -94,7 +95,11 @@ export function sameLayout(cards: LayoutCard[], original: LayoutCard[]) {
     cards.length === original.length &&
     cards.every((card, i) => {
       const other = original[i];
-      return card.id === other.id && card.span === other.span && card.hidden === other.hidden;
+      return (
+        card.id === other.id &&
+        card.span === other.span &&
+        card.hidden === other.hidden
+      );
     })
   );
 }
@@ -122,8 +127,10 @@ export function subscribe(resize: () => void) {
 }
 
 function arrangeLive(visible: LayoutCard[], size: Screen) {
-  const limit = size === "phone" ? 1 : size === "wide" ? 4 : size === "desktop" ? 3 : 2;
-  const result: { id: PanelId; span: Span; row: number; hidden: boolean }[] = [];
+  const limit =
+    size === "phone" ? 1 : size === "wide" ? 4 : size === "desktop" ? 3 : 2;
+  const result: { id: PanelId; span: Span; row: number; hidden: boolean }[] =
+    [];
   let row = 0;
   for (const group of liveRows) {
     const ids = group.filter((id) => visible.some((c) => c.id === id));
@@ -132,7 +139,12 @@ function arrangeLive(visible: LayoutCard[], size: Screen) {
     for (let start = 0; start < ids.length; start += perRow) {
       const cells = ids.slice(start, start + perRow);
       for (const id of cells) {
-        result.push({ id, span: liveSpan(id, cells.length, size), row, hidden: false });
+        result.push({
+          id,
+          span: liveSpan(id, cells.length, size),
+          row,
+          hidden: false,
+        });
       }
       row++;
     }
@@ -141,7 +153,7 @@ function arrangeLive(visible: LayoutCard[], size: Screen) {
 }
 
 // Compute the same row boundaries as CSS grid so the expansion follows its row.
-// Only modify the render copy. A missing agent panel must survive a later save.
+// Only modify the render copy. A missing panel must survive a later save.
 export function arrange(
   cards: LayoutCard[],
   available: Set<string>,
@@ -151,7 +163,9 @@ export function arrange(
   // Respect explicit reordering and resizing, including older saved profiles.
   if (
     cards.length === defaults.length &&
-    cards.every((c, i) => c.id === defaults[i].id && c.span === defaults[i].span)
+    cards.every(
+      (c, i) => c.id === defaults[i].id && c.span === defaults[i].span,
+    )
   ) {
     return arrangeLive(visible, size);
   }
@@ -161,13 +175,14 @@ export function arrange(
     let span = c.span;
     const compact = size === "tablet" || size === "medium";
     if (size === "phone") span = 12;
-    else if (size === "tablet" && c.id === "uptime" && span === 4) span = 12;
+    else if (size === "tablet" && c.id === "temperature" && span === 4)
+      span = 12;
     else if (
       compact &&
       span < 6 &&
       !(
         size === "medium" &&
-        ["cpu", "memory", "uptime", "containers"].includes(c.id)
+        ["cpu", "memory", "temperature", "containers"].includes(c.id)
       )
     )
       span = 6;
@@ -175,7 +190,7 @@ export function arrange(
     else if (
       size === "desktop" &&
       span === 3 &&
-      ["processes", "network", "ping", "memory"].includes(c.id)
+      ["temperature", "network", "ping", "memory"].includes(c.id)
     )
       span = 4;
     if (size === "tablet" && span === 8) span = 12;

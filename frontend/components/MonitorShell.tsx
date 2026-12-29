@@ -3,7 +3,7 @@ import { CommandPalette } from "./CommandPalette";
 import { Button } from "@/components/ui/button";
 import { MachinePicker } from "./machines/MachinePicker";
 import { useMachines } from "./machines/MachineProvider";
-import { navigation } from "./machines/model";
+
 import { useMonitorNavigation } from "@/hooks/useMonitorNavigation";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
@@ -16,10 +16,8 @@ type ShellProps = ComponentProps<typeof Header> & {
 
 function MachineBar({ id, active }: { id: string; active: string }) {
   const navigate = useMonitorNavigation();
-  const { machines, local, error, settings } = useMachines();
-  const current = machines.find((n) => n.ID === id);
-  const { linked, choices } = navigation(machines, settings.local_target);
-  const paired = linked && (id === "local" || id === linked.ID);
+  const { machines, error, primary } = useMachines();
+  const current = machines.find((n) => n.ID === (id || primary));
   const select = (target: string) => {
     const next = "/dashboard?node=" + encodeURIComponent(target);
     navigate(
@@ -31,16 +29,17 @@ function MachineBar({ id, active }: { id: string; active: string }) {
             : ""),
     );
   };
-  const machine = "/dashboard?node=" + encodeURIComponent(id);
+  const machine = "/dashboard?node=" + encodeURIComponent(current?.ID ?? "");
   const links = [
-    ["Live", machine],
-    ["Details", machine + "&tab=Summary"],
-    ["History", machine + "&tab=History"],
-    ...(current?.Values?.Ports != null
-      ? [["Ports", machine + "&tab=Ports"]]
-      : []),
-    ...(current?.Values?.Containers != null
-      ? [["Containers", machine + "&tab=Containers"]]
+    ...(current
+      ? [
+          ["Live", machine],
+          ["Details", machine + "&tab=Summary"],
+          ["History", machine + "&tab=History"],
+          ...(current.Docker.containers
+            ? [["Containers", machine + "&tab=Containers"]]
+            : []),
+        ]
       : []),
     ["All machines", machine + "&view=all"],
     ["Alerts", machine + "&view=all&tab=Alerts"],
@@ -51,32 +50,17 @@ function MachineBar({ id, active }: { id: string; active: string }) {
         <MachinePicker
           label="Select machine"
           className="max-md:flex-1 md:w-56 lg:w-64"
-          value={active === "Settings" ? "" : paired ? linked.ID : id}
-          machines={choices}
-          local={local}
-          linked={linked?.ID}
+          value={
+            ["Settings", "All machines", "Alerts"].includes(active)
+              ? ""
+              : (current?.ID ?? "")
+          }
+          machines={machines}
+          placeholder={
+            active === "Settings" ? "Select machine" : "All machines"
+          }
           onChange={select}
         />
-        {paired && !["Settings", "All machines", "Alerts"].includes(active) && (
-          <div
-            role="group"
-            aria-label="Machine source"
-            className="flex shrink-0 gap-1 rounded-lg border p-0.5 max-md:order-1 max-md:w-full"
-          >
-            {["local", linked.ID].map((source) => (
-              <Button
-                size="xs"
-                key={source}
-                variant={source === id ? "secondary" : "ghost"}
-                className="max-md:flex-1 pointer-coarse:min-h-10"
-                aria-pressed={source === id}
-                onClick={() => select(source)}
-              >
-                {source === "local" ? "Local" : "Proxmox"}
-              </Button>
-            ))}
-          </div>
-        )}
         <div className="flex min-w-0 flex-wrap items-center gap-2 max-lg:order-last max-lg:basis-full lg:flex-1 lg:basis-80">
           {links.map(([name, href]) => (
             <Button
@@ -95,7 +79,7 @@ function MachineBar({ id, active }: { id: string; active: string }) {
             </Button>
           ))}
         </div>
-        <CommandPalette id={id} />
+        <CommandPalette id={current?.ID ?? ""} />
       </div>
       {error && (
         <p role="status" className="mt-1 text-xs text-amber-400">
@@ -107,7 +91,7 @@ function MachineBar({ id, active }: { id: string; active: string }) {
 }
 
 export function MonitorShell({
-  id = "local",
+  id = "",
   active,
   children,
   ...header

@@ -42,9 +42,7 @@ function Form({ view, machine, onSave, onClose }: Props) {
   function label(id: string) {
     const n = machines.find((n) => n.ID === id);
     return n
-      ? [machineName(n), displayID(n), n.Cluster, n.Status]
-          .filter(Boolean)
-          .join(" · ")
+      ? [machineName(n), displayID(n), n.Status].filter(Boolean).join(" · ")
       : id;
   }
   function move(index: number, delta: number) {
