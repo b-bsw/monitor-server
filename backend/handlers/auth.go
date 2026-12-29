@@ -67,9 +67,5 @@ func Healthz(c *gin.Context) {
 }
 
 func Readyz(c *gin.Context) {
-	if !CacheReady() {
-		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "starting"})
-		return
-	}
 	c.JSON(http.StatusOK, gin.H{"status": "ready"})
 }

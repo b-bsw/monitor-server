@@ -74,9 +74,6 @@ func main() {
 	protected.Use(middleware.Auth())
 	{
 		protected.POST("/auth/refresh", handlers.Refresh)
-		protected.GET("/metrics", handlers.GetMetrics)
-		protected.GET("/services", handlers.GetServices)
-		protected.POST("/docker/refresh", handlers.RefreshDocker)
 		protected.GET("/notifications", handlers.GetNotifications)
 		protected.PUT("/notifications", handlers.SaveNotifications)
 		protected.POST("/notifications/test", middleware.NewIPRateLimit(3, time.Minute), handlers.TestNotification)
@@ -92,7 +89,6 @@ func main() {
 	if err := handlers.StartFleet(fleetCtx, r, protected); err != nil {
 		log.Fatal(err)
 	}
-	handlers.StartCache()
 	server := &http.Server{
 		Addr:              ":" + port,
 		Handler:           r,
