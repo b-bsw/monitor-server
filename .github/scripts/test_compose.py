@@ -36,24 +36,29 @@ class ComposeTest(unittest.TestCase):
         for files in [(), ("backend/docker-compose.yml",)]:
             with self.subTest(files=files):
                 prod = services(*files)
-                self.assertEqual(set(prod), {"frontend", "backend", "docker-proxy"})
+                self.assertEqual(set(prod), {"frontend", "backend"})
                 for name, service in prod.items():
                     image = "frontend" if name == "frontend" else "backend"
                     self.assertEqual(service["image"], f"ghcr.io/b-bsw/monitor-server-{image}:latest")
                     if not files:  # Root production stack
                         self.assertEqual(service["pull_policy"], "always")
                     self.assertNotIn("build", service)
-                self.assertEqual(prod["docker-proxy"]["image"], prod["backend"]["image"])
+                self.check_isolation(prod)
                 self.assertEqual(Path(storage(prod)["source"]).resolve(), (ROOT / "backend/data").resolve())
 
     def test_development(self):
         dev = services("docker-compose.dev.yml")
-        self.assertEqual(set(dev), {"frontend", "backend", "docker-proxy"})
+        self.assertEqual(set(dev), {"frontend", "backend"})
+        self.check_isolation(dev)
         for service in dev.values():
             self.assertIn("build", service)
         self.assertEqual(dev["frontend"]["build"]["dockerfile"], "Dockerfile.dev")
         self.assertEqual(storage(dev)["type"], "volume")
 
-    def test_ram_overlay(self):
-        prod = services("docker-compose.yml", "docker-compose.ram.yml")
-        self.assertIn("/host/dmi-memory", [v["target"] for v in prod["backend"]["volumes"]])
+    def check_isolation(self, stack):
+        backend = stack["backend"]
+        self.assertNotIn("pid", backend)
+        self.assertNotIn("cap_add", backend)
+        self.assertNotIn("DOCKER_HOST", backend["environment"])
+        self.assertEqual([v["target"] for v in backend["volumes"]], ["/app/data"])
+        self.assertEqual(stack["frontend"]["depends_on"]["backend"]["condition"], "service_healthy")
