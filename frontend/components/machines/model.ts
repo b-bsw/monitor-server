@@ -32,7 +32,13 @@ export type Overview = {
   last_success: number;
   error: string;
   health: HealthResult[] | null;
-  alerts: { Key: string; Label: string; Value: number; Threshold: number }[];
+  alerts: {
+    Key: string;
+    Label: string;
+    Value: number;
+    Flag: boolean;
+    Threshold: number;
+  }[];
 };
 export function vmid(n: Machine) {
   return n.Name.match(/-(?:CT|VM)(\d+)$/i)?.[1];

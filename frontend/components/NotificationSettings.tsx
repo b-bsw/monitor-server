@@ -16,7 +16,6 @@ import {
   MemoryStick,
   Send,
   ShieldCheck,
-  SlidersHorizontal,
 } from "lucide-react";
 import { apiFetch, getToken, isTokenExpired } from "@/lib/auth";
 
@@ -60,29 +59,8 @@ const rules = [
   {
     key: "disk",
     label: "Storage",
-    hint: "Checked separately for each mount",
+    hint: "Primary disk of each machine",
     icon: HardDrive,
-    max: 100,
-  },
-  {
-    key: "load",
-    label: "System load",
-    hint: "1-minute load / core count · 100% = capacity",
-    icon: SlidersHorizontal,
-    max: 10000,
-  },
-  {
-    key: "process_cpu",
-    label: "Process CPU",
-    hint: "Every PID · 100% = one CPU core",
-    icon: Cpu,
-    max: 100000,
-  },
-  {
-    key: "process_ram",
-    label: "Process memory",
-    hint: "Every PID · percentage of system RAM",
-    icon: MemoryStick,
     max: 100,
   },
 ] as const;
@@ -326,13 +304,17 @@ export function NotificationSettings() {
             <div className="border-t border-white/6 p-4">
               <div className="flex flex-wrap justify-between items-baseline gap-x-3 gap-y-1 mb-3">
                 <h3 className="text-xs font-medium text-zinc-200">
-                  Alert thresholds
+                  Alert thresholds · Beszel
                 </h3>
                 <span className="text-xs text-muted-foreground">
                   Set 0 to disable a rule
                 </span>
               </div>
               <div className="grid gap-x-6 @min-[39rem]:grid-cols-2 @min-[61rem]:grid-cols-3">
+                <p className="col-span-full text-xs text-muted-foreground">
+                  Machine down and Docker unhealthy alerts are included. Missing
+                  samples never trigger recovery.
+                </p>
                 {rules.map(({ key, label, hint, icon: Icon, max }) => (
                   <label
                     key={key}

@@ -38,6 +38,7 @@ type overview struct {
 	Alerts     []notifications.Observation `json:"alerts"`
 }
 type fleet struct {
+	samples chan []notifications.Observation
 	source  *beszel.Service
 	h       *history
 	mu      sync.RWMutex
@@ -77,6 +78,8 @@ func StartFleet(ctx context.Context, r *gin.Engine, api *gin.RouterGroup) error 
 	for _, path := range []string{"overview", "overview/containers", "overview/storage", "nodes", "alerts", "nodes/:id", "nodes/:id/:section"} {
 		api.GET("/"+path, f.get)
 	}
+	f.samples = make(chan []notifications.Observation, 1)
+	go publishFleet(ctx, f.samples)
 	go f.background(ctx, checks)
 	go source.Run(ctx, f.record)
 	return nil
@@ -163,6 +166,11 @@ func machines(s beszel.Snapshot, now time.Time) []machine {
 }
 func (f *fleet) record(v beszel.View) {
 	nodes := machines(v.Snapshot, time.Now())
+	settings, _ := notificationStore.Snapshot()
+	select {
+	case f.samples <- observations(nodes, v.Snapshot, settings):
+	default:
+	}
 	msg := ""
 	for _, n := range nodes {
 		if f.h.sample(n) != nil {
@@ -176,6 +184,12 @@ func (f *fleet) record(v beszel.View) {
 func (f *fleet) snapshot() overview {
 	v := f.source.Read()
 	out := overview{Nodes: machines(v.Snapshot, time.Now()), Configured: v.URL != "", Last: v.Last, Error: v.Error, Alerts: []notifications.Observation{}}
+	settings, _ := notificationStore.Snapshot()
+	for _, a := range observations(out.Nodes, v.Snapshot, settings) {
+		if a.Threshold > 0 && a.Value >= a.Threshold && time.Since(a.Sample) <= a.MaxGap {
+			out.Alerts = append(out.Alerts, a)
+		}
+	}
 	for _, n := range out.Nodes {
 		if n.ID == "beszel."+v.Primary {
 			out.Primary = n.ID

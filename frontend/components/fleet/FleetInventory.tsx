@@ -267,7 +267,12 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
           {overview?.alerts.length
             ? overview.alerts.map((a) => (
                 <p key={a.Key} className="text-amber-400">
-                  {a.Label} · {pct(a.Value)} / {pct(a.Threshold)}
+                  {a.Label}{" "}
+                  {!a.Flag && (
+                    <>
+                      · {pct(a.Value)} / {pct(a.Threshold)}
+                    </>
+                  )}
                 </p>
               ))
             : "No active alerts"}
