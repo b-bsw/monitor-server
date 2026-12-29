@@ -1,0 +1,49 @@
+package beszel
+
+import (
+	"context"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+)
+
+type transport func(*http.Request) (*http.Response, error)
+
+func (f transport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+func TestClient(t *testing.T) {
+	cfg := config{URL: "https://example.org", Token: "secret"}
+	other := config{URL: "https://new.example.org"}
+	if other.validate(cfg) == nil {
+		t.Fatal("reused token across origins")
+	}
+	for _, url := range []string{"https://127.0.0.1", "https://localhost", "http://example.org", "https://example.org?key=1"} {
+		c := config{URL: url, Token: "secret"}
+		if c.validate(cfg) == nil {
+			t.Fatal(url)
+		}
+	}
+	c := newClient()
+	c.http.Transport = transport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.String() != cfg.URL+"/v1/snapshot" || r.Header.Get("Authorization") != "Bearer secret" {
+			t.Fatal("bad request")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"generated_at":"2026-12-29T16:47:08Z","stale_after_seconds":150,"systems":[]}`))}, nil
+	})
+	if _, e := c.fetch(context.Background(), cfg, true); e != nil {
+		t.Fatal(e)
+	}
+	now := time.Now()
+	if !c.reserve(now, true) || c.reserve(now, true) {
+		t.Fatal("test quota")
+	}
+	for range 10 {
+		if !c.reserve(now, false) {
+			t.Fatal("poll quota")
+		}
+	}
+	if c.reserve(now, false) || !c.reserve(now.Add(time.Minute), false) {
+		t.Fatal("rolling quota")
+	}
+}

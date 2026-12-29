@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"log"
 	"monitor-server/agent"
+	"monitor-server/beszel"
 	"monitor-server/collectors"
 	"monitor-server/config"
 	"monitor-server/notifications"
@@ -100,6 +101,12 @@ func StartFleet(ctx context.Context, r *gin.Engine, protected *gin.RouterGroup) 
 		h.db.Close()
 		return fmt.Errorf("initialize power monitoring: %w", err)
 	}
+	source, err := beszel.Open(h.db, protected)
+	if err != nil {
+		h.db.Close()
+		return err
+	}
+	go source.Run(ctx, func(beszel.View) {})
 	go notificationLoop()
 	checks.register(protected)
 	healthTargets = checks.active
