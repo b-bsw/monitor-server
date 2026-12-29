@@ -16,7 +16,7 @@ type ShellProps = ComponentProps<typeof Header> & {
 
 function MachineBar({ id, active }: { id: string; active: string }) {
   const navigate = useMonitorNavigation();
-  const { machines, error, primary } = useMachines();
+  const { machines, error, primary, overview } = useMachines();
   const current = machines.find((n) => n.ID === (id || primary));
   const select = (target: string) => {
     const next = "/dashboard?node=" + encodeURIComponent(target);
@@ -41,27 +41,31 @@ function MachineBar({ id, active }: { id: string; active: string }) {
             : []),
         ]
       : []),
-    ["All machines", machine + "&view=all"],
+    ...(overview?.configured ? [["All machines", machine + "&view=all"]] : []),
     ["Alerts", machine + "&view=all&tab=Alerts"],
   ];
   return (
     <nav aria-label="Machines" className="w-full shrink-0 pt-4">
       <div className="flex flex-wrap items-center gap-2 lg:gap-3">
-        <MachinePicker
-          label="Select machine"
-          className="max-md:flex-1 md:w-56 lg:w-64"
-          value={
-            ["Settings", "All machines", "Alerts"].includes(active)
-              ? ""
-              : (current?.ID ?? "")
-          }
-          machines={machines}
-          placeholder={
-            active === "Settings" ? "Select machine" : "All machines"
-          }
-          onChange={select}
-        />
-        <div className="flex min-w-0 flex-wrap items-center gap-2 max-lg:order-last max-lg:basis-full lg:flex-1 lg:basis-80">
+        {overview?.configured && (
+          <MachinePicker
+            label="Select machine"
+            className="max-md:flex-1 md:w-56 lg:w-64"
+            value={
+              ["Settings", "All machines", "Alerts"].includes(active)
+                ? ""
+                : (current?.ID ?? "")
+            }
+            machines={machines}
+            placeholder={
+              active === "Settings" ? "Select machine" : "All machines"
+            }
+            onChange={select}
+          />
+        )}
+        <div
+          className={`flex min-w-0 flex-wrap items-center gap-2 lg:flex-1 lg:basis-80 ${overview?.configured ? "max-lg:order-last max-lg:basis-full" : ""}`}
+        >
           {links.map(([name, href]) => (
             <Button
               asChild

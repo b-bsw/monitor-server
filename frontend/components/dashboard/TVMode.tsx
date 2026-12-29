@@ -120,7 +120,8 @@ function Playback({
   onSave: (v: TVView) => void;
   exit: () => void;
 }) {
-  const { nodes, interval_seconds, rotate } = view.settings;
+  const { interval_seconds, rotate } = view.settings;
+  const nodes = initial === "local" ? [] : view.settings.nodes;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [search, setSearch] = useState(false);
@@ -250,19 +251,21 @@ function Playback({
             onOpenChange={setSearch}
             fullscreen={fullscreen}
           />
-          <TVSettings
-            view={view}
-            machine={id}
-            open={config}
-            setOpen={setConfig}
-            onSave={(v) => {
-              setIndex(0);
-              setPaused(false);
-              setConfig(false);
-              onSave(v);
-            }}
-            onClose={() => setConfig(false)}
-          />
+          {initial !== "local" && (
+            <TVSettings
+              view={view}
+              machine={id}
+              open={config}
+              setOpen={setConfig}
+              onSave={(v) => {
+                setIndex(0);
+                setPaused(false);
+                setConfig(false);
+                onSave(v);
+              }}
+              onClose={() => setConfig(false)}
+            />
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -289,7 +292,14 @@ function Playback({
 
 export function TVMode({ initial }: { initial: string }) {
   const router = useRouter();
-  const [view, setView] = useState<TVView>();
+  const [view, setView] = useState<TVView | undefined>(
+    initial === "local"
+      ? {
+          version: 0,
+          settings: { nodes: [], rotate: false, interval_seconds: 30 },
+        }
+      : undefined,
+  );
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
   const exit = useCallback(
@@ -318,20 +328,21 @@ export function TVMode({ initial }: { initial: string }) {
     if (!token || isTokenExpired(token)) login();
     else {
       void renew();
-      apiFetch<TVView>(tvPath, { signal: controller.signal })
-        .then((v) => {
-          if (!stopped) setView(v);
-        })
-        .catch(() => {
-          if (!stopped) setFailed(true);
-        });
+      if (initial !== "local")
+        apiFetch<TVView>(tvPath, { signal: controller.signal })
+          .then((v) => {
+            if (!stopped) setView(v);
+          })
+          .catch(() => {
+            if (!stopped) setFailed(true);
+          });
     }
     return () => {
       stopped = true;
       clearInterval(timer);
       controller.abort();
     };
-  }, [router, attempt]);
+  }, [router, attempt, initial]);
   if (!view)
     return (
       <main className="flex h-dvh items-center justify-center gap-3 text-sm">

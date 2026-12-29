@@ -97,24 +97,26 @@ export function LayoutEditor({
                 <SelectItem value="tv">TV</SelectItem>
               </SelectContent>
             </Select>
-            <Select
-              disabled={busy || d.dirty}
-              value={d.scope}
-              onValueChange={(v) =>
-                e.edit(d.profile, v === "shared" ? "shared" : "node")
-              }
-            >
-              <SelectTrigger
-                aria-label="Apply layout to"
-                className="w-52 max-w-full"
+            {machine !== "local" && (
+              <Select
+                disabled={busy || d.dirty}
+                value={d.scope}
+                onValueChange={(v) =>
+                  e.edit(d.profile, v === "shared" ? "shared" : "node")
+                }
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="node">This machine · {machine}</SelectItem>
-                <SelectItem value="shared">All machines</SelectItem>
-              </SelectContent>
-            </Select>
+                <SelectTrigger
+                  aria-label="Apply layout to"
+                  className="w-52 max-w-full"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="node">This machine · {machine}</SelectItem>
+                  <SelectItem value="shared">All machines</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
             <div className="flex flex-wrap gap-1 sm:ml-auto">
               <Button
                 size="sm"

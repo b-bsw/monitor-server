@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import {
+  Clock3,
+  ListTree,
   Thermometer,
   Container,
   Cpu,
@@ -16,6 +18,8 @@ import { cn } from "@/lib/utils";
 import { names, type PanelId } from "./layoutModel";
 
 const icons = {
+  uptime: Clock3,
+  processes: ListTree,
   temperature: Thermometer,
   cpu: Cpu,
   memory: MemoryStick,

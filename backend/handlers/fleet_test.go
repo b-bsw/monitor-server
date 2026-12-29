@@ -99,6 +99,9 @@ func TestHistoryNamespaceRetention(t *testing.T) {
 	if err = h.sample(sample); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := h.db.Exec("INSERT INTO series(id,t,v) VALUES('local',?,?)", sample.Updated, "{}"); err != nil {
+		t.Fatal(err)
+	}
 	sample.ID = "local"
 	if err = h.sample(sample); err != nil {
 		t.Fatal(err)
@@ -106,7 +109,11 @@ func TestHistoryNamespaceRetention(t *testing.T) {
 	if err = h.cleanup(now); err != nil {
 		t.Fatal(err)
 	}
-	for id, want := range map[string]int{"beszel.abc": 0, "local": 1} {
+	var count int
+	if err := h.db.QueryRow("SELECT count(*) FROM series WHERE id='local'").Scan(&count); err != nil || count != 1 {
+		t.Fatal("legacy data removed", err)
+	}
+	for id, want := range map[string]int{"beszel.abc": 0, "local": 0} {
 		p, err := h.points(id, 0)
 		if err != nil || len(p) != want {
 			t.Fatal(id, p, err)

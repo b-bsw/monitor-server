@@ -1,4 +1,4 @@
-import type { HealthResult } from "@/types";
+import type { MetricsResponse, HealthResult } from "@/types";
 export type Container = {
   name: string;
   status: string;
@@ -11,6 +11,7 @@ export type Container = {
   };
 };
 export type Machine = {
+  Local?: MetricsResponse;
   ID: string;
   Name: string;
   Kind: string;

@@ -51,8 +51,16 @@ func openHistory(path string) (*history, error) {
 	return h, nil
 }
 func (h *history) cleanup(now int64) error {
-	_, e := h.db.Exec("DELETE FROM series WHERE id LIKE 'beszel.%' AND t<?", now-604800)
+	_, e := h.db.Exec("DELETE FROM series WHERE (id LIKE 'beszel.%' OR id='standalone.local') AND t<?", now-604800)
 	return e
+}
+
+// Keep pre-migration Local samples outside the active retention window.
+func seriesID(id string) string {
+	if id == "local" {
+		return "standalone.local"
+	}
+	return id
 }
 
 // The upstream sample timestamp, not our poll time, is the unique key.
@@ -68,11 +76,11 @@ func (h *history) sample(n machine) error {
 	if e != nil {
 		return e
 	}
-	_, e = h.db.Exec("INSERT OR IGNORE INTO series(id,t,v) VALUES(?,?,?)", n.ID, n.Updated, b)
+	_, e = h.db.Exec("INSERT OR IGNORE INTO series(id,t,v) VALUES(?,?,?)", seriesID(n.ID), n.Updated, b)
 	return e
 }
 func (h *history) points(id string, since int64) ([]point, error) {
-	rows, e := h.db.Query("SELECT t,v FROM series WHERE id=? AND t>=? ORDER BY t", id, since)
+	rows, e := h.db.Query("SELECT t,v FROM series WHERE id=? AND t>=? ORDER BY t", seriesID(id), since)
 	if e != nil {
 		return nil, e
 	}

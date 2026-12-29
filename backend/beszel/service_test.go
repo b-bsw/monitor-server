@@ -29,6 +29,9 @@ func TestSettingsAndSharedPoll(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if service.Read().Enabled {
+		t.Fatal("fresh installations should open Local")
+	}
 	var requests atomic.Int32
 	service.client.http.Transport = transport(func(r *http.Request) (*http.Response, error) {
 		requests.Add(1)
@@ -54,7 +57,7 @@ func TestSettingsAndSharedPoll(t *testing.T) {
 	call("PUT", "", `{"url":"https://other.example.com"}`, 400)
 	call("PUT", "", `{"url":"https://example.com","primary":"abc"}`, 200)
 	again, e := Open(db, gin.New().Group("/api"))
-	if e != nil || again.cfg.Token != "fake-token" || again.Read().Primary != "abc" {
+	if e != nil || !again.Read().Enabled || again.cfg.Token != "fake-token" || again.Read().Primary != "abc" {
 		t.Fatal("settings not persisted")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -73,6 +76,33 @@ func TestSettingsAndSharedPoll(t *testing.T) {
 	if requests.Load() != 2 || service.Read().Last == 0 || Interval != 6*time.Second {
 		t.Fatal("unexpected poll count or interval")
 	}
+	call("PUT", "", `{"enabled":false,"url":"https://discard.invalid"}`, 200)
+	if v := service.Read(); v.Enabled || len(v.Snapshot.Systems) != 0 || v.Last != 0 || v.URL != "https://example.com" {
+		t.Fatal("failed to switch to Local")
+	}
+	again, e = Open(db, gin.New().Group("/api"))
+	if e != nil || again.Read().Enabled || again.cfg.Token != "fake-token" || again.Read().Primary != "abc" {
+		t.Fatal("disabled configuration not preserved across restart")
+	}
+	idle, stop := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer stop()
+	service.Run(idle, func(View) { t.Error("unexpected sample in Local mode") })
+	if requests.Load() != 2 {
+		t.Fatal("disabled Beszel still polled")
+	}
+	call("PUT", "", `{"enabled":true,"url":"https://example.com","primary":"abc"}`, 200)
+	if !service.Read().Enabled || service.cfg.Token != "fake-token" {
+		t.Fatal("could not re-enable saved connection")
+	}
+	// A database from before the switch existed has only beszel_settings.
+	if _, err := db.Exec("DROP TABLE beszel_mode"); err != nil {
+		t.Fatal(err)
+	}
+	upgraded, err := Open(db, gin.New().Group("/api"))
+	if err != nil || !upgraded.Read().Enabled {
+		t.Fatal("upgrade disabled an existing connection")
+	}
+
 }
 
 func TestUpstreamFailures(t *testing.T) {

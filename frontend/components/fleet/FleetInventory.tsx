@@ -230,7 +230,7 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
   }
   return (
     <div className="space-y-4">
-      {!only && (
+      {!only && overview?.configured && (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {[

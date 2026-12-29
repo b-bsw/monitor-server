@@ -10,7 +10,7 @@ Save, then use **Send test**. The test uses the saved destination, works while a
 
 ## Resource alerts
 
-Enable alerts to evaluate CPU, RAM and primary disk usage for every reporting system. Each threshold defaults to 90%. Set it to zero to disable that rule. Explicit machine down and Docker unhealthy states are included when notifications are enabled. Recovery needs an explicit up or healthy status, or usage below 95% of the limit.
+Enable alerts to evaluate CPU, RAM and the highest filesystem usage in Local mode. Beszel uses each reporting machine’s primary disk. Each threshold defaults to 90%. Set it to zero to disable that rule. Beszel also reports explicit machine down and Docker unhealthy states. Recovery needs an explicit up or healthy status, or usage below 95% of the limit.
 
 The default sustained period is 60 seconds and the cooldown is 30 minutes. Each new measurement contributes once. Hub status uses the snapshot generation time. Resource and container observations use their own timestamps. Missing, stale or unreported data and absent Docker health checks cannot trigger recovery. The dashboard lists current violations before the sustained period elapses.
 

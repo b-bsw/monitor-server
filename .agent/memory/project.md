@@ -3,11 +3,11 @@
 ## Current architecture
 
 - Go/Gin backend and Next.js 16 App Router frontend with Tailwind, shadcn/ui, Lucide and Bun.
-- One backend polls the Beszel Snapshot API over HTTPS every six seconds. At most two manual tests per rolling minute share the twelve-request quota. No direct Proxmox connection, Local collectors, Monitor agent, Docker socket or proxy.
+- Local starts by default and samples visible resources every second. Native Docker list collection requires an explicit Unix DOCKER_HOST. Compose retains its original isolation. Enabling Beszel stops local sampling. The backend then polls the Beszel Snapshot API over HTTPS every six seconds. At most two manual tests per rolling minute share the twelve-request quota. There is no direct Proxmox connection, Monitor agent or Docker proxy.
 - WebSocket overview sends the current view every second. HTTP polling provides fallback. Freshness is evaluated independently for systems and Docker using their sample timestamps and snapshot TTL. Preserve null and zero.
-- Use beszel.<id> for all machine-bound state. Name suffixes are display hints only. The first dashboard visit opens the primary system, otherwise All machines. Health and browser-to-backend Ping follow that placement.
-- Keep fleet.sqlite and passkeys persistent. Beszel settings and tokens stay on the backend. History uses distinct source timestamps with seven-day retention. Shared and machine layouts plus TV settings use Beszel-specific profiles. Legacy history and settings remain in place.
-- ntfy observes CPU, RAM, primary disk, explicit down and unhealthy Docker results. Missing data never establishes recovery.
+- Use local for the standalone machine and beszel.<id> for snapshot machines. Name suffixes are display hints only. In Beszel mode the dashboard opens the primary system, otherwise All machines. Health and browser-to-backend Ping follow that placement.
+- Keep fleet.sqlite and passkeys persistent. Beszel settings and tokens stay on the backend. Local history uses one sample per minute under standalone.local. Beszel history uses distinct source timestamps. Both retain seven days. Shared and machine layouts plus TV settings use Beszel-specific profiles. Legacy history and settings remain in place.
+- ntfy observes CPU, RAM and the fullest filesystem for Local. For Beszel it observes CPU, RAM, primary disk, explicit down and unhealthy Docker results. Missing data never establishes recovery.
 - See README.md and backend/docs/fleet.md for deployment, rollback and the data contract.
 
 ## Auth
@@ -27,6 +27,6 @@
 
 ## Tuya power monitoring
 
-- Settings binds one plug to one machine through a user-supplied TinyTuya API URL. Each URL change requires an explicit access key. Legacy configurations without a URL or Beszel assignment pause polling pending setup. The backend only reads devices and status, keeps the bearer token in fleet.sqlite and exposes only its presence to clients. Disconnect clears the token and preserves usage.
+- Settings binds one plug to one machine through a user-supplied TinyTuya API URL. Each URL change requires an explicit access key. Legacy configurations without a URL or valid machine assignment pause polling pending setup. The backend only reads devices and status, keeps the bearer token in fleet.sqlite and exposes only its presence to clients. Disconnect clears the token and preserves usage.
 - Enabled monitoring polls once per second independently of the dashboard. The last 60 seconds stay in memory. SQLite stores 24 hours of minute averages and Bangkok day and month totals per machine and device. Failed reads and long gaps reduce coverage. An optional flat THB/kWh rate enables cost estimates.
 - Power is visible by default on Dashboard and optional on TV. Layout editing and visibility are independent of setup and connectivity. Show dashes when readings are unavailable and preserve real zero readings. Only the assigned machine shows measurements.

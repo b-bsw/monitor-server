@@ -12,6 +12,7 @@ import (
 
 // View contains an immutable snapshot. Only replace it on a successful poll.
 type View struct {
+	Enabled  bool     `json:"enabled"`
 	Snapshot Snapshot `json:"-"`
 	URL      string   `json:"url"`
 	Primary  string   `json:"primary"`
@@ -37,7 +38,16 @@ func Open(db *sql.DB, api *gin.RouterGroup) (*Service, error) {
 	if err != nil && err != sql.ErrNoRows {
 		return nil, err
 	}
-	s.view = View{URL: s.cfg.URL, Primary: s.cfg.Primary}
+	// Existing connections stay active after upgrading. New installations start locally.
+	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS beszel_mode (id INTEGER PRIMARY KEY CHECK(id=1),enabled INTEGER NOT NULL)"); err != nil {
+		return nil, err
+	}
+	enabled := s.cfg.URL != ""
+	err = db.QueryRow("SELECT enabled FROM beszel_mode WHERE id=1").Scan(&enabled)
+	if err != nil && err != sql.ErrNoRows {
+		return nil, err
+	}
+	s.view = View{URL: s.cfg.URL, Primary: s.cfg.Primary, Enabled: enabled && s.cfg.URL != ""}
 	api.GET("/settings/beszel", s.settings)
 	api.PUT("/settings/beszel", s.settings)
 	api.POST("/settings/beszel/test", s.settings)
@@ -54,13 +64,20 @@ func (s *Service) settings(c *gin.Context) {
 	old := s.cfg
 	s.mu.RUnlock()
 	if c.Request.Method != "GET" {
-		var cfg config
+		var input struct {
+			config
+			Enabled *bool `json:"enabled"`
+		}
 		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 8192)
-		if c.ShouldBindJSON(&cfg) != nil {
+		if c.ShouldBindJSON(&input) != nil {
 			c.JSON(400, gin.H{"error": "Invalid settings"})
 			return
 		}
-		if err := cfg.validate(old); err != nil {
+		cfg := input.config
+		enabled := input.Enabled == nil || *input.Enabled
+		if !enabled && c.Request.Method == "PUT" {
+			cfg = old
+		} else if err := cfg.validate(old); err != nil {
 			c.JSON(400, gin.H{"error": err.Error()})
 			return
 		}
@@ -79,11 +96,21 @@ func (s *Service) settings(c *gin.Context) {
 			c.JSON(409, gin.H{"error": "Settings changed. Reload and retry"})
 			return
 		}
-		_, err := s.db.Exec("INSERT OR REPLACE INTO beszel_settings VALUES(1,?,?,?)", cfg.URL, cfg.Token, cfg.Primary)
+		tx, err := s.db.Begin()
+		if err == nil {
+			defer tx.Rollback()
+			_, err = tx.Exec("INSERT OR REPLACE INTO beszel_mode VALUES(1,?)", enabled)
+			if err == nil && enabled {
+				_, err = tx.Exec("INSERT OR REPLACE INTO beszel_settings VALUES(1,?,?,?)", cfg.URL, cfg.Token, cfg.Primary)
+			}
+			if err == nil {
+				err = tx.Commit()
+			}
+		}
 		if err == nil {
 			s.cfg = cfg
-			if cfg.URL != old.URL || cfg.Token != old.Token {
-				s.view = View{URL: cfg.URL}
+			if cfg.URL != old.URL || cfg.Token != old.Token || enabled != s.view.Enabled {
+				s.view = View{URL: cfg.URL, Enabled: enabled}
 				select {
 				case s.wake <- struct{}{}:
 				default:
@@ -98,7 +125,7 @@ func (s *Service) settings(c *gin.Context) {
 		}
 	}
 	v := s.Read()
-	c.JSON(200, gin.H{"url": v.URL, "primary": v.Primary, "last_success": v.Last, "error": v.Error, "systems": choices(v.Snapshot)})
+	c.JSON(200, gin.H{"enabled": v.Enabled, "url": v.URL, "primary": v.Primary, "last_success": v.Last, "error": v.Error, "systems": choices(v.Snapshot)})
 }
 func choices(s Snapshot) []gin.H {
 	out := make([]gin.H, 0, len(s.Systems))
@@ -120,8 +147,9 @@ func (s *Service) Run(ctx context.Context, onSample func(View)) {
 		}
 		s.mu.RLock()
 		cfg := s.cfg
+		enabled := s.view.Enabled
 		s.mu.RUnlock()
-		if cfg.URL == "" {
+		if !enabled {
 			select {
 			case <-ctx.Done():
 				return
@@ -132,7 +160,7 @@ func (s *Service) Run(ctx context.Context, onSample func(View)) {
 		next = time.Now().Add(Interval)
 		snap, err := s.client.fetch(ctx, cfg, false)
 		s.mu.Lock()
-		if cfg.URL != s.cfg.URL || cfg.Token != s.cfg.Token {
+		if !s.view.Enabled || cfg.URL != s.cfg.URL || cfg.Token != s.cfg.Token {
 			s.mu.Unlock()
 			continue
 		}

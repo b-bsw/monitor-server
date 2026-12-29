@@ -103,6 +103,12 @@ func TestSettingsSQLite(t *testing.T) {
 	call("PUT", prefs, `{"version":1,"settings":{"token":"bad"}}`, 400)
 	call("PUT", layout, shared, 200, `"version":1`)
 	call("PUT", layout, shared, 409)
+	if _, err := h.db.Exec("INSERT INTO dashboard_layouts(profile,node,version,settings) VALUES('default','',1,?)", `{"cards":[{"id":"disk","span":4}]}`); err != nil {
+		t.Fatal(err)
+	}
+	call("GET", layout+"?node=local", "", 200, `"source":"builtin"`)
+	call("PUT", layout+"?node=local", `{"version":0,"settings":{"cards":[{"id":"uptime","span":12}]}}`, 200, `"source":"node"`)
+	call("GET", layout+"?node=local", "", 200, `"id":"uptime"`)
 	call("GET", node, "", 200, `"source":"shared"`, `"version":0`, `"span":4`)
 	call("PUT", node, `{"version":0,"settings":{"cards":[{"id":"disk","span":6}]}}`, 200, `"source":"node"`)
 	call("GET", "settings/dashboard/tv", "", 200, `"source":"builtin"`)

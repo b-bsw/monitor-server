@@ -7,6 +7,9 @@ metadata:
 
 # User Feedback
 
+## Standalone dashboard
+Preserve the original single-machine dashboard for standalone Linux installations. Beszel is optional. Hide multi-machine navigation when it is disabled.
+
 ## Use bun instead of npm/npx
 Always use `bun` / `bunx` for frontend package management and scripts.
 

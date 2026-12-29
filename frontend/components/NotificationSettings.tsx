@@ -1,4 +1,5 @@
 "use client";
+import { useMachines } from "./machines/MachineProvider";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -63,6 +64,8 @@ const rules = [
 ] as const;
 
 export function NotificationSettings() {
+  const { overview } = useMachines();
+  const local = overview?.configured === false;
   const [saved, setSaved] = useState<Response | null>(null);
   const [form, setForm] = useState<Settings | null>(null);
   const [token, setToken] = useState("");
@@ -301,7 +304,7 @@ export function NotificationSettings() {
             <div className="border-t border-white/6 p-4">
               <div className="flex flex-wrap justify-between items-baseline gap-x-3 gap-y-1 mb-3">
                 <h3 className="text-xs font-medium text-zinc-200">
-                  Alert thresholds · Beszel
+                  Alert thresholds · {local ? "Local" : "Beszel"}
                 </h3>
                 <span className="text-xs text-muted-foreground">
                   Set 0 to disable a rule
@@ -309,8 +312,9 @@ export function NotificationSettings() {
               </div>
               <div className="grid gap-x-6 @min-[39rem]:grid-cols-2 @min-[61rem]:grid-cols-3">
                 <p className="col-span-full text-xs text-muted-foreground">
-                  Machine down and Docker unhealthy alerts are included. Missing
-                  samples never trigger recovery.
+                  {!local &&
+                    "Machine down and Docker unhealthy alerts are included. "}
+                  Missing samples never trigger recovery.
                 </p>
                 {rules.map(({ key, label, hint, icon: Icon, max }) => (
                   <label
@@ -326,7 +330,9 @@ export function NotificationSettings() {
                         {label}
                       </span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">
-                        {hint}
+                        {local && key === "disk"
+                          ? "Highest filesystem usage"
+                          : hint}
                       </span>
                     </span>
                     <span className="flex items-center gap-1 @max-[17rem]:col-span-full @max-[17rem]:justify-end">

@@ -1,17 +1,21 @@
 # Server Monitor
 
-A read-only dashboard for systems reported by the [Beszel Snapshot API](https://api-beszel.b-bsw.com/docs). One Go backend polls the snapshot service. The Next.js frontend uses the same cached data across Live, All machines, History, TV and the command palette.
+A read-only dashboard for a single Linux machine or a fleet. New installations open **Local** immediately. Proxmox, VMs and external agents are optional. The Go backend samples local resources once per second. Enable the [Beszel Snapshot API](https://api-beszel.b-bsw.com/docs) for multiple machines.
+
+Local shows uptime, CPU cores, memory, network interfaces, filesystems and processes alongside Health, Ping and optional Tuya power. In Docker, the backend sees only resources exposed to its container. The supplied Compose files mount no host system directories or Docker socket. Run the backend directly on the machine for host process and network visibility. A native backend can optionally list containers through an explicitly configured local Unix socket in `DOCKER_HOST`.
 
 ## Production with Docker Compose
 
-**Upgrading an existing installation?** Read the [migration and rollback guide](backend/docs/fleet.md) before updating. Make sure the selected release supports Beszel.
+**Upgrading an existing installation?** Read the [migration and rollback guide](backend/docs/fleet.md) before updating. An existing Beszel connection stays enabled after an upgrade.
 
 1. For a new installation, copy `.env.example` to `.env`. Set a strong `PASSCODE`, a random `JWT_SECRET` of at least 32 bytes and the exact public `FRONTEND_ORIGIN`.
 2. Run `docker compose up -d` from the repository root. This pulls the latest released backend and frontend from GHCR. The backend stores its database and passkeys in `./backend/data`. The frontend waits for backend readiness even before Beszel is configured.
-3. Open http://localhost:3000 or your configured frontend origin. Sign in and open **Settings → Beszel**. Enter the HTTPS base URL (for example `https://api-beszel.b-bsw.com`) and the raw token. Click **Test connection**, select the primary machine and **Save**.
-4. Use **All machines** to compare readings or filter **Containers** and **Storage**. Use ⌘K or Ctrl+K to switch machines, edit layouts and open settings.
+3. Open http://localhost:3000 or your configured frontend origin. Sign in to use Local. For multiple machines, open **Settings → Beszel**, turn on the switch and enter the HTTPS base URL (for example `https://api-beszel.b-bsw.com`) and the raw token. Click **Test connection**, select the primary machine and **Save**.
+4. With Beszel enabled, use **All machines** to compare readings or filter **Containers** and **Storage**. Use ⌘K or Ctrl+K to switch machines, edit layouts and open settings.
 
-The backend calls `GET /v1/snapshot` every six seconds. Each dashboard receives a cached update every second over WebSocket with HTTP fallback. Samples normally change about once per minute. History uses the upstream timestamp and retains seven days. An API error leaves a warning and the last successful readings until they expire.
+To return to Local, turn off **Settings → Beszel** and click **Save**. This stops polling and retains the URL, token and primary machine in SQLite. A connection failure while Beszel is enabled keeps the dashboard in Beszel mode.
+
+With Beszel enabled, the backend calls `GET /v1/snapshot` every six seconds. Each dashboard receives a cached update every second over WebSocket with HTTP fallback. Samples normally change about once per minute. History uses the upstream timestamp and retains seven days. An API error leaves a warning and the last successful readings until they expire.
 
 For a later release, run `docker compose pull` followed by `docker compose up -d`. Running containers do not update automatically. The alternative `backend/docker-compose.yml` supports `MONITOR_VERSION` and `GHCR_OWNER` for installations using that directory.
 

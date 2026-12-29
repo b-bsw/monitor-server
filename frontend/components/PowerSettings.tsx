@@ -86,7 +86,7 @@ export function PowerSettings() {
                 <span className="text-xs text-muted-foreground break-all">
                   {view
                     ? view.has_key && !view.settings.node
-                      ? "Select a Beszel machine"
+                      ? "Select a machine"
                       : view.settings.enabled
                         ? `${view.settings.name || view.settings.device} · ${view.settings.node}`
                         : "Off"
@@ -332,7 +332,7 @@ function PowerForm({
               id="tuya-machine"
               className="mt-1"
               machines={inventory.machines}
-              value={node.startsWith("beszel.") ? node : ""}
+              value={node}
               onChange={setNode}
               disabled={busy}
             />
@@ -340,7 +340,7 @@ function PowerForm({
               !inventory.loading &&
               !inventory.machines.some((m) => m.ID === node) && (
                 <p className="mt-1 text-amber-400">
-                  Select a Beszel machine to display power readings.
+                  Select a machine to display power readings.
                 </p>
               )}
             {inventory.error && (

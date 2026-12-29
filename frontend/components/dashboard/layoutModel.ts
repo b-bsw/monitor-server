@@ -7,6 +7,8 @@ export const widths = {
 } as const;
 export type Span = keyof typeof widths;
 export const names = {
+  uptime: "Uptime",
+  processes: "Processes",
   cpu: "CPU",
   memory: "Memory",
   network: "Network",
@@ -26,6 +28,8 @@ export type LayoutView = {
   settings: { cards: LayoutCard[] };
 };
 const legacySpans: Record<PanelId, Span> = {
+  uptime: 12,
+  processes: 8,
   cpu: 6,
   memory: 6,
   network: 6,
@@ -43,12 +47,14 @@ const partners: Partial<Record<PanelId, PanelId>> = {
   ping: "health",
   health: "ping",
   containers: "temperature",
+  processes: "containers",
   temperature: "containers",
 };
 // Each group fills a row independently when a host lacks data or a panel is hidden.
 const liveRows: PanelId[][] = [
+  ["uptime"],
   ["cpu", "memory", "network", "power"],
-  ["temperature", "containers"],
+  ["processes", "temperature", "containers"],
   ["health", "disk", "ping"],
   ["footer"],
 ];
@@ -58,29 +64,40 @@ function liveSpan(id: PanelId, count: number, size: Screen): Span {
   if (count === 4) return 3;
   if (count === 3) return 4;
   if (size === "desktop" || size === "wide") {
-    if (id === "temperature") return 8;
+    if (id === "temperature" || id === "processes") return 8;
     if (id === "containers") return 4;
   }
   return 6;
 }
 
-export const defaults: LayoutCard[] = liveRows.flatMap((group) =>
-  group.map((id) => ({
-    id,
-    span: liveSpan(id, group.length, "wide"),
-    hidden: false,
-  })),
-);
-const tvDefaults: LayoutCard[] = Object.entries(legacySpans).map(
-  ([id, span]) => ({ id, span, hidden: id === "power" }),
-);
-
+function builtins(local: boolean, tv: boolean) {
+  const allowed = (id: PanelId) =>
+    local ? id !== "temperature" : id !== "processes" && id !== "uptime";
+  if (tv)
+    return (Object.keys(legacySpans) as PanelId[])
+      .filter(allowed)
+      .map((id) => ({ id, span: legacySpans[id], hidden: id === "power" }));
+  return liveRows.flatMap((group) => {
+    const ids = group.filter(allowed);
+    return ids.map((id) => ({
+      id,
+      span: liveSpan(id, ids.length, "wide"),
+      hidden: false,
+    }));
+  });
+}
+export const defaults = builtins(false, false);
+const localDefaults = builtins(true, false);
 export function cardsOf(
   view?: LayoutView,
   profile: "default" | "tv" = "default",
+  local = false,
 ) {
-  const saved = view?.settings?.cards ?? [];
-  const base = profile === "tv" ? tvDefaults : defaults;
+  const base =
+    profile === "tv" ? builtins(local, true) : local ? localDefaults : defaults;
+  const saved = (view?.settings?.cards ?? []).filter((c) =>
+    base.some((b) => b.id === c.id),
+  );
   const missing = base.filter((c) => !saved.some((s) => s.id === c.id));
   // Keep the summary last when upgrading a saved layout that ends with it.
   if (saved.at(-1)?.id === "footer") {
@@ -162,9 +179,10 @@ export function arrange(
   const visible = cards.filter((c) => !c.hidden && available.has(c.id));
   // Respect explicit reordering and resizing, including older saved profiles.
   if (
-    cards.length === defaults.length &&
-    cards.every(
-      (c, i) => c.id === defaults[i].id && c.span === defaults[i].span,
+    [defaults, localDefaults].some(
+      (base) =>
+        cards.length === base.length &&
+        cards.every((c, i) => c.id === base[i].id && c.span === base[i].span),
     )
   ) {
     return arrangeLive(visible, size);
@@ -182,7 +200,7 @@ export function arrange(
       span < 6 &&
       !(
         size === "medium" &&
-        ["cpu", "memory", "temperature", "containers"].includes(c.id)
+        ["uptime", "cpu", "memory", "temperature", "containers"].includes(c.id)
       )
     )
       span = 6;
@@ -195,7 +213,10 @@ export function arrange(
       span = 4;
     if (size === "tablet" && span === 8) span = 12;
     const id = c.id as PanelId;
-    const partner = partners[id];
+    const partner =
+      id === "containers" && cards.some((c) => c.id === "processes")
+        ? "processes"
+        : partners[id];
     if (
       partner &&
       !visible.some((p) => p.id === partner) &&

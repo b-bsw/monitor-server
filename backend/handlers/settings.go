@@ -67,7 +67,7 @@ type preferences struct {
 
 var nodeName = regexp.MustCompile(`^beszel\.[a-zA-Z0-9_-]{1,128}$`)
 
-func validNode(id string) bool { return len(id) <= 255 && nodeName.MatchString(id) }
+func validNode(id string) bool { return id == "local" || nodeName.MatchString(id) }
 
 type settingsKey struct{ table, profile, node string }
 
@@ -93,7 +93,9 @@ func keyFor(c *gin.Context) (settingsKey, bool) {
 		}
 		k.node = nodes[0]
 	}
-	k.profile = "beszel:" + k.profile
+	if k.node != "local" {
+		k.profile = "beszel:" + k.profile
+	}
 	return k, true
 }
 
@@ -133,7 +135,7 @@ func (k settingsKey) normalize(raw json.RawMessage) []byte {
 			return nil
 		}
 		for _, id := range v.Nodes {
-			if !validNode(id) || !unique(id) {
+			if !nodeName.MatchString(id) || !unique(id) {
 				return nil
 			}
 		}
@@ -180,6 +182,10 @@ func (k settingsKey) read(tx *sql.Tx) (settingsView, error) {
 		var version int64
 		if err = rows.Scan(&node, &version, &raw); err != nil {
 			return view, err
+		}
+		// Local only uses its own layout. Resetting it restores built-in cards.
+		if k.node == "local" && node == "" {
+			continue
 		}
 		if node == k.node {
 			view.Version = version

@@ -1,8 +1,12 @@
 # Monitor Server roadmap
 
+## Standalone dashboard — Completed
+
+New installations open Local. The optional Beszel switch preserves saved credentials. Verified the mode switch, failed connection handling, layout save and reset, History, Alerts, TV and desktop and mobile views in an isolated Compose stack. Backend tests, race detection, vet, Linux amd64 and arm64 builds, frontend tests, type checks, lint and the production build passed.
+
 ## Beszel migration — Completed in seven phases
 
-Settings, snapshot ingestion, dashboard, inventory, notifications, Compose and release automation now use the Beszel-only architecture. Older collector-specific phases below are historical. See backend/docs/fleet.md for migration.
+Beszel supplies fleet monitoring. The follow-up standalone mode restores Local as the default for new installations. Existing Beszel connections stay active. Older collector-specific phases below are historical. See backend/docs/fleet.md for migration.
 
 Work on one phase at a time. Status transitions are Pending → In Progress → Testing → Completed. Update this file and the memory index, record verification, make one Git commit per completed phase and stop at each delivery boundary.
 

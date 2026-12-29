@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Server } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,7 @@ import { useData } from "@/hooks/useData";
 
 type Choice = { id: string; name: string };
 type Connection = {
+  enabled: boolean;
   url: string;
   primary: string;
   last_success: number;
@@ -26,6 +28,7 @@ const path = "/api/settings/beszel";
 export function MachineSettings() {
   const { data, error } = useData<Connection>(path, 6000);
   const [draft, setDraft] = useState<{
+    enabled: boolean;
     url: string;
     primary: string;
     token: string;
@@ -35,6 +38,7 @@ export function MachineSettings() {
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
   const current = draft ?? {
+    enabled: data?.enabled ?? false,
     url: data?.url ?? "",
     primary: data?.primary ?? "",
     token: "",
@@ -56,13 +60,18 @@ export function MachineSettings() {
     try {
       const view = await apiFetch<Connection>(path + (test ? "/test" : ""), {
         method: test ? "POST" : "PUT",
-        body: JSON.stringify(current),
+        body: JSON.stringify(current.enabled ? current : { enabled: false }),
       });
       if (test) {
         setTested(view.systems);
         setMessage("Connected · " + view.systems.length + " machines");
       } else {
-        setDraft({ url: view.url, token: "", primary: view.primary });
+        setDraft({
+          enabled: view.enabled,
+          url: view.url,
+          token: "",
+          primary: view.primary,
+        });
         setTested((old) => old ?? view.systems);
         setMessage("Saved");
       }
@@ -77,101 +86,126 @@ export function MachineSettings() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-medium">
           <Server size={16} />
-          Beszel
+          Beszel <span className="text-xs text-muted-foreground">Optional</span>
         </h2>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <Switch
+            aria-label="Use Beszel"
+            checked={current.enabled}
+            disabled={busy || !data}
+            onCheckedChange={(enabled) => change({ enabled })}
+          />
+          {current.enabled && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy || !data || !current.url}
+              onClick={() => submit(true)}
+            >
+              Test connection
+            </Button>
+          )}
           <Button
             size="sm"
-            variant="outline"
-            disabled={busy || !data || !current.url}
-            onClick={() => submit(true)}
-          >
-            Test connection
-          </Button>
-          <Button
-            size="sm"
-            disabled={busy || !draft || !current.url}
+            disabled={busy || !draft || (current.enabled && !current.url)}
             onClick={() => submit(false)}
           >
             Save
           </Button>
         </div>
       </div>
-      <fieldset
-        disabled={!data || busy}
-        className="grid gap-4 text-xs md:grid-cols-3"
-      >
-        <label>
-          API base URL
-          <Input
-            className="mt-1"
-            type="url"
-            placeholder="https://example.com"
-            value={current.url}
-            onChange={(e) =>
-              change({ url: e.target.value, primary: "", token: "" })
-            }
-          />
-        </label>
-        <label>
-          Access token
-          <Input
-            className="mt-1"
-            type="password"
-            autoComplete="new-password"
-            placeholder={
-              data?.url && current.url === data.url
-                ? "Leave blank to keep saved token"
-                : "Token without Bearer"
-            }
-            value={current.token}
-            onChange={(e) => change({ token: e.target.value })}
-          />
-        </label>
-        <div>
-          Primary machine
-          <Select
+      {current.enabled && (
+        <>
+          <fieldset
             disabled={!data || busy}
-            value={current.primary || "__all__."}
-            onValueChange={(id) =>
-              change({ primary: id === "__all__." ? "" : id })
-            }
+            className="grid gap-4 text-xs md:grid-cols-3"
           >
-            <SelectTrigger aria-label="Primary machine" className="mt-1">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__.">All machines</SelectItem>
-              {current.primary &&
-                !choices.some((n) => n.id === current.primary) && (
-                  <SelectItem value={current.primary}>
-                    Unavailable · {current.primary}
-                  </SelectItem>
-                )}
-              {choices.map((n) => (
-                <SelectItem key={n.id} value={n.id}>
-                  {n.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </fieldset>
-      <p className="text-xs text-muted-foreground">
-        The primary machine opens by default and shows Health and Ping from the
-        Monitor backend.
-      </p>
+            <label>
+              API base URL
+              <Input
+                className="mt-1"
+                type="url"
+                placeholder="https://example.com"
+                value={current.url}
+                onChange={(e) =>
+                  change({ url: e.target.value, primary: "", token: "" })
+                }
+              />
+            </label>
+            <label>
+              Access token
+              <Input
+                className="mt-1"
+                type="password"
+                autoComplete="new-password"
+                placeholder={
+                  data?.url && current.url === data.url
+                    ? "Leave blank to keep saved token"
+                    : "Token without Bearer"
+                }
+                value={current.token}
+                onChange={(e) => change({ token: e.target.value })}
+              />
+            </label>
+            <div>
+              Primary machine
+              <Select
+                disabled={!data || busy}
+                value={current.primary || "__all__."}
+                onValueChange={(id) =>
+                  change({ primary: id === "__all__." ? "" : id })
+                }
+              >
+                <SelectTrigger aria-label="Primary machine" className="mt-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__.">All machines</SelectItem>
+                  {current.primary &&
+                    !choices.some((n) => n.id === current.primary) && (
+                      <SelectItem value={current.primary}>
+                        Unavailable · {current.primary}
+                      </SelectItem>
+                    )}
+                  {choices.map((n) => (
+                    <SelectItem key={n.id} value={n.id}>
+                      {n.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </fieldset>
+          <p className="text-xs text-muted-foreground">
+            The primary machine opens by default and shows Health and Ping from
+            the Monitor backend.
+          </p>
+        </>
+      )}
+      {!current.enabled && (
+        <p className="text-xs text-muted-foreground">
+          Local mode shows what the backend can see on this machine or in its
+          container. Enable Beszel to monitor multiple machines. Turning it off
+          keeps the saved connection.
+        </p>
+      )}
       <div className="text-xs text-zinc-400" role="status">
-        {data?.url
+        {current.enabled && data?.enabled && data.url
           ? data.last_success
             ? `${data.systems.length} machines · Last success ${new Date(data.last_success * 1000).toLocaleString()}`
             : "Waiting for first snapshot"
           : data
-            ? "Not configured"
+            ? current.enabled
+              ? message === "Saved"
+                ? "Waiting for first snapshot"
+                : "Not configured"
+              : ""
             : "Loading…"}
         {message && <span className="ml-2 text-emerald-400">{message}</span>}
-        {(failure || error || data?.error) && (
-          <p className="mt-1 text-red-400">{failure || error || data?.error}</p>
+        {(failure || error || (current.enabled && data?.error)) && (
+          <p className="mt-1 text-red-400">
+            {failure || error || (current.enabled && data?.error)}
+          </p>
         )}
       </div>
     </Card>

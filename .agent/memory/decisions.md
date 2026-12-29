@@ -7,9 +7,13 @@ metadata:
 
 # Design Decisions
 
+## Optional Beszel
+
+New installations use a single Local dashboard without a machine picker. Keep saved Beszel connections enabled during upgrades and use an explicit switch in Settings to change sources. Retain credentials when disabled. A network failure must never substitute local readings for the selected remote machine. Keep the old SQLite history intact and isolate new Local history from Beszel samples.
+
 ## TV playback
 
-Keep only the active machine mounted, keyed by ID. Reuse LocalPanels and MachineCards with the TV profile. Keep offline slots, pause rotation while configuring and release subscriptions on navigation. The screen lock and native fullscreen are optional. Normal layout and TV placement remain independent.
+Keep only the active machine mounted, keyed by ID. Reuse LocalDashboard and MachineCards with the TV profile. Keep offline slots, pause rotation while configuring and release subscriptions on navigation. The screen lock and native fullscreen are optional. Normal layout and TV placement remain independent.
 
 ## Customizable dashboards
 

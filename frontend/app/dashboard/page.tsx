@@ -206,10 +206,16 @@ function Fleet() {
     void refreshToken();
   }, []);
   const requested = params.get("node");
-  const id = requested || primary;
+  const local = overview?.configured === false;
+  const id = local || requested === "local" ? primary : requested || primary;
   const node = machines.find((n) => n.ID === id);
-  const tab = params.get("tab") ?? "Live";
-  const all = params.get("view") === "all" || !node;
+  const requestedTab = params.get("tab") ?? "Live";
+  const tab =
+    local && ["Machines", "Containers", "Storage"].includes(requestedTab)
+      ? "Live"
+      : requestedTab;
+  const all =
+    (params.get("view") === "all" && (!local || tab === "Alerts")) || !node;
   const active = all
     ? tab === "Alerts"
       ? "Alerts"
@@ -221,7 +227,7 @@ function Fleet() {
     return (
       <p className="p-6 text-sm text-muted-foreground">Loading dashboard…</p>
     );
-  if (params.get("tv") === "1" && id) return <TVMode initial={id} />;
+  if (params.get("tv") === "1" && id) return <TVMode key={id} initial={id} />;
   return (
     <MonitorShell
       id={id}
@@ -245,21 +251,24 @@ function Fleet() {
       )}
       {all || !node ? (
         <div className="space-y-4">
-          {!primary && (
+          {!primary && overview?.configured && (
             <Card className="p-4 text-sm">
               <Link
                 className="underline underline-offset-4"
                 href="/settings#beszel"
               >
-                {overview?.configured
-                  ? "Choose a primary machine"
-                  : "Connect Beszel"}{" "}
-                in Settings
+                Choose a primary machine in Settings
               </Link>
             </Card>
           )}
-          <Inventory tab={tab} key={tab} />
-          {!primary && <BackendChecks />}
+          {local && tab !== "Alerts" ? (
+            <p className="text-sm text-muted-foreground">
+              Waiting for local readings…
+            </p>
+          ) : (
+            <Inventory tab={tab} key={tab} />
+          )}
+          {!primary && overview?.configured && <BackendChecks />}
         </div>
       ) : tab === "Containers" ? (
         <Inventory key={id} only={node} tab={tab} />
@@ -274,7 +283,7 @@ function Fleet() {
           </h1>
           <p className="text-xs text-muted-foreground">
             {node.ID} · {node.Status} · {node.State} · {date(node.Updated)} ·
-            Docker {node.Docker.state}
+            {local ? "Local backend" : "Docker " + node.Docker.state}
           </p>
           <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {Object.entries(node.Values).map(([k, v]) => (
@@ -284,7 +293,7 @@ function Fleet() {
               >
                 <dt className="text-muted-foreground wrap-anywhere">{k}</dt>
                 <dd className="tabular-nums">
-                  {["CPU", "RAM", "Disk"].includes(k)
+                  {["CPU", "RAM", "Disk"].includes(k) || k.startsWith("Disk /")
                     ? percent(v)
                     : k.endsWith(" bytes")
                       ? formatBytes(v)
@@ -294,9 +303,15 @@ function Fleet() {
             ))}
           </dl>
           <p className="text-xs text-muted-foreground">
-            Beszel reports the primary disk only. Per-core load, memory speed,
-            SMART, mounts, processes, ports, system services and Podman are
-            unavailable.
+            {local ? (
+              "Local readings cover the system visible to the backend. In Docker, process, network and filesystem details reflect the container."
+            ) : (
+              <>
+                Beszel reports the primary disk only. Per-core load, memory
+                speed, SMART, mounts, processes, ports, system services and
+                Podman are unavailable.
+              </>
+            )}
           </p>
         </Card>
       )}

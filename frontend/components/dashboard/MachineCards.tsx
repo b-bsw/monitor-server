@@ -1,4 +1,5 @@
 "use client";
+import { LocalDashboard } from "./LocalDashboard";
 import Link from "next/link";
 import { LiveLayout } from "./LiveLayout";
 import { HealthPanel } from "./HealthPanel";
@@ -28,6 +29,24 @@ export function BackendChecks() {
 }
 type Point = { Time: number; Values: Record<string, { Avg: number }> };
 export function MachineCards({
+  machine: n,
+  tv = false,
+}: {
+  machine: Machine;
+  tv?: boolean;
+}) {
+  const { overview } = useMachines();
+  if (n.Local)
+    return (
+      <LocalDashboard
+        metrics={n.Local}
+        health={overview?.health ?? []}
+        tv={tv}
+      />
+    );
+  return <BeszelCards machine={n} tv={tv} />;
+}
+function BeszelCards({
   machine: n,
   tv = false,
 }: {

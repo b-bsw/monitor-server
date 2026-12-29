@@ -22,6 +22,7 @@ var suffix = regexp.MustCompile(`(?i)-(Host|VM[0-9]+|CT[0-9]+)$`)
 var servicesChanged = make(chan struct{}, 1)
 
 type machine struct {
+	Local                         *localMetrics `json:",omitempty"`
 	ID, Name, Kind, Status, State string
 	Updated                       int64
 	Values                        map[string]float64
@@ -38,6 +39,7 @@ type overview struct {
 	Alerts     []notifications.Observation `json:"alerts"`
 }
 type fleet struct {
+	local   *machine
 	samples chan []notifications.Observation
 	source  *beszel.Service
 	h       *history
@@ -81,6 +83,7 @@ func StartFleet(ctx context.Context, r *gin.Engine, api *gin.RouterGroup) error 
 	f.samples = make(chan []notifications.Observation, 1)
 	go publishFleet(ctx, f.samples)
 	go f.background(ctx, checks)
+	go f.localLoop(ctx)
 	go source.Run(ctx, f.record)
 	return nil
 }
@@ -185,7 +188,22 @@ func (f *fleet) record(v beszel.View) {
 }
 func (f *fleet) snapshot() overview {
 	v := f.source.Read()
-	out := overview{Nodes: machines(v.Snapshot, time.Now()), Configured: v.URL != "", Last: v.Last, Error: v.Error, Alerts: []notifications.Observation{}}
+	out := overview{Nodes: machines(v.Snapshot, time.Now()), Configured: v.Enabled, Last: v.Last, Error: v.Error, Alerts: []notifications.Observation{}}
+	if !v.Enabled {
+		f.mu.RLock()
+		n := f.local
+		f.mu.RUnlock()
+		out.Primary = "local"
+		if n != nil {
+			out.Last = n.Updated
+			if time.Now().Unix()-n.Updated <= localTTL {
+				out.Nodes = []machine{*n}
+			} else {
+				out.Error = "Local readings expired"
+			}
+		}
+		v.Snapshot = beszel.Snapshot{Generated: time.Unix(out.Last, 0), TTL: localTTL}
+	}
 	settings, _ := notificationStore.Snapshot()
 	for _, a := range observations(out.Nodes, v.Snapshot, settings) {
 		if a.Threshold > 0 && a.Value >= a.Threshold && time.Since(a.Sample) <= a.MaxGap {

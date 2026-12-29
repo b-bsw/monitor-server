@@ -21,11 +21,12 @@ directly to another host or guest and compare readings.
 
 ## Positioning
 
-Monitor reads systems and Docker from one Beszel Snapshot API. The backend performs HTTP checks independently. An up machine can have a failed service check.
+Monitor opens a standalone Local dashboard by default. Operators can switch to a Beszel Snapshot API for multi-machine monitoring. The backend performs HTTP checks independently. An up machine can have a failed service check.
 
 ## Operating Context
 
-- Choose the primary machine in **Settings → Beszel**. A direct link takes precedence. If the primary machine is absent the dashboard opens **All machines**.
+- Local shows resources visible to the backend and omits fleet navigation.
+- When Beszel is enabled, choose the primary machine in **Settings → Beszel**. A direct link takes precedence. If the primary machine is absent the dashboard opens **All machines**.
 - Search by name, ID or machine type. Inspect resource readings, temperature sensors, primary disk and Docker containers. Compare machines or review seven days of history.
 - Use TV mode on trusted signed-in displays. Manage monitored systems in Beszel.
 

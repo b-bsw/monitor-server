@@ -139,3 +139,27 @@ test("profile and scope are independent", () => {
     "/api/settings/dashboard/default?node=beszel.example",
   );
 });
+test("Local restores the standalone cards without adding them to Beszel", () => {
+  const local = cardsOf(undefined, "default", true);
+  expect(local.map((c) => c.id)).toEqual([
+    "uptime",
+    "cpu",
+    "memory",
+    "network",
+    "power",
+    "processes",
+    "containers",
+    "health",
+    "disk",
+    "ping",
+    "footer",
+  ]);
+  expect(defaults.some((c) => c.id === "uptime" || c.id === "processes")).toBe(
+    false,
+  );
+  const visible = new Set(local.map((c) => c.id));
+  visible.delete("containers");
+  expect(
+    arrange(local, visible, "wide").find((c) => c.id === "processes").span,
+  ).toBe(12);
+});

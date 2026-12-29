@@ -30,7 +30,7 @@ export function CommandPalette({
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const navigate = useMonitorNavigation();
-  const { machines: data, error } = useMachines();
+  const { machines: data, error, overview } = useMachines();
   const current = data?.find((n) => n.ID === id);
   const base = "/dashboard?node=" + encodeURIComponent(id);
   function toggle(value: boolean) {
@@ -88,11 +88,14 @@ export function CommandPalette({
     ["All machines", "ทุกเครื่อง fleet", "/dashboard?view=all"],
     ["Alerts", "แจ้งเตือน", "/dashboard?view=all&tab=Alerts"],
   ];
+  if (!overview?.configured) nav.splice(3, 1);
   if (!current) nav.splice(0, 3);
-  const monitor: Action[] = [
-    ["Containers", "docker", "/dashboard?view=all&tab=Containers"],
-    ["Storage", "disk", "/dashboard?view=all&tab=Storage"],
-  ];
+  const monitor: Action[] = !overview?.configured
+    ? []
+    : [
+        ["Containers", "docker", "/dashboard?view=all&tab=Containers"],
+        ["Storage", "disk", "/dashboard?view=all&tab=Storage"],
+      ];
   const actions: Action[] = [];
   if (current)
     actions.push([
@@ -180,7 +183,11 @@ export function CommandPalette({
           </Dialog.Description>
           <Command loop label="Search machines and commands">
             <CommandInput
-              placeholder="Search machines, ID or commands…"
+              placeholder={
+                overview?.configured
+                  ? "Search machines, ID or commands…"
+                  : "Search commands…"
+              }
               className="pr-9 max-md:pr-11"
             />
             <Dialog.Close asChild>
@@ -201,7 +208,7 @@ export function CommandPalette({
             <CommandList className="max-h-[min(60dvh,26rem)]">
               <CommandEmpty>No results found.</CommandEmpty>
               {group("Navigation", nav)}
-              {!!data?.length && (
+              {overview?.configured && !!data?.length && (
                 <CommandGroup heading="Machines">
                   {data.map((n) => (
                     <CommandItem

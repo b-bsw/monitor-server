@@ -55,7 +55,13 @@ export function useDashboardLayout(
       setNotice("");
       try {
         const [shared, own] = await Promise.all([
-          apiFetch<LayoutView>(layoutPath(profile)),
+          machine === "local"
+            ? Promise.resolve<LayoutView>({
+                version: 0,
+                source: "builtin",
+                settings: { cards: [] },
+              })
+            : apiFetch<LayoutView>(layoutPath(profile)),
           apiFetch<LayoutView>(layoutPath(profile, machine)),
         ]);
         if (profile === "default") setLive(own);
@@ -65,7 +71,7 @@ export function useDashboardLayout(
           scope,
           shared,
           original,
-          cards: cardsOf(original, profile),
+          cards: cardsOf(original, profile, machine === "local"),
           reset: false,
           dirty: false,
         });
@@ -99,7 +105,10 @@ export function useDashboardLayout(
         ...draft,
         cards,
         reset: false,
-        dirty: !sameLayout(cards, cardsOf(draft.original, draft.profile)),
+        dirty: !sameLayout(
+          cards,
+          cardsOf(draft.original, draft.profile, machine === "local"),
+        ),
       });
   }
   function reset() {
@@ -109,6 +118,7 @@ export function useDashboardLayout(
         cards: cardsOf(
           draft.scope === "node" ? draft.shared : undefined,
           draft.profile,
+          machine === "local",
         ),
         dirty: true,
         reset: true,

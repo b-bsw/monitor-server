@@ -33,7 +33,7 @@ Memory files to maintain:
 
 ## Stack
 
-- **Backend**: Go + Gin, SQLite, Alpine Docker, Beszel Snapshot API
+- **Backend**: Go + Gin, SQLite, Alpine Docker, local gopsutil sampling and optional Beszel Snapshot API
 - **Frontend**: Next.js 16, Tailwind CSS v4, TypeScript, bun
 - **Realtime**: WebSocket (`/ws?view=overview&token=…`)
 - **Deploy**: Root `docker-compose.yml` follows the GHCR release
