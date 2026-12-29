@@ -14,7 +14,10 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { TVMode } from "@/components/dashboard/TVMode";
-import { MachineCards } from "@/components/dashboard/MachineCards";
+import {
+  MachineCards,
+  BackendChecks,
+} from "@/components/dashboard/MachineCards";
 import {
   MachineProvider,
   useMachines,
@@ -23,7 +26,7 @@ import { MonitorShell } from "@/components/MonitorShell";
 import { useData } from "@/hooks/useData";
 import { refreshToken } from "@/lib/auth";
 import { formatBytes } from "@/lib/format";
-import { BackendChecks } from "@/components/dashboard/MachineCards";
+
 import { status } from "@/components/machines/model";
 type Point = {
   Time: number;
@@ -218,7 +221,7 @@ function Fleet() {
     return (
       <p className="p-6 text-sm text-muted-foreground">Loading dashboard…</p>
     );
-  if (params.get("tv") === "1" && node) return <TVMode initial={node.ID} />;
+  if (params.get("tv") === "1" && id) return <TVMode initial={id} />;
   return (
     <MonitorShell
       id={id}

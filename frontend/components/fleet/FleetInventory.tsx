@@ -93,7 +93,7 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
   const up = source.filter(live).length,
     down = source.filter((n) => n.Status === "down").length;
   const cols = docker
-    ? ["Container", "Status", "Health", "CPU", "Memory", "RX", "TX"]
+    ? ["Container", "Status", "Health", "CPU", "Memory", "RX", "TX", "Sample"]
     : storage
       ? ["Status", "Used", "Total", "Primary disk"]
       : [
@@ -128,7 +128,11 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
         n.Values["Disk total GiB"] == null &&
         n.Values["Disk used GiB"] == null;
     if (unavailable) {
-      if (match && ["all", "Unavailable"].includes(state))
+      if (
+        match &&
+        (["all", "Unavailable"].includes(state) ||
+          (!docker && state === status(n)))
+      )
         missing.push(
           <li key={n.ID}>
             {name} ·{" "}
@@ -187,6 +191,7 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
           c.memory_mib == null ? "—" : c.memory_mib + " MiB",
           formatBps(c.network?.rx_bytes_per_second ?? NaN),
           formatBps(c.network?.tx_bytes_per_second ?? NaN),
+          n.Docker.state,
         ]);
       }
       continue;

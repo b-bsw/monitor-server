@@ -28,10 +28,6 @@ class ReleaseTest(unittest.TestCase):
         release.main("publish")
         draft.assert_not_called()
 
-    def test_incomplete_upload(self):
-        with self.assertRaises(RuntimeError):
-            release.verify_assets([])
-
     @patch("release.digest", side_effect=["old-a", "old-b"])
     @patch("release.tag_image")
     def test_rollback(self, tag, _):
@@ -65,18 +61,19 @@ class ReleaseTest(unittest.TestCase):
         with TemporaryDirectory() as directory, patch.object(release, "DIST", Path(directory)):
             for component in ("backend", "frontend"):
                 (release.DIST / f"{component}.json").write_text('{"containerimage.digest":"digest"}')
-            for name in release.ASSETS:
-                (release.DIST / name).write_bytes(b"asset")
-            assets = [{"name": n, "size": 5, "state": "uploaded"} for n in release.ASSETS]
-            api.side_effect = [{"body": "Changes"}, {"id": 1}, {"assets": assets}, {"draft": False}]
+            api.side_effect = [{"body": "Changes"}, {"id": 1}, {"draft": False}]
             release.main("publish")
             self.assertIn("tag_name=v0.1.0", api.call_args_list[1].args)
             self.assertIn("draft=true", api.call_args_list[1].args)
             self.assertIn("make_latest=true", api.call_args.args)
             self.assertEqual([c.args[2] for c in tag.call_args_list], ["v0.1.0", "v0.1.0", "latest", "latest"])
+            run.assert_not_called()
+            notes = api.call_args_list[1].args[-1]
+            self.assertEqual(notes.count("docker pull "), 2)
+            self.assertIn("Settings → Beszel", notes)
             tag.reset_mock()
-            api.side_effect = [{"body": "Changes"}, {"id": 2}, {"assets": assets[:-1]}, {"draft": True}]
+            tag.side_effect = RuntimeError("tag rejected")
+            api.side_effect = [{"body": "Changes"}, {"id": 2}, {"draft": True}]
             with self.assertRaises(RuntimeError):
                 release.main("publish")
-            tag.assert_not_called()
             self.assertEqual(run.call_args.args[-1], "DELETE")

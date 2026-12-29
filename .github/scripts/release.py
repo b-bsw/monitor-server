@@ -1,5 +1,4 @@
 """Publish a verified pair of GHCR indexes and a matching GitHub release."""
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,7 +8,6 @@ import sys
 
 SEMVER = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 DIST = Path("dist")
-ASSETS = ("monitor-agent-linux-amd64", "monitor-agent-linux-arm64", "SHA256SUMS")
 
 
 def run(*args):
@@ -96,27 +94,13 @@ def draft(tag, sha, images, releases):
     body = [marker, generated["body"], "## Docker images (linux/amd64, linux/arm64)", "```sh"]
     for image, value in images.items():
         body.append(f"docker pull {image}:{tag}  # {value}")
-    body += ["```", "## Linux agent", "Choose amd64 or arm64 for your machine.", "```sh",
-             "arch=amd64", f"gh release download {tag} -R {os.environ['GITHUB_REPOSITORY']} "
-             '-p "monitor-agent-linux-$arch" -p SHA256SUMS',
-             'grep "  monitor-agent-linux-$arch$" SHA256SUMS | sha256sum -c -',
-             'chmod +x "monitor-agent-linux-$arch"', "```"]
+    body.append("```")
+    body.append("Configure the Snapshot API under Settings → Beszel. See backend/docs/fleet.md before upgrading an older deployment.")
     path = f"releases/{existing['id']}" if existing else "releases"
     release = api(path, "-X", "PATCH" if existing else "POST", "-f", f"tag_name={tag}",
                   "-f", f"name={tag}", "-f", f"target_commitish={sha}", "-F", "draft=true",
                   "-f", "body=" + "\n".join(body))
     return release["id"]
-
-
-def verify_assets(assets):
-    uploaded = {a["name"]: a for a in assets}
-    for name in ASSETS:
-        asset = uploaded.get(name)
-        path = DIST / name
-        if not asset or asset["state"] != "uploaded" or asset["size"] != path.stat().st_size:
-            raise RuntimeError(f"Missing or incomplete upload for {name}")
-        if asset.get("digest") and asset["digest"] != "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest():
-            raise RuntimeError(f"Checksum mismatch for {name}")
 
 
 def publish_release(release_id):
@@ -152,8 +136,6 @@ def main(command):
         images[image] = value
     release_id = draft(tag, sha, images, releases)
     try:
-        run("gh", "release", "upload", tag, "--clobber", *(str(DIST / f) for f in ASSETS))
-        verify_assets(api(f"releases/{release_id}")["assets"])
         for image, value in images.items():
             tag_image(image, value, tag)
         if not current():

@@ -47,3 +47,15 @@ func TestClient(t *testing.T) {
 		t.Fatal("rolling quota")
 	}
 }
+
+func TestFetchTimeout(t *testing.T) {
+	c := newClient()
+	c.http.Timeout = 20 * time.Millisecond
+	c.http.Transport = transport(func(r *http.Request) (*http.Response, error) {
+		<-r.Context().Done()
+		return nil, r.Context().Err()
+	})
+	if _, err := c.fetch(context.Background(), config{URL: "https://example.org"}, false); err == nil {
+		t.Fatal("timeout reported success")
+	}
+}

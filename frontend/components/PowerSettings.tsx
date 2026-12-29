@@ -85,9 +85,11 @@ export function PowerSettings() {
               <>
                 <span className="text-xs text-muted-foreground break-all">
                   {view
-                    ? view.settings.enabled
-                      ? `${view.settings.name || view.settings.device} · ${view.settings.node}`
-                      : "Off"
+                    ? view.has_key && !view.settings.node
+                      ? "Select a Beszel machine"
+                      : view.settings.enabled
+                        ? `${view.settings.name || view.settings.device} · ${view.settings.node}`
+                        : "Off"
                     : "Loading…"}
                 </span>
                 <Collapsible.Trigger asChild>

@@ -65,7 +65,7 @@ type preferences struct {
 	Expanded []string `json:"expanded"`
 }
 
-var nodeName = regexp.MustCompile(`^[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)*$`)
+var nodeName = regexp.MustCompile(`^beszel\.[a-zA-Z0-9_-]{1,128}$`)
 
 func validNode(id string) bool { return len(id) <= 255 && nodeName.MatchString(id) }
 

@@ -135,7 +135,7 @@ test("custom order and hidden cards survive fallback for new panels", () => {
 });
 test("profile and scope are independent", () => {
   expect(layoutPath("tv")).toBe("/api/settings/dashboard/tv");
-  expect(layoutPath("default", "lab.qemu.100")).toBe(
-    "/api/settings/dashboard/default?node=lab.qemu.100",
+  expect(layoutPath("default", "beszel.example")).toBe(
+    "/api/settings/dashboard/default?node=beszel.example",
   );
 });

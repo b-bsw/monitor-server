@@ -26,9 +26,6 @@ type Settings = {
   cpu: number;
   ram: number;
   disk: number;
-  load: number;
-  process_cpu: number;
-  process_ram: number;
   sustained_seconds: number;
   cooldown_minutes: number;
   recovery: boolean;

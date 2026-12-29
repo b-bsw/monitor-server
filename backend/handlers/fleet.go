@@ -109,13 +109,10 @@ func (f *fleet) background(ctx context.Context, checks *healthStore) {
 }
 
 func kind(name string) string {
-	switch suffix.FindString(name) {
-	case "":
-		return "Linux"
-	case "-Host", "-host", "-HOST":
-		return "Host"
-	}
 	match := suffix.FindString(name)
+	if match == "" {
+		return "Linux"
+	}
 	switch match[1] {
 	case 'C', 'c':
 		return "LXC"
@@ -127,7 +124,7 @@ func kind(name string) string {
 func machines(s beszel.Snapshot, now time.Time) []machine {
 	nodes := make([]machine, 0, len(s.Systems))
 	valid := func(state string, t time.Time) bool {
-		return (state == "fresh" || state == "partial") && !t.IsZero() && now.Unix()-t.Unix() <= s.TTL && t.Unix()-now.Unix() <= s.TTL
+		return (state == "fresh" || state == "partial") && !t.IsZero() && now.Sub(t).Abs() <= time.Duration(s.TTL)*time.Second
 	}
 	for _, r := range s.Systems {
 		n := machine{ID: "beszel." + r.ID, Name: r.Name, Kind: kind(r.Name), Status: r.Status, State: r.State, Values: map[string]float64{}, Docker: r.Docker}
@@ -139,7 +136,12 @@ func machines(s beszel.Snapshot, now time.Time) []machine {
 				n.State = "stale"
 			}
 		} else if n.Status == "up" {
-			for k, v := range map[string]*float64{"CPU": r.CPU, "RAM": r.RAM.Percent, "RAM used bytes": r.RAM.Used, "RAM total bytes": r.RAM.Total, "Disk": r.Disk.Percent, "Disk used GiB": r.Disk.Used, "Disk total GiB": r.Disk.Total, "RX B/s": r.Network.RX, "TX B/s": r.Network.TX} {
+			for k, v := range map[string]*float64{
+				"CPU": r.CPU,
+				"RAM": r.RAM.Percent, "RAM used bytes": r.RAM.Used, "RAM total bytes": r.RAM.Total,
+				"Disk": r.Disk.Percent, "Disk used GiB": r.Disk.Used, "Disk total GiB": r.Disk.Total,
+				"RX B/s": r.Network.RX, "TX B/s": r.Network.TX,
+			} {
 				if v != nil {
 					n.Values[k] = *v
 				}

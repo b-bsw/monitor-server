@@ -80,7 +80,7 @@ func TestSettingsSQLite(t *testing.T) {
 		}
 	}
 	const layout = "settings/dashboard/default"
-	const node = layout + "?node=linux.lab"
+	const node = layout + "?node=beszel.lab"
 	const tv = "settings/tv"
 	const prefs = "settings/preferences"
 	const shared = `{"version":0,"settings":{"cards":[{"id":"cpu","span":4}]}}`
@@ -98,7 +98,7 @@ func TestSettingsSQLite(t *testing.T) {
 	call("PUT", "notifications", string(update), 409)
 	call("GET", tv, "", 200, `"interval_seconds":30`)
 	call("PUT", tv, `{"version":0,"settings":{"interval_seconds":9}}`, 400)
-	call("PUT", tv, `{"version":0,"settings":{"interval_seconds":60,"nodes":["local","linux.lab"],"rotate":true}}`, 200)
+	call("PUT", tv, `{"version":0,"settings":{"interval_seconds":60,"nodes":["beszel.home","beszel.lab"],"rotate":true}}`, 200)
 	call("PUT", prefs, `{"version":0,"settings":{"expanded":["cpu"]}}`, 200)
 	call("PUT", prefs, `{"version":1,"settings":{"token":"bad"}}`, 400)
 	call("PUT", layout, shared, 200, `"version":1`)

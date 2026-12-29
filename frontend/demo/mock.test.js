@@ -13,7 +13,7 @@ test("demo matches Beszel snapshot coverage and keeps missing reports distinct",
 });
 test("a node layout can override and reset to the shared demo layout", async () => {
   const shared = "/api/settings/dashboard/default";
-  const node = shared + "?node=local";
+  const node = shared + "?node=beszel.demo0";
   const save = (path, cards) =>
     apiFetch(path, {
       method: "PUT",

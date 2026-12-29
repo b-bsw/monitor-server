@@ -77,7 +77,7 @@ func TestPowerSettingsAndReadings(t *testing.T) {
 	call("GET", settings, "", 200, `"url":""`)
 	call("POST", settings+"/devices", `{"version":0,"access_key":"access-secret"}`, 400, "URL")
 	call("POST", settings+"/devices", `{"version":0,"access_key":"access-secret","settings":{"url":"`+origin+`/"}}`, 200, `[{"id":"plug","name":"Rack"}]`)
-	const configBody = `"settings":{"url":"` + origin + `/","enabled":true,"device":"plug","node":"linux.box","name":"Rack","divisor":10,"dps":19}`
+	const configBody = `"settings":{"url":"` + origin + `/","enabled":true,"device":"plug","node":"beszel.box","name":"Rack","divisor":10,"dps":19}`
 	original := `{"version":0,"access_key":"access-secret",` + configBody + "}"
 	call("PUT", settings, original, 200, `"has_key":true`)
 	call("PUT", settings, original, 409, "changed")
@@ -104,8 +104,8 @@ func TestPowerSettingsAndReadings(t *testing.T) {
 	s.record(2, start, 3600, nil)
 	s.record(2, start.Add(time.Second), 0, nil)
 	s.record(2, time.Now(), 0, nil)
-	call("GET", "power?node=linux.box", "", 200, `"watts":0`)
-	call("GET", "power/history?node=linux.box", "", 200, `"watts":3600`)
+	call("GET", "power?node=beszel.box", "", 200, `"watts":0`)
+	call("GET", "power/history?node=beszel.box", "", 200, `"watts":3600`)
 	if err := s.db.Close(); err != nil {
 		t.Fatal(err)
 	}

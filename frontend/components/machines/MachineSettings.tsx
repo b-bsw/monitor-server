@@ -40,7 +40,9 @@ export function MachineSettings() {
     token: "",
   };
   const choices =
-    tested ?? (current.url === data?.url ? data?.systems : []) ?? [];
+    (current.url === data?.url && data?.last_success && !current.token
+      ? data.systems
+      : tested) ?? [];
   function change(patch: Partial<typeof current>) {
     setDraft({ ...current, ...patch });
     setFailure("");
@@ -61,7 +63,7 @@ export function MachineSettings() {
         setMessage("Connected · " + view.systems.length + " machines");
       } else {
         setDraft({ url: view.url, token: "", primary: view.primary });
-        setTested(undefined);
+        setTested((old) => old ?? view.systems);
         setMessage("Saved");
       }
     } catch (e) {
@@ -106,7 +108,9 @@ export function MachineSettings() {
             type="url"
             placeholder="https://example.com"
             value={current.url}
-            onChange={(e) => change({ url: e.target.value, primary: "" })}
+            onChange={(e) =>
+              change({ url: e.target.value, primary: "", token: "" })
+            }
           />
         </label>
         <label>
@@ -128,16 +132,16 @@ export function MachineSettings() {
           Primary machine
           <Select
             disabled={!data || busy}
-            value={current.primary || "-all-"}
+            value={current.primary || "__all__."}
             onValueChange={(id) =>
-              change({ primary: id === "-all-" ? "" : id })
+              change({ primary: id === "__all__." ? "" : id })
             }
           >
             <SelectTrigger aria-label="Primary machine" className="mt-1">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="-all-">All machines</SelectItem>
+              <SelectItem value="__all__.">All machines</SelectItem>
               {current.primary &&
                 !choices.some((n) => n.id === current.primary) && (
                   <SelectItem value={current.primary}>

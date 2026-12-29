@@ -14,7 +14,7 @@ import (
 )
 
 var deviceID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
-var nodeID = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$`)
+var nodeID = regexp.MustCompile(`^beszel\.[A-Za-z0-9_-]{1,128}$`)
 
 type config struct {
 	URL     string   `json:"url"`
@@ -28,7 +28,7 @@ type config struct {
 	key     string
 }
 
-func defaults() config { return config{Node: "local", DPS: 19, Divisor: 10} }
+func defaults() config { return config{DPS: 19, Divisor: 10} }
 
 type service struct {
 	db      *sql.DB
@@ -63,6 +63,11 @@ func open(db *sql.DB) (*service, error) {
 		return nil, err
 	}
 	// Older settings have no URL. Never send their key to an unconfirmed server.
+	if !nodeID.MatchString(s.cfg.Node) {
+		// Keep the saved plug and key, but require an explicit Beszel assignment.
+		s.cfg.Node = ""
+		s.cfg.Enabled = false
+	}
 	if s.cfg.URL == "" {
 		s.cfg.Enabled = false
 	}

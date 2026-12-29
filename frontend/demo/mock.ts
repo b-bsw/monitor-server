@@ -64,6 +64,7 @@ function read(path: string, options: RequestInit) {
       alerts: [
         {
           Key: "demo",
+          Flag: true,
           Label: "web-VM101 · Docker worker unhealthy",
           Value: 100,
           Threshold: 100,

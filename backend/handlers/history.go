@@ -3,11 +3,10 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
-
-	_ "modernc.org/sqlite"
-
 	"os"
 	"time"
+
+	_ "modernc.org/sqlite"
 )
 
 type stat struct {

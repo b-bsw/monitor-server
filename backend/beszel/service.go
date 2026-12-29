@@ -43,7 +43,11 @@ func Open(db *sql.DB, api *gin.RouterGroup) (*Service, error) {
 	api.POST("/settings/beszel/test", s.settings)
 	return s, nil
 }
-func (s *Service) Read() View { s.mu.RLock(); defer s.mu.RUnlock(); return s.view }
+func (s *Service) Read() View {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.view
+}
 func (s *Service) settings(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	s.mu.RLock()

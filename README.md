@@ -1,93 +1,29 @@
-# monitor-server
+# Server Monitor
 
-Self-hosted server monitoring dashboard — real-time CPU/RAM/disk/network/process
-metrics, Docker container + systemd + HTTP health checks, and passkey or
-passcode login.
-
-## Stack
-
-- **Backend**: Go + Gin, single binary, Alpine Docker image
-- **Frontend**: Next.js 16 + TypeScript + Tailwind CSS v4, `bun`
-- **Realtime**: WebSocket (`/ws?token=`) — metrics every ~1s, services every ~5s
-- **Auth**: single shared passcode (JWT, 12h expiry) or WebAuthn passkey
-
-Open `/dashboard` for the original live cards. Use the machine picker to switch hosts, or **All machines** for the fleet. The old `/dashboard/local` link redirects to the local cards.
-SQLite stores seven days of one-minute summaries and 24 hours of sampled
-connection details in `backend/data/` alongside passkeys and ntfy settings.
-See the [Proxmox and Linux agent guide](backend/docs/fleet.md).
-
-## Architecture
-
-```
-monitor-server/
-├── docker-compose.yml       # default production stack from GHCR
-├── docker-compose.dev.yml   # local builds and Next.js hot reload
-├── backend/
-│   ├── docker-compose.yml   # legacy production entry point
-│   ├── main.go              # Gin server, routes
-│   ├── handlers/            # HTTP + WebSocket handlers
-│   ├── collectors/          # CPU/RAM/disk/net/process/docker/systemd/health
-│   ├── store/               # passkey credential persistence
-│   └── docs/passkey.md      # passkey (WebAuthn) setup + usage
-└── frontend/
-    ├── app/                 # login, dashboard, settings pages
-    ├── components/dashboard/
-    └── lib/, hooks/, types/
-```
+A read-only dashboard for systems reported by the [Beszel Snapshot API](https://api-beszel.b-bsw.com/docs). One Go backend polls the snapshot service. The Next.js frontend uses the same cached data across Live, All machines, History, TV and the command palette.
 
 ## Production with Docker Compose
 
-Run from the repository root. For a fresh installation, copy `.env.example` to `.env`, replace `PASSCODE` and `JWT_SECRET`, and set `FRONTEND_ORIGIN` to the exact origin seen by the browser. Keep existing credentials on upgrades. For private packages, sign in with `docker login ghcr.io` using an account with package read access.
+**Upgrading an existing installation?** Read the [migration and rollback guide](backend/docs/fleet.md) before updating. Make sure the selected release supports Beszel.
 
-```sh
-docker compose config --quiet
-docker compose up -d
-docker compose ps
-```
+1. For a new installation, copy `.env.example` to `.env`. Set a strong `PASSCODE`, a random `JWT_SECRET` of at least 32 bytes and the exact public `FRONTEND_ORIGIN`.
+2. Run `docker compose up -d` from the repository root. This pulls the latest released backend and frontend from GHCR. The backend stores its database and passkeys in `./backend/data`. The frontend waits for backend readiness even before Beszel is configured.
+3. Open http://localhost:3000 or your configured frontend origin. Sign in and open **Settings → Beszel**. Enter the HTTPS base URL (for example `https://api-beszel.b-bsw.com`) and the raw token. Click **Test connection**, select the primary machine and **Save**.
+4. Use **All machines** to compare readings or filter **Containers** and **Storage**. Use ⌘K or Ctrl+K to switch machines, edit layouts and open settings.
 
-Open http://localhost:3000. The production ports bind to loopback. For remote access, point a reverse proxy or tunnel at `http://127.0.0.1:3000` and allow WebSocket upgrades. The frontend waits for backend readiness and proxies API requests and `/ws` to the backend.
+The backend calls `GET /v1/snapshot` every six seconds. Each dashboard receives a cached update every second over WebSocket with HTTP fallback. Samples normally change about once per minute. History uses the upstream timestamp and retains seven days. An API error leaves a warning and the last successful readings until they expire.
 
-To upgrade after a [GitHub Release](https://github.com/B-bsw/monitor-server/releases/latest), run `docker compose up -d` from the repository root. The root [docker-compose.yml](docker-compose.yml) uses `pull_policy: always` to check both GHCR `latest` tags on every run and recreate services whose images changed. The API and Docker proxy share the backend image. Only the legacy Compose file in `backend/` uses `GHCR_OWNER` and `MONITOR_VERSION`.
+For a later release, run `docker compose pull` followed by `docker compose up -d`. Running containers do not update automatically. The alternative `backend/docker-compose.yml` supports `MONITOR_VERSION` and `GHCR_OWNER` for installations using that directory.
 
-### Switching existing installations
+## Development
 
-- **Previously running development from root** — Run `docker compose -f docker-compose.dev.yml down` to free ports 3000 and 8000 before starting production. Production uses the existing `backend/data/` directory, including any previous local settings and history. Review these before exposing the dashboard.
-- **Already running production from backend/** — The existing commands still work in that directory. To switch to the root project, first run `docker compose down` from `backend/`. From root, use `docker compose --env-file backend/.env up -d` to keep the existing credentials. Use the same flag on subsequent commands or merge the production settings into the root `.env`. Both production entry points share `backend/data/`, `backend/config.yaml`, `backend/certs/` and optional `backend/fleet.env`. Run only one at a time.
+Use `docker compose -f docker-compose.dev.yml up -d --build` with the same required environment variables. This builds both services locally and gives the frontend hot reload. Rebuild after Go changes. The named development volume stays separate from production. Both stacks use the same default ports, so stop one or change the published ports.
 
-## Development with Docker Compose
-
-From the repository root, configure the root `.env` for local use or pass `--env-file .env.dev` to each command to use separate credentials. Stop production first if using the same ports.
-
-```sh
-docker compose -f docker-compose.dev.yml up -d --build
-docker compose -f docker-compose.dev.yml logs -f
-docker compose -f docker-compose.dev.yml down
-```
-
-Next.js reloads frontend source changes automatically. After Go changes run `docker compose -f docker-compose.dev.yml up -d --build backend`. The development database starts empty in the persistent `dev-data` volume. Both modes read the same fleet configuration and certificates. Use a separate checkout for a different fleet.
+Without Compose, run `go run .` in `backend/` and `bun install --frozen-lockfile` then `bun run dev` in `frontend/`. For a standalone preview run `bun run demo` in `frontend/` and open http://127.0.0.1:3001.
 
 ## GitHub Actions
 
-CI checks every branch push and pull request. Only a successful push to the current tip of `main` can publish. Allow the workflow token to write contents and packages and grant the repository access to any pre-existing GHCR packages. Package visibility is unchanged.
-
-- Both `monitor-server-backend` and `monitor-server-frontend` support linux/amd64 and linux/arm64. Tags include `sha-<full-commit>`, a release version and `latest`.
-- The first stable version is `v0.1.0`. Each subsequent release increments the highest stable Git tag's patch number. The [latest GitHub Release](https://github.com/B-bsw/monitor-server/releases/latest) includes generated notes, image digests, both Linux agent binaries and `SHA256SUMS`.
-- CD stages images by commit, tests both architectures and verifies the draft assets before promotion. Rerunning a published commit skips publication. GHCR and GitHub Releases update separately. On publication failure the workflow attempts to restore previous latest digests. Check tags after an interrupted run or first-release failure, when no prior digest exists. Review any leftover draft before retrying.
-- Releases do not restart production services. Use the Compose commands above to deploy.
-
-## Local development (without Docker)
-
-```bash
-# backend
-cd backend
-cp .env.example .env   # or export PASSCODE / JWT_SECRET directly
-go run .
-
-# frontend
-cd frontend
-bun install
-bun run dev
-```
+CI tests both components and smoke-tests the images on every branch. Successful pushes to main stage both Linux amd64 and arm64 images, check the staged digests, and publish the matching version and latest tags with a GitHub Release. Release publication does not connect to a deployment host.
 
 ## Environment variables
 
@@ -95,8 +31,9 @@ bun run dev
 |-----|-------|---------|---------|
 | `PASSCODE` | backend | login passcode | — (required) |
 | `JWT_SECRET` | backend | HS256 signing key, min 32 chars | — (required) |
-| `FRONTEND_ORIGIN` | backend | allowed CORS origin | `*` |
+| `FRONTEND_ORIGIN` | backend | allowed CORS and WebSocket origins | required in production |
 | `PASSKEY_RPID` / `PASSKEY_ORIGIN` | backend | WebAuthn passkey config | `localhost` / `http://localhost:3000` — see [`backend/docs/passkey.md`](backend/docs/passkey.md) |
+| `FRONTEND_BIND` | compose | interface for browser access | `127.0.0.1` |
 | `BACKEND_PORT` / `FRONTEND_PORT` | compose | exposed ports | `8000` / `3000` |
 | `NEXT_PUBLIC_API_URL` | frontend | public backend URL (for non-Docker/Vercel deploys) | same-origin rewrite |
 | `NEXT_PUBLIC_WS_URL` | frontend | WebSocket base URL | same origin in Compose |
@@ -105,21 +42,9 @@ bun run dev
 | `HEALTH_ALLOW_PRIVATE` | backend | allow new health checks to reach private and loopback addresses | `false` |
 | `TUYA_ALLOW_PRIVATE` | backend | allow the Tuya API to use a trusted LAN or loopback address | `false` |
 
-## Select a machine
-
-Use the machine picker to search by name, reported IP, machine ID or VMID. Each Proxmox cluster groups hosts, virtual machines and LXC containers. Standalone agents appear under **Linux servers**. Use the arrow keys and Enter to select a result, or Escape to close the list.
-
-In **Settings → Machines**, set the shared **Default machine** and an optional **Local display name**. A blank name uses the reported hostname, with **Monitor Server** as the fallback for Docker IDs. Explicit machine links take priority. If the default machine is missing when the dashboard opens, it falls back to Local.
-
-If you know which Proxmox host, VM or LXC runs Monitor, choose it under **Link Local to Proxmox**. The main picker then shows one entry. Switch between **Local** and **Proxmox** beside the picker. Each source keeps its own measurements, history, alerts and settings. If the linked machine disappears, Local returns to the list. Select **No link** to remove the association.
-
-## Fleet inventory
-
-In **All machines**, open **Containers** for Docker and Podman or **Storage** for Proxmox pools, allocations, mounts and disk health. Filter by cluster, host, machine type and status. **Issues only** highlights non-running containers, disks above 75% usage and failed SMART checks. Each tab refreshes every five seconds. See [agent requirements and how linked machines are counted](backend/docs/fleet.md#fleet-containers-and-storage).
-
 ## Customize the live dashboard
 
-Open **Edit layout** on a local or remote Live dashboard. Choose Dashboard or TV and select **This machine** or **All machines** before changing anything. TV saves an independent layout used by TV mode.
+Open **Edit layout** on a Live dashboard. Choose Dashboard or TV and select **This machine** or **All machines** before changing anything. TV saves an independent layout used by TV mode.
 
 Drag a grip, or focus it and use Space, the arrow keys and Space again. Select a width or hide a card with the eye button. Hidden cards can be restored from the editor. Phones stack cards and tablets use minimum widths without changing the saved desktop configuration.
 
@@ -137,7 +62,7 @@ TV mode uses the signed-in session and refreshes it every 30 minutes. Only use i
 
 ## Settings storage
 
-Dashboard, TV, preferences, HTTP checks, notifications and power monitoring share `data/fleet.sqlite`. Keep the whole data volume persistent and protect backups. See [notification migration](backend/docs/notifications.md) and the [settings API](backend/docs/settings.md).
+Beszel, Dashboard, TV, preferences, HTTP checks, notifications and power monitoring share `data/fleet.sqlite`. Keep the whole data volume persistent and protect backups. See [notification migration](backend/docs/notifications.md) and the [settings API](backend/docs/settings.md).
 
 ## Optional Tuya power monitoring
 
@@ -154,9 +79,9 @@ The backend stores the API token unencrypted in SQLite and never returns it in r
 
 ## HTTP health checks
 
-Open **Settings → Health API** or select **Manage** on the local dashboard.
+Open **Settings → Health API** or select **Manage** on the primary dashboard.
 Add, edit, pause, resume or delete checks without restarting the server.
-The backend imports `health_endpoints` from `backend/config.yaml` once into
+A fresh Compose installation starts with no checks. A native installation can seed `health_endpoints` from `backend/config.yaml` once into
 `data/fleet.sqlite` (table `health_settings`). Later YAML changes have no effect,
 even if you delete all checks. Keep the data volume across deployments.
 
@@ -171,59 +96,3 @@ Headers are stored in plaintext in SQLite and omitted from API responses.
 Protect the database and backups. Leave the headers field blank to keep saved
 values or enter `{}` to clear them. Changing the URL requires clearing or
 replacing any saved headers.
-
-## RAM speed
-
-The Memory card shows firmware-configured transfer rates in MT/s. If only the
-module rating is available, the card labels it as rated. A dash means the
-machine did not expose a speed. Restart the backend or agent after changing RAM.
-Rebuild remote Linux agents to report this field.
-
-For Docker on Linux, if `/run/udev/data/+dmi:id` exists on the host, include
-the read-only mount when deploying the backend from the project root.
-
-```sh
-docker compose -f docker-compose.yml -f docker-compose.ram.yml up -d
-```
-
-## Features
-
-- CPU, RAM, swap, disk, network, load average, uptime, CPU temperature
-- Top 20 processes, sortable and read-only
-- Docker container list + systemd unit status + custom HTTP health checks
-- TCP ping tool with latency sparkline
-- Passkey (WebAuthn) login — register, list, and delete passkeys from
-  Settings, in addition to the passcode. See
-  [`backend/docs/passkey.md`](backend/docs/passkey.md).
-
-## Notes
-
-- One shared dashboard identity can view all machines. Keep access private.
-- Proxmox inventory is discovered automatically. Linux agents are optional.
-- Back up `backend/data/passkeys.json` when passkey login is enabled. The file
-  contains credential public material and metadata (not private keys), but is
-  required to retain registered passkeys across restores.
-
-## Notifications
-
-Configure ntfy in **Settings → Notifications** for sustained CPU, RAM, disk, load, and per-process alerts, including recovery messages. See [setup and deployment](backend/docs/notifications.md).
-
-## Command palette
-
-Press Cmd+K or Ctrl+K or tap Search to switch machines by name, ID or reported IP. Search in Thai or English. Use arrows and Enter to select, Escape to dismiss. Shortcuts leave form inputs alone.
-
-## Disk health
-
-Expand Disk on the live dashboard to inspect devices, partitions and mounted filesystems separately. Read and write throughput use decimal MB/s and IOPS from consecutive samples. A dash means the value is unavailable. A device can have multiple mounts or share storage with other devices, so capacities are displayed separately.
-
-The backend and updated Linux agent use lsblk every minute and read SMART with smartctl every 15 minutes. Device type is inferred from Linux device names, model and rotation flags. NVMe wear uses Percentage Used when reported. SMART requires smartmontools and device access. Containers and guests may have limited visibility. No elevated privileges or device mounts are added. For host health, use the host agent. Older agents can still show mounted filesystems.
-
-## Network details
-
-Expand Network to select an interface and filter by type or link state. Choose All interfaces to include loopback. The summary counts physical links only, or one named interface when no physical links are identified. The compact list shows up to five interfaces. Details include addresses, link information, counters and a rolling 60-second traffic graph from live samples. Utilization uses reported link speed per direction. Interface drops do not measure end-to-end packet loss. Older agents may supply traffic only.
-
-## CPU details
-
-Expand CPU to view Cores, Overview and Temperature. The dashboard remembers expansion per machine. Overview uses the topology visible to the operating system. Frequency and cache labels refer to CPU 0. CPU time percentages use differences between consecutive samples and omit the first interval or a counter reset. The summary shows the hottest recognized CPU or SoC temperature. Missing readings stay unavailable.
-
-Upgrade the Linux agent alongside the backend for detailed CPU and network fields. Proxmox guests without agents show only information reported by the API.

@@ -1,5 +1,9 @@
 # Monitor Server roadmap
 
+## Beszel migration — Completed in seven phases
+
+Settings, snapshot ingestion, dashboard, inventory, notifications, Compose and release automation now use the Beszel-only architecture. Older collector-specific phases below are historical. See backend/docs/fleet.md for migration.
+
 Work on one phase at a time. Status transitions are Pending → In Progress → Testing → Completed. Update this file and the memory index, record verification, make one Git commit per completed phase and stop at each delivery boundary.
 
 ## 1. Settings SQLite — Completed

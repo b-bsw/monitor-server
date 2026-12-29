@@ -124,7 +124,12 @@ export function MachineCards({
           rx != null || tx != null ? (
             <Link
               data-panel-trigger=""
-              href={base + "&tab=History&metric=RX%20B%2Fs"}
+              href={
+                base +
+                "&tab=History&metric=" +
+                (rx != null ? "RX" : "TX") +
+                "%20B%2Fs"
+              }
             >
               <PanelLabel panel="network" />
               <div className="mt-2 grid grid-cols-2 gap-3 text-sm tabular-nums">
