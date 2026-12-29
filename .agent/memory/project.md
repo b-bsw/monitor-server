@@ -22,7 +22,7 @@
 ## Deployment
 
 - Production uses the two released GHCR images and ./backend/data. Development builds the two components and isolates SQLite in dev-data. The demo at port 3001 runs in-browser fixtures.
-- CI runs for all branches. CD on main verifies version and latest tags for both images. No standalone agent downloads.
+- CI runs for all branches. CD runs only on newly pushed vX.Y.Z tags, verifies the tagged commit with CI and publishes both images under the pushed version and latest. No standalone agent downloads.
 - Set FRONTEND_BIND for trusted LAN access. Preserve FRONTEND_ORIGIN, PASSKEY_RPID and PASSKEY_ORIGIN when retiring an old Compose override.
 
 ## Tuya power monitoring

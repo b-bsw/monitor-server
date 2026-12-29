@@ -23,24 +23,20 @@ def listings(resource):
     return [item for page in pages for item in page]
 
 
-def current():
-    return api("git/ref/heads/main")["object"]["sha"] == os.environ["GITHUB_SHA"]
+def current(tag, sha):
+    # A lightweight tag points to a commit. An annotated tag points to a tag object.
+    obj = api(f"git/ref/tags/{tag}")["object"]
+    while obj["type"] == "tag":
+        obj = api(f"git/tags/{obj['sha']}")["object"]
+    return obj["type"] == "commit" and obj["sha"] == sha
 
 
-def version(sha, tags, releases):
-    versions = []
-    for tag in tags:
-        match = SEMVER.fullmatch(tag["name"])
-        if match:
-            versions.append(tuple(map(int, match.groups())))
-    for release in releases:
-        if (not release["draft"] and SEMVER.fullmatch(release["tag_name"])
-                and (release["target_commitish"] == sha or f"<!-- monitor-server {sha} -->" in (release.get("body") or ""))):
-            return None
-    if not versions:
-        return "v0.1.0"
-    major, minor, patch = max(versions)
-    return f"v{major}.{minor}.{patch + 1}"
+def release_tag(ref):
+    prefix = "refs/tags/"
+    tag = ref[len(prefix):]
+    if ref.startswith(prefix) and SEMVER.fullmatch(tag):
+        return tag
+    return None
 
 
 def digest(ref):
@@ -103,9 +99,9 @@ def draft(tag, sha, images, releases):
     return release["id"]
 
 
-def publish_release(release_id):
-    if not current():
-        raise RuntimeError("main changed during promotion")
+def publish_release(release_id, tag, sha):
+    if not current(tag, sha):
+        raise RuntimeError("Tag changed during promotion")
     path = f"releases/{release_id}"
     try:
         api(path, "-X", "PATCH", "-F", "draft=false", "-f", "make_latest=true")
@@ -117,14 +113,19 @@ def publish_release(release_id):
 
 def main(command):
     sha = os.environ["GITHUB_SHA"]
-    releases = listings("releases")
-    tag = version(sha, listings("tags"), releases) if current() else None
+    tag = release_tag(os.environ["GITHUB_REF"])
+    if tag:
+        releases = listings("releases")
+        if any(r["tag_name"] == tag and not r["draft"] for r in releases):
+            tag = None
+        elif not current(tag, sha):
+            raise RuntimeError("Tag no longer points to the triggering commit")
     if command == "check":
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             print("publish=" + ("true" if tag else "false"), file=output)
         return
     if not tag:
-        print("Skipping outdated or already released commit")
+        print("Skipping invalid or already published tag")
         return
     owner = os.environ["GITHUB_REPOSITORY_OWNER"].lower()
     images = {}
@@ -138,9 +139,9 @@ def main(command):
     try:
         for image, value in images.items():
             tag_image(image, value, tag)
-        if not current():
-            raise RuntimeError("main changed before promotion")
-        promote(images, lambda: publish_release(release_id))
+        if not current(tag, sha):
+            raise RuntimeError("Tag changed before promotion")
+        promote(images, lambda: publish_release(release_id, tag, sha))
     except Exception:
         path = f"releases/{release_id}"
         if api(path)["draft"]:

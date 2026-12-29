@@ -23,7 +23,14 @@ Without Compose, run `go run .` in `backend/` and `bun install --frozen-lockfile
 
 ## GitHub Actions
 
-CI tests both components and smoke-tests the images on every branch. Successful pushes to main stage both Linux amd64 and arm64 images, check the staged digests, and publish the matching version and latest tags with a GitHub Release. Release publication does not connect to a deployment host.
+CI tests both components and smoke-tests the images on every branch. Branch pushes, including pushes to `main`, run CI only. To release a commit, push a new stable version tag (replace the example version with an unused one).
+
+```sh
+git tag -a v1.2.3 -m "Release v1.2.3"
+git push origin refs/tags/v1.2.3
+```
+
+CD runs CI against the tagged commit before publishing. It uses the exact `vX.Y.Z` tag for both GHCR images and the GitHub Release, and updates `latest` after verifying the Linux amd64 and arm64 images. Moving or deleting a tag does not publish a release. Published tags are skipped on reruns. Release publication does not connect to a deployment host.
 
 ## Environment variables
 
