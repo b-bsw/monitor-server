@@ -1,10 +1,33 @@
-import type { Container, Machine } from "../machines/model";
+import type { Container, Machine, Overview } from "../machines/model";
 export const problem = (c: Container) =>
   c.health === "unhealthy" ||
   !/^(up|running)\b/i.test(c.status) ||
   /\(paused\)/i.test(c.status);
 export function diskIssue(n: Machine) {
   return n.Values.Disk > 75;
+}
+export function usageColor(value: number) {
+  return value > 90
+    ? "bg-red-400"
+    : value > 75
+      ? "bg-amber-400"
+      : "bg-emerald-400";
+}
+export function hottestSensor(n: Machine) {
+  const readings = Object.values(n.Temperatures ?? {}).filter(
+    (t): t is number => t != null,
+  );
+  return readings.length ? Math.max(...readings) : null;
+}
+export function alertsByMachine(alerts: Overview["alerts"]) {
+  const result = new Map<string, Overview["alerts"]>();
+  for (const alert of alerts) {
+    const [id] = alert.Key.split("/", 1);
+    const group = result.get(id);
+    if (group) group.push(alert);
+    else result.set(id, [alert]);
+  }
+  return result;
 }
 export function live(n: Machine) {
   return n.Status === "up" && ["fresh", "partial"].includes(n.State);

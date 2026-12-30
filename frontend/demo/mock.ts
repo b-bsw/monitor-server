@@ -63,7 +63,7 @@ function read(path: string, options: RequestInit) {
       health: [],
       alerts: [
         {
-          Key: "demo",
+          Key: "beszel.demo1/docker/worker",
           Flag: true,
           Label: "web-VM101 · Docker worker unhealthy",
           Value: 100,

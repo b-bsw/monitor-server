@@ -1,5 +1,9 @@
 # Monitor Server roadmap
 
+## All machines card grid — Completed
+
+The fleet opens in a responsive grid with per-machine alerts and shortcuts. Cards and the table share search and filters. Verified nine demo machines at five widths, navigation and filters on desktop and mobile, and missing, stale and down states with simulated readings. Verified card navigation, scroll reset and browser history in a local production build. All 23 frontend tests, both type checks, lint and the production build passed.
+
 ## Shared Local and Beszel dashboard — Completed
 
 Local and snapshot views share resource cards and row order. The machine picker and Beszel settings provide direct access to All machines, preserving the stored primary. Verified all nine demo systems at four widths, TV, drill-down, layout reset and settings persistence in an isolated Compose project using simulated snapshots. Frontend unit tests, type checks, lint and production build passed.

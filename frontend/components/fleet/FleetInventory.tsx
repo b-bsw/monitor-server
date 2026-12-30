@@ -1,10 +1,13 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import { DashboardLink } from "@/components/DashboardLink";
 import {
   ArrowUpRight,
   Boxes,
   HardDrive,
+  LayoutGrid,
+  SlidersHorizontal,
+  Table2,
   Server,
   TriangleAlert,
 } from "lucide-react";
@@ -30,7 +33,16 @@ import {
 import { formatBps } from "@/lib/format";
 import { useMachines } from "../machines/MachineProvider";
 import { machineKeywords, status, type Machine } from "../machines/model";
-import { coverage, problem, live, diskIssue } from "./inventory";
+import {
+  alertsByMachine,
+  coverage,
+  problem,
+  live,
+  diskIssue,
+  hottestSensor,
+  usageColor,
+} from "./inventory";
+import { AlertList, MachineGrid } from "./MachineGrid";
 
 const tabs = [
   ["Machines", Server],
@@ -70,9 +82,7 @@ function disk(n: Machine) {
       <Progress
         aria-label="Disk usage"
         className="h-1 w-16"
-        indicatorClassName={
-          x > 90 ? "bg-red-400" : x > 75 ? "bg-yellow-400" : "bg-emerald-400"
-        }
+        indicatorClassName={usageColor(x)}
         value={Math.max(0, Math.min(100, x))}
       />
       {pct(x)}
@@ -84,14 +94,27 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("all");
   const [state, setState] = useState("all");
+  const [view, setView] = useState<"cards" | "table">("cards");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const docker = tab === "Containers",
     storage = tab === "Storage",
     alerts = tab === "Alerts";
   const active = docker || storage || alerts ? tab : "Machines";
+  const machineView = active === "Machines";
+  const cards = machineView && view === "cards";
+  const machineAlerts = alertsByMachine(overview?.alerts ?? []);
+  const filtered = kind !== "all" || state !== "all";
+  const search = query.trim().toLowerCase();
   const source = only ? [only] : machines;
   const counts = coverage(source);
   const up = source.filter(live).length,
     down = source.filter((n) => n.Status === "down").length;
+  const summary = [
+    ["Online", up],
+    ["Down", down],
+    ["Stale / unavailable", source.length - down - up],
+    ["Docker", counts.reporting ? counts.count : "—"],
+  ] as const;
   const cols = docker
     ? ["Container", "Status", "Health", "CPU", "Memory", "RX", "TX", "Sample"]
     : storage
@@ -106,20 +129,20 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
           "TX",
           "Hottest sensor",
         ];
+  const visible: Machine[] = [];
   const rows: ReactNode[] = [];
   const missing: ReactNode[] = [];
   for (const n of source) {
     if (kind !== "all" && kind !== n.Kind) continue;
-    const search = query.trim().toLowerCase();
     const match = machineKeywords(n).join(" ").toLowerCase().includes(search);
     const name = (
-      <Link
+      <DashboardLink
         href={"/dashboard?node=" + n.ID}
         className="inline-flex items-center gap-1 hover:underline"
       >
         {n.Name}
         <ArrowUpRight size={13} />
-      </Link>
+      </DashboardLink>
     );
     const unavailable = docker
       ? n.Docker.containers == null
@@ -199,16 +222,19 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
     const issue =
       !live(n) ||
       diskIssue(n) ||
-      (!storage && !!n.Docker.containers?.some(problem));
+      (!storage &&
+        (machineAlerts.has(n.ID) || !!n.Docker.containers?.some(problem)));
     if (
       !match ||
       (state !== "all" && !(state === "Issues" && issue) && state !== status(n))
     )
       continue;
-    const v = n.Values,
-      temps = Object.values(n.Temperatures ?? {}).filter(
-        (t): t is number => t != null,
-      );
+    if (cards) {
+      visible.push(n);
+      continue;
+    }
+    const v = n.Values;
+    const hottest = hottestSensor(n);
     const gib = (key: string) =>
       v[key] == null ? "—" : v[key].toFixed(2) + " GiB";
     row(
@@ -224,44 +250,86 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
             disk(n),
             formatBps(v["RX B/s"]),
             formatBps(v["TX B/s"]),
-            temps.length ? Math.max(...temps) + " °C" : "—",
+            hottest != null ? hottest + " °C" : "—",
           ],
     );
+  }
+  const results = cards ? visible.length : rows.length;
+  const searchInput = (
+    <Input
+      type="search"
+      aria-label="Search inventory"
+      placeholder={
+        docker
+          ? "Search machines or containers…"
+          : machineView
+            ? "Filter…"
+            : "Search machines…"
+      }
+      className={machineView ? "min-w-0 flex-1 sm:w-60" : "min-w-40 flex-1"}
+      value={query}
+      onChange={(e) => setQuery(e.target.value)}
+    />
+  );
+  const filters = (
+    <>
+      {!only &&
+        filter("All types", kind, ["Host", "VM", "LXC", "Linux"], setKind)}
+      {filter(
+        "All states",
+        state,
+        docker
+          ? ["Issues", "Running", "healthy", "unhealthy", "none", "Unavailable"]
+          : [
+              "Issues",
+              "online",
+              "down",
+              "partial",
+              "stale",
+              "missing",
+              ...(storage ? ["Unavailable"] : []),
+            ],
+        setState,
+      )}
+    </>
+  );
+  function reset() {
+    setQuery("");
+    setKind("all");
+    setState("all");
   }
   return (
     <div className="space-y-4">
       {!only && overview?.configured && (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {[
-              ["Online", up],
-              ["Down", down],
-              ["Stale / unavailable", machines.length - down - up],
-              ["Docker", counts.reporting ? counts.count : "—"],
-            ].map(([label, value]) => (
-              <Card key={label} className="p-4">
-                <div className="text-xs text-zinc-400">{label}</div>
-                <div className="mt-1 text-2xl font-medium tabular-nums">
-                  {value}
-                </div>
-              </Card>
-            ))}
-          </div>
-          <nav className="flex flex-wrap gap-1">
+          {!machineView && (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {summary.map(([label, value]) => (
+                <Card key={label} className="p-4">
+                  <div className="text-xs text-zinc-400">{label}</div>
+                  <div className="mt-1 text-2xl font-medium tabular-nums">
+                    {value}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+          <nav aria-label="Inventory" className="flex flex-wrap gap-1">
             {tabs.map(([t, Icon]) => (
               <Button
                 key={t}
                 asChild
                 size="sm"
+                className="max-sm:px-2 max-sm:text-xs"
                 variant={active === t ? "secondary" : "ghost"}
               >
-                <Link
+                <DashboardLink
                   aria-current={active === t ? "page" : undefined}
                   href={"/dashboard?view=all&tab=" + t}
                 >
-                  <Icon />
+                  <Icon className="max-sm:hidden" />
                   {t}
-                </Link>
+                </DashboardLink>
               </Button>
             ))}
           </nav>
@@ -269,84 +337,131 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
       )}
       {alerts ? (
         <Card className="space-y-2 p-4 text-sm">
-          {overview?.alerts.length
-            ? overview.alerts.map((a) => (
-                <p key={a.Key} className="text-amber-400">
-                  {a.Label}{" "}
-                  {!a.Flag && (
-                    <>
-                      · {pct(a.Value)} / {pct(a.Threshold)}
-                    </>
-                  )}
-                </p>
-              ))
-            : "No active alerts"}
+          <AlertList alerts={overview?.alerts ?? []} />
         </Card>
       ) : (
-        <Card className="min-w-0 space-y-4 p-4">
-          <div className="flex flex-wrap gap-2">
-            <Input
-              aria-label="Search inventory"
-              placeholder={
-                docker ? "Search machines or containers…" : "Search machines…"
-              }
-              className="min-w-40 flex-1"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            {!only &&
-              filter(
-                "All types",
-                kind,
-                ["Host", "VM", "LXC", "Linux"],
-                setKind,
+        <Card className={machineView ? "space-y-4 p-3 sm:p-5" : "space-y-4"}>
+          {machineView ? (
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="space-y-1.5">
+                  <h1 className="text-2xl font-semibold tracking-tight">
+                    All machines
+                    <span
+                      className="ml-2 text-sm font-normal tracking-normal text-muted-foreground"
+                      role="status"
+                    >
+                      {filtered || search
+                        ? `${results} of ${source.length}`
+                        : source.length}
+                      {filtered &&
+                        !filtersOpen &&
+                        ` · ${[kind, state].filter((v) => v !== "all").join(" · ")}`}
+                    </span>
+                  </h1>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                    {summary.map(([label, value]) => (
+                      <span key={label}>
+                        {label}{" "}
+                        <span className="text-foreground tabular-nums">
+                          {value}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex w-full items-center gap-2 sm:w-auto">
+                  {searchInput}
+                  <Button
+                    size="icon"
+                    variant={filtered ? "secondary" : "outline"}
+                    aria-label="Filter machines"
+                    title="Filter machines"
+                    aria-expanded={filtersOpen}
+                    onClick={() => setFiltersOpen(!filtersOpen)}
+                  >
+                    <SlidersHorizontal />
+                  </Button>
+                  <div
+                    className="flex rounded-md border border-input p-0.5"
+                    role="group"
+                    aria-label="Machine view"
+                  >
+                    <Button
+                      size="icon-sm"
+                      variant={cards ? "secondary" : "ghost"}
+                      aria-pressed={cards}
+                      aria-label="Card view"
+                      title="Card view"
+                      onClick={() => setView("cards")}
+                    >
+                      <LayoutGrid />
+                    </Button>
+                    <Button
+                      size="icon-sm"
+                      variant={!cards ? "secondary" : "ghost"}
+                      aria-pressed={!cards}
+                      aria-label="Table view"
+                      title="Table view"
+                      onClick={() => setView("table")}
+                    >
+                      <Table2 />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+              {filtersOpen && (
+                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                  {filters}
+                  <Button variant="ghost" size="sm" onClick={reset}>
+                    Reset filters
+                  </Button>
+                </div>
               )}
-            {filter(
-              "All states",
-              state,
-              docker
-                ? [
-                    "Issues",
-                    "Running",
-                    "healthy",
-                    "unhealthy",
-                    "none",
-                    "Unavailable",
-                  ]
-                : [
-                    "Issues",
-                    "online",
-                    "down",
-                    "partial",
-                    "stale",
-                    "missing",
-                    ...(storage ? ["Unavailable"] : []),
-                  ],
-              setState,
-            )}
-          </div>
-          <div className="text-xs text-muted-foreground">
-            {rows.length} results ·{" "}
-            {docker
-              ? `Docker reports from ${counts.reporting} of ${source.length} machines`
-              : storage
-                ? "Primary disk per machine · Host and guest capacities overlap"
-                : "Latest Beszel snapshot"}
-          </div>
-          <Table className="whitespace-nowrap text-xs tabular-nums">
-            <TableHeader>
-              <TableRow>
-                {["Machine", "Type", ...cols].map((c) => (
-                  <TableHead key={c}>{c}</TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>{rows}</TableBody>
-          </Table>
-          {!rows.length && (
-            <p className="text-center text-sm text-muted-foreground">
-              No matching readings
-            </p>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-2">
+                {searchInput}
+                {filters}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {results} results ·{" "}
+                {docker
+                  ? `Docker reports from ${counts.reporting} of ${source.length} machines`
+                  : "Primary disk per machine · Host and guest capacities overlap"}
+              </div>
+            </>
+          )}
+          {cards ? (
+            <MachineGrid machines={visible} alerts={machineAlerts} />
+          ) : (
+            <Table className="whitespace-nowrap text-xs tabular-nums">
+              <TableHeader>
+                <TableRow>
+                  {["Machine", "Type", ...cols].map((c) => (
+                    <TableHead key={c}>{c}</TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>{rows}</TableBody>
+            </Table>
+          )}
+          {!results && (
+            <div className="space-y-2 py-6 text-center text-sm text-muted-foreground">
+              <p>
+                {machineView
+                  ? source.length
+                    ? "No matching machines"
+                    : "No machines reported"
+                  : "No matching readings"}
+              </p>
+              {(filtered || search) && (
+                <Button variant="outline" size="sm" onClick={reset}>
+                  Clear filters
+                </Button>
+              )}
+            </div>
           )}
           {!!missing.length && (
             <div className="border-t pt-4 text-xs text-zinc-400">

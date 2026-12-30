@@ -13,6 +13,8 @@ Local shows uptime, CPU cores, memory, network interfaces, filesystems and proce
 3. Open http://localhost:3000 or your configured frontend origin. Sign in to use Local. For multiple machines, open **Settings → Beszel**, turn on the switch and enter the HTTPS base URL (for example `https://api-beszel.b-bsw.com`) and the raw token. Click **Test connection**, select the primary machine and **Save**.
 4. In the dashboard machine picker, choose **All machines** to compare readings or filter **Containers** and **Storage**. You can also use **View all machines** in Beszel settings after choosing a primary machine. Both shortcuts keep your saved primary machine. Use ⌘K or Ctrl+K to switch machines, edit layouts and open settings.
 
+**All machines** opens in card view. Select a card for Live, the bell for that machine’s active alerts, or the three-dot menu for Details, History and available Containers. Search by name or ID and filter by type or status. Switching between cards and the table keeps your filters.
+
 The default Live layout uses the same card order on Local, hosts, VMs and LXC guests. Beszel shows machine identity, sample status and the latest sample time in the top row. Open CPU, Memory, Network or Disk for history and Docker for the container list. Health and Ping measure the Monitor backend and appear on the primary dashboard. Saved custom layouts keep their order. Use **Edit layout → Reset → Save** to restore the default layout.
 
 To return to Local, turn off **Settings → Beszel** and click **Save**. This stops polling and retains the URL, token and primary machine in SQLite. A connection failure while Beszel is enabled keeps the dashboard in Beszel mode.

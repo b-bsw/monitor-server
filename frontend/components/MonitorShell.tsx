@@ -5,7 +5,7 @@ import { MachinePicker } from "./machines/MachinePicker";
 import { useMachines } from "./machines/MachineProvider";
 
 import { useMonitorNavigation } from "@/hooks/useMonitorNavigation";
-import Link from "next/link";
+import { DashboardLink } from "@/components/DashboardLink";
 import type { ComponentProps, ReactNode } from "react";
 import { Header } from "@/components/Header";
 type ShellProps = ComponentProps<typeof Header> & {
@@ -77,12 +77,12 @@ function MachineBar({ id, active }: { id: string; active: string }) {
               className="text-xs max-sm:px-2 pointer-coarse:min-h-11"
               key={name}
             >
-              <Link
+              <DashboardLink
                 aria-current={active === name ? "page" : undefined}
                 href={href}
               >
                 {name}
-              </Link>
+              </DashboardLink>
             </Button>
           ))}
         </div>
