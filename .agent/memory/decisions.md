@@ -7,6 +7,10 @@ metadata:
 
 # Design Decisions
 
+## Shared Live dashboard
+
+Use the same card components for local and remote readings. The Beszel machine strip replaces the Local uptime row with identity, machine status, sample freshness, time and Docker coverage. Only show backend Health and Ping on the primary dashboard, or in the overview when no primary is available. Prefer available snapshot data and omit unavailable hardware metrics. Keep dashboard navigation separate from choosing a saved primary in Settings.
+
 ## Optional Beszel
 
 New installations use a single Local dashboard without a machine picker. Keep saved Beszel connections enabled during upgrades and use an explicit switch in Settings to change sources. Retain credentials when disabled. A network failure must never substitute local readings for the selected remote machine. Keep the old SQLite history intact and isolate new Local history from Beszel samples.

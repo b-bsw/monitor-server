@@ -6,4 +6,4 @@
 - [Design Decisions](decisions.md) — durable reasoning and tradeoffs from sessions 1–9 and later architecture changes
 - [User Feedback](feedback.md) — established UI, tooling, and interaction preferences
 
-Start with Local on fresh installs. When Beszel is enabled, open its primary system or All machines at `/dashboard`. See [UI preferences](feedback.md) for the shared layout and [fleet setup](../../backend/docs/fleet.md) for snapshot configuration and migration. Earlier session notes are historical. Current code, configuration and the latest user instructions take precedence.
+Start with Local on fresh installs. When Beszel is enabled, open its primary system or All machines at `/dashboard`. Choosing All machines in the picker leaves the saved primary unchanged. See [UI preferences](feedback.md) for the shared layout and [fleet setup](../../backend/docs/fleet.md) for snapshot configuration and migration. Earlier session notes are historical. Current code, configuration and the latest user instructions take precedence.

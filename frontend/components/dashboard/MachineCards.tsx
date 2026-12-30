@@ -1,15 +1,28 @@
 "use client";
-import { LocalDashboard } from "./LocalDashboard";
+
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { LocalDashboard } from "./LocalDashboard";
 import { LiveLayout } from "./LiveLayout";
 import { HealthPanel } from "./HealthPanel";
 import { PingPanel } from "./PingPanel";
 import { PanelLabel } from "./PanelLabel";
+import { MachineStrip } from "./MachineStrip";
+import { DiskUsage } from "./DiskPanel";
+import { UsageReading } from "./UsageReading";
+import { TrafficReadings } from "./NetPanel";
+import { SystemHealthPanel } from "./SystemHealthPanel";
+import { healthScore, series, type HistoryPoint } from "./snapshot";
+import { live, problem } from "../fleet/inventory";
 import { useMachines } from "../machines/MachineProvider";
-import { status, type Machine } from "../machines/model";
-import { Ring } from "@/components/ui/Ring";
+import {
+  displayID,
+  machineName,
+  type Container,
+  type Machine,
+} from "../machines/model";
 import { Sparkline } from "@/components/ui/Sparkline";
-import { chartColors, usageLineColor } from "@/lib/chartColors";
+import { chartColors } from "@/lib/chartColors";
 import { formatBytes, formatBps } from "@/lib/format";
 import { useData } from "@/hooks/useData";
 import { Card } from "@/components/ui/card";
@@ -27,139 +40,314 @@ export function BackendChecks() {
     </div>
   );
 }
-type Point = { Time: number; Values: Record<string, { Avg: number }> };
-export function MachineCards({
-  machine: n,
-  tv = false,
-}: {
-  machine: Machine;
-  tv?: boolean;
-}) {
+
+type Props = { machine: Machine; tv?: boolean };
+
+export function MachineCards({ machine, tv }: Props) {
   const { overview } = useMachines();
-  if (n.Local)
+  if (machine.Local) {
+    const health = overview?.health ?? [];
     return (
       <LocalDashboard
-        metrics={n.Local}
-        health={overview?.health ?? []}
+        metrics={machine.Local}
+        health={health}
+        score={healthScore(machine, health)}
         tv={tv}
       />
     );
-  return <BeszelCards machine={n} tv={tv} />;
+  }
+  return <BeszelCards machine={machine} tv={tv} />;
 }
-function BeszelCards({
-  machine: n,
-  tv = false,
+
+function TrendStats({ values }: { values: number[] }) {
+  if (values.length < 2) return null;
+  const avg = values.reduce((a, b) => a + b, 0) / values.length;
+  return (
+    <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-white/[0.06] pt-3 text-xs tabular-nums text-zinc-400">
+      <span>
+        1h avg <span className="ml-1 text-zinc-200">{avg.toFixed(1)}%</span>
+      </span>
+      <span>
+        1h peak{" "}
+        <span className="ml-1 text-zinc-200">
+          {Math.max(...values).toFixed(1)}%
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function ContainerList({
+  containers,
+  href,
 }: {
-  machine: Machine;
-  tv?: boolean;
+  containers: Container[];
+  href: string;
 }) {
+  const issues = containers.filter(problem);
+  const rows = [...issues, ...containers.filter((c) => !problem(c))];
+  return (
+    <Link data-panel-trigger="" className="block min-w-0" href={href}>
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+        <PanelLabel panel="containers" className="mr-auto">
+          Docker
+        </PanelLabel>
+        {!!issues.length && (
+          <span className="text-red-400">
+            {issues.length} {issues.length === 1 ? "issue" : "issues"}
+          </span>
+        )}
+        <span className="tabular-nums">
+          {containers.length}{" "}
+          {containers.length === 1 ? "container" : "containers"}
+        </span>
+        <ArrowUpRight aria-hidden className="size-3.5" />
+      </div>
+      {!rows.length ? (
+        <p className="text-xs text-zinc-400">No containers</p>
+      ) : (
+        <div className="max-h-56 overflow-y-auto">
+          <div className="grid grid-cols-[minmax(0,1fr)_5rem] @min-[24rem]:grid-cols-[minmax(0,1fr)_4rem_6rem_6rem] items-center gap-x-2 gap-y-2 text-xs tabular-nums text-zinc-400">
+            <span>Container</span>
+            <span className="hidden text-right @min-[24rem]:block">CPU</span>
+            <span className="hidden text-right @min-[24rem]:block">Memory</span>
+            <span className="text-right">Status</span>
+            {rows.map((c) => (
+              <div key={c.name} className="contents">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span
+                    className={`size-1.5 shrink-0 rounded-full ${problem(c) ? "bg-red-500" : "bg-emerald-400"}`}
+                  />
+                  <span
+                    dir="auto"
+                    className="truncate text-sm text-zinc-300"
+                    title={c.name}
+                  >
+                    {c.name}
+                  </span>
+                </span>
+                <span className="hidden text-right @min-[24rem]:block">
+                  {c.cpu_percent == null ? "—" : c.cpu_percent.toFixed(1) + "%"}
+                </span>
+                <span className="hidden text-right @min-[24rem]:block">
+                  {c.memory_mib == null
+                    ? "—"
+                    : c.memory_mib.toFixed(1) + " MiB"}
+                </span>
+                <span
+                  title={c.status}
+                  className={`truncate text-right ${problem(c) ? "text-red-400" : "text-emerald-400"}`}
+                >
+                  {c.health === "unhealthy"
+                    ? "unhealthy"
+                    : problem(c)
+                      ? c.status
+                      : "up"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </Link>
+  );
+}
+
+function BeszelCards({ machine: n, tv }: Props) {
   const { overview, primary } = useMachines();
-  const { data } = useData<Point[]>(
+  const { data = [] } = useData<HistoryPoint[]>(
     "/api/nodes/" + n.ID + "/history?hours=1",
     30000,
   );
   const v = n.Values;
-  const base = "/dashboard?node=" + n.ID;
-  function spark(metric: string, color: string, max?: number) {
-    const points = (data ?? [])
-      .filter((p) => p.Time !== n.Updated && p.Values[metric])
-      .map((p) => p.Values[metric].Avg);
-    if (v[metric] != null) points.push(v[metric]);
-    return (
-      <Sparkline data={points} color={color} height={32} maxOverride={max} />
-    );
-  }
-  function reading(
-    panel: "cpu" | "memory" | "disk",
-    key: string,
-    detail?: string,
-  ) {
-    const value = v[key];
-    if (value == null && !detail) return;
-    return (
-      <Link
-        data-panel-trigger=""
-        className="flex h-full items-center gap-4"
-        href={base + "&tab=History&metric=" + key}
-      >
-        {value != null && <Ring value={value} size={52} stroke={4} />}
-        <div className="min-w-0 flex-1">
-          <PanelLabel panel={panel} />
-          <div
-            className={`text-2xl font-semibold tabular-nums ${value > 90 ? "text-red-400" : value > 75 ? "text-yellow-400" : "text-white"}`}
-          >
-            {value == null ? "—" : value.toFixed(1) + "%"}
-          </div>
-          {detail && <div className="text-xs text-zinc-400">{detail}</div>}
-          {spark(
-            key,
-            panel === "disk" ? chartColors.cyan : usageLineColor(panel, value),
-            100,
-          )}
-        </div>
-      </Link>
-    );
-  }
+  const base = "/dashboard?node=" + encodeURIComponent(n.ID);
+  const history = (key: string) =>
+    base + "&tab=History&metric=" + encodeURIComponent(key);
+  const points = (key: string) => series(n, data, key);
   const sensors = Object.entries(n.Temperatures ?? {}).filter(
     ([, x]) => x != null,
   );
   const containers = n.Docker.containers;
   const primaryHere = primary === n.ID;
-  const rx = v["RX B/s"],
-    tx = v["TX B/s"];
-  const capacity = (
-    name: string,
-    unit: string,
-    format: (x: number) => string,
-  ) => {
-    const used = v[name + " used " + unit],
-      total = v[name + " total " + unit];
-    return used == null && total == null
-      ? undefined
-      : [used, total].map((x) => (x == null ? "—" : format(x))).join(" / ");
-  };
+  const health = primaryHere ? (overview?.health ?? []) : [];
+  const rx = v["RX B/s"];
+  const tx = v["TX B/s"];
+  const uploads = points("TX B/s");
+  const downloads = points("RX B/s");
+  const diskHistory = points("Disk");
+  const gib = (x?: number) => (x == null ? "—" : Number(x.toFixed(2)) + " GiB");
+  function usage(key: "CPU" | "RAM") {
+    const ram = key === "RAM";
+    const total = ram ? v["RAM total bytes"] : undefined;
+    const used = ram ? v["RAM used bytes"] : undefined;
+    if (v[key] == null && used == null && total == null) return;
+    const values = points(key);
+    return (
+      <Link
+        data-panel-trigger=""
+        className="flex h-full flex-col justify-between"
+        href={history(
+          v[key] == null
+            ? used != null
+              ? "RAM used bytes"
+              : "RAM total bytes"
+            : key,
+        )}
+      >
+        <UsageReading
+          panel={ram ? "memory" : "cpu"}
+          percent={v[key]}
+          history={values}
+          detail={total != null ? formatBytes(total) : undefined}
+          used={used != null ? formatBytes(used) : undefined}
+        />
+        <TrendStats values={values} />
+      </Link>
+    );
+  }
   return (
     <>
-      <div className="mb-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">{n.Name}</span>
-        {n.Kind} · {status(n)} ·{" "}
-        {n.Updated ? new Date(n.Updated * 1000).toLocaleString() : "No sample"}
-      </div>
+      {!tv && <h1 className="sr-only">{n.Name} · Live</h1>}
+      {!live(n) && (
+        <p role="status" className="mb-3 text-xs text-amber-400">
+          {n.Status === "down" ? "Machine down" : "No current readings"} ·{" "}
+          <Link
+            href={base + "&tab=History"}
+            className="underline underline-offset-4"
+          >
+            View history
+          </Link>
+        </p>
+      )}
       <LiveLayout
         machineId={n.ID}
         tv={tv}
-        cpu={reading("cpu", "CPU")}
-        memory={reading(
-          "memory",
-          "RAM",
-          capacity("RAM", "bytes", (x) => formatBytes(x)),
-        )}
-        disk={reading(
-          "disk",
-          "Disk",
-          capacity("Disk", "GiB", (x) => x.toFixed(2) + " GiB"),
-        )}
+        machine={
+          <Link
+            data-panel-trigger=""
+            href={base + "&tab=Summary"}
+            aria-label={"Details for " + n.Name}
+          >
+            <MachineStrip
+              fields={[
+                { label: "Type", value: displayID(n) },
+                {
+                  label: "Status",
+                  value:
+                    n.Status === "up"
+                      ? "Online"
+                      : n.Status === "down"
+                        ? "Down"
+                        : n.Status,
+                },
+                {
+                  label: "Sample",
+                  value: n.State.charAt(0).toUpperCase() + n.State.slice(1),
+                },
+                {
+                  label: "Last sample",
+                  value: n.Updated
+                    ? new Date(n.Updated * 1000).toLocaleString()
+                    : "—",
+                },
+                {
+                  label: "Docker",
+                  value: containers
+                    ? containers.length +
+                      (containers.length === 1 ? " container" : " containers") +
+                      (n.Docker.state === "partial" ? " · partial" : "")
+                    : n.Docker.state === "not_reported"
+                      ? "Not reported"
+                      : n.Docker.state,
+                },
+              ]}
+            >
+              <PanelLabel panel="machine" className="mb-1">
+                {primaryHere ? "Primary machine" : "Machine"}
+              </PanelLabel>
+              <div
+                dir="auto"
+                className="truncate text-base font-semibold"
+                title={n.Name}
+              >
+                {machineName(n)}
+              </div>
+            </MachineStrip>
+          </Link>
+        }
+        cpu={usage("CPU")}
+        memory={usage("RAM")}
         network={
           rx != null || tx != null ? (
             <Link
               data-panel-trigger=""
-              href={
-                base +
-                "&tab=History&metric=" +
-                (rx != null ? "RX" : "TX") +
-                "%20B%2Fs"
-              }
+              className="flex h-full flex-col"
+              href={history(rx != null ? "RX B/s" : "TX B/s")}
             >
-              <PanelLabel panel="network" />
-              <div className="mt-2 grid grid-cols-2 gap-3 text-sm tabular-nums">
-                <div className="text-emerald-400">
-                  ↓ {formatBps(rx)}
-                  {spark("RX B/s", chartColors.green)}
+              <PanelLabel panel="network" className="mb-3">
+                Network
+              </PanelLabel>
+              <TrafficReadings
+                send={tx}
+                recv={rx}
+                sendHist={uploads}
+                recvHist={downloads}
+              />
+              {(uploads.length > 1 || downloads.length > 1) && (
+                <div className="mt-auto flex flex-wrap justify-between gap-1 border-t border-white/[0.06] pt-3 text-xs tabular-nums text-zinc-400">
+                  <span>1h peak</span>
+                  <span className="text-green-500">
+                    ↑{" "}
+                    {uploads.length > 1 ? formatBps(Math.max(...uploads)) : "—"}
+                  </span>
+                  <span className="text-blue-400">
+                    ↓{" "}
+                    {downloads.length > 1
+                      ? formatBps(Math.max(...downloads))
+                      : "—"}
+                  </span>
                 </div>
-                <div className="text-blue-400">
-                  ↑ {formatBps(tx)}
-                  {spark("TX B/s", chartColors.blue)}
-                </div>
+              )}
+            </Link>
+          ) : undefined
+        }
+        disk={
+          v.Disk != null ||
+          v["Disk used GiB"] != null ||
+          v["Disk total GiB"] != null ? (
+            <Link
+              data-panel-trigger=""
+              className="flex h-full flex-col"
+              href={history(
+                v.Disk != null
+                  ? "Disk"
+                  : v["Disk used GiB"] != null
+                    ? "Disk used GiB"
+                    : "Disk total GiB",
+              )}
+            >
+              <PanelLabel panel="disk" className="mb-3" />
+              <div className="grid flex-1 content-start gap-4 @min-[48rem]:grid-cols-[1fr_2fr] @min-[48rem]:gap-8">
+                <DiskUsage
+                  name="Primary disk"
+                  percent={v.Disk}
+                  used={gib(v["Disk used GiB"])}
+                  total={gib(v["Disk total GiB"])}
+                />
+                {diskHistory.length > 1 && (
+                  <div className="min-w-0">
+                    <Sparkline
+                      data={diskHistory}
+                      color={chartColors.blue}
+                      height={44}
+                      maxOverride={100}
+                    />
+                    <div className="mt-1 flex justify-between text-xs text-muted-foreground">
+                      <span>Last hour</span>
+                      <span>Latest sample</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </Link>
           ) : undefined
@@ -183,44 +371,15 @@ function BeszelCards({
         }
         containers={
           containers ? (
-            <Link data-panel-trigger="" href={base + "&tab=Containers"}>
-              <PanelLabel panel="containers">
-                Docker · {containers.length} · {n.Docker.state}
-              </PanelLabel>
-              <ul className="mt-3 grid max-h-56 gap-2 overflow-y-auto text-xs">
-                {containers.map((c) => (
-                  <li key={c.name} className="flex justify-between gap-2">
-                    <span className="truncate">{c.name}</span>
-                    <span
-                      className={
-                        c.health === "unhealthy"
-                          ? "text-red-400"
-                          : "text-zinc-400"
-                      }
-                    >
-                      {c.health === "unhealthy" ? c.health : c.status}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Link>
+            <ContainerList
+              containers={containers}
+              href={base + "&tab=Containers"}
+            />
           ) : undefined
         }
-        health={
-          primaryHere ? (
-            <HealthPanel health={overview?.health ?? []} />
-          ) : undefined
-        }
+        health={primaryHere ? <HealthPanel health={health} /> : undefined}
         ping={primaryHere ? <PingPanel /> : undefined}
-        footer={
-          <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400">
-            <PanelLabel panel="footer" />
-            Beszel · {n.State} · Docker {n.Docker.state}
-            <Link className="ml-auto text-white" href={base + "&tab=Summary"}>
-              Details →
-            </Link>
-          </div>
-        }
+        footer={<SystemHealthPanel score={healthScore(n, health)} />}
       />
     </>
   );

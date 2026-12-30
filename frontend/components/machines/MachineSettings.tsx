@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Server } from "lucide-react";
+import Link from "next/link";
+import { LayoutGrid, Server } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { apiFetch } from "@/lib/auth";
 import { useData } from "@/hooks/useData";
+import { useMachines } from "./MachineProvider";
 
 type Choice = { id: string; name: string };
 type Connection = {
@@ -27,6 +29,7 @@ type Connection = {
 const path = "/api/settings/beszel";
 export function MachineSettings() {
   const { data, error } = useData<Connection>(path, 6000);
+  const { overview } = useMachines();
   const [draft, setDraft] = useState<{
     enabled: boolean;
     url: string;
@@ -176,10 +179,20 @@ export function MachineSettings() {
               </Select>
             </div>
           </fieldset>
-          <p className="text-xs text-muted-foreground">
-            The primary machine opens by default and shows Health and Ping from
-            the Monitor backend.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">
+              The primary machine opens by default and shows Health and Ping
+              from the Monitor backend.
+            </p>
+            {current.primary && overview?.configured && (
+              <Button asChild size="sm" variant="outline">
+                <Link href="/dashboard?view=all">
+                  <LayoutGrid />
+                  View all machines
+                </Link>
+              </Button>
+            )}
+          </div>
         </>
       )}
       {!current.enabled && (

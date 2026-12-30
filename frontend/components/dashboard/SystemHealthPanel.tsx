@@ -1,44 +1,5 @@
 import { PanelLabel } from "./PanelLabel";
-import type { MetricsResponse, HealthResult } from "@/types";
-
-function computeHealthScore(
-  metrics: MetricsResponse,
-  health: HealthResult[],
-): number | null {
-  const scores: number[] = [];
-
-  if (!metrics.errors?.cpu) scores.push(100 - metrics.cpu.usage_percent);
-  if (!metrics.errors?.ram) scores.push(100 - metrics.ram.used_percent);
-
-  if (!metrics.errors?.disk && metrics.disks?.length) {
-    const worst = Math.max(...metrics.disks.map((d) => d.used_percent));
-    scores.push(100 - worst);
-  }
-
-  const containers = metrics.containers ?? [];
-  if (containers.length) {
-    const running = containers.filter((c) => c.running).length;
-    scores.push((running / containers.length) * 100);
-  }
-
-  if (health.length) {
-    const healthy = health.filter((h) => h.healthy).length;
-    scores.push((healthy / health.length) * 100);
-  }
-
-  if (!scores.length) return null;
-  const avg = scores.reduce((s, v) => s + v, 0) / scores.length;
-  return Math.max(0, Math.min(100, avg));
-}
-
-export function SystemHealthPanel({
-  metrics,
-  health,
-}: {
-  metrics: MetricsResponse;
-  health: HealthResult[];
-}) {
-  const score = computeHealthScore(metrics, health);
+export function SystemHealthPanel({ score }: { score: number | null }) {
   if (score === null)
     return <PanelLabel panel="footer">System Health · unavailable</PanelLabel>;
   const filledSegments = Math.round(score / 10);

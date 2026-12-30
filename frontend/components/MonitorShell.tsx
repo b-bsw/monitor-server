@@ -30,6 +30,7 @@ function MachineBar({ id, active }: { id: string; active: string }) {
     );
   };
   const machine = "/dashboard?node=" + encodeURIComponent(current?.ID ?? "");
+  const allMachines = machine + "&view=all";
   const links = [
     ...(current
       ? [
@@ -41,7 +42,7 @@ function MachineBar({ id, active }: { id: string; active: string }) {
             : []),
         ]
       : []),
-    ...(overview?.configured ? [["All machines", machine + "&view=all"]] : []),
+    ...(overview?.configured ? [["All machines", allMachines]] : []),
     ["Alerts", machine + "&view=all&tab=Alerts"],
   ];
   return (
@@ -61,6 +62,8 @@ function MachineBar({ id, active }: { id: string; active: string }) {
               active === "Settings" ? "Select machine" : "All machines"
             }
             onChange={select}
+            onAllMachines={() => navigate(allMachines)}
+            allSelected={active === "All machines"}
           />
         )}
         <div

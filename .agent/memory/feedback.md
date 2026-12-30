@@ -8,7 +8,7 @@ metadata:
 # User Feedback
 
 ## Standalone dashboard
-Preserve the original single-machine dashboard for standalone Linux installations. Beszel is optional. Hide multi-machine navigation when it is disabled.
+Preserve the original single-machine dashboard for standalone Linux installations. Beszel is optional. Hide multi-machine navigation when it is disabled. Match the standalone card styling and row order across Linux, Host, VM and LXC dashboards. Keep All machines available after a primary machine is selected.
 
 ## Use bun instead of npm/npx
 Always use `bun` / `bunx` for frontend package management and scripts.

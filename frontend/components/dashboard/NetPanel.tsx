@@ -64,32 +64,12 @@ function Traffic({
           Network · {links.length === 1 ? links[0].interface : "Physical links"}
         </span>
       </PanelLabel>
-      <div className="grid grid-cols-2 @max-[13rem]:grid-cols-1 gap-4 mb-3 compact:[&_svg]:h-[34px] compact:[&_svg]:mt-1.5">
-        <div>
-          <div className="text-xs text-zinc-400 mb-0.5">↑ Upload</div>
-          <div className="text-lg compact:text-base font-semibold text-white tabular-nums">
-            {formatBps(total.send)}
-          </div>
-          <Sparkline
-            data={sendHist}
-            width={100}
-            height={18}
-            color={chartColors.green}
-          />
-        </div>
-        <div>
-          <div className="text-xs text-zinc-400 mb-0.5">↓ Download</div>
-          <div className="text-lg compact:text-base font-semibold text-white tabular-nums">
-            {formatBps(total.recv)}
-          </div>
-          <Sparkline
-            data={recvHist}
-            width={100}
-            height={18}
-            color={chartColors.blue}
-          />
-        </div>
-      </div>
+      <TrafficReadings
+        send={total.send}
+        recv={total.recv}
+        sendHist={sendHist}
+        recvHist={recvHist}
+      />
       {network.length > 0 && (
         <div className="space-y-1 pt-2 border-t border-white/5">
           {network.slice(0, 5).map((n) => (
@@ -111,6 +91,47 @@ function Traffic({
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+export function TrafficReadings({
+  send,
+  recv,
+  sendHist,
+  recvHist,
+}: {
+  send?: number;
+  recv?: number;
+  sendHist: number[];
+  recvHist: number[];
+}) {
+  return (
+    <div className="grid grid-cols-2 @max-[13rem]:grid-cols-1 gap-4 mb-3 compact:[&_svg]:h-[34px] compact:[&_svg]:mt-1.5">
+      <div>
+        <div className="text-xs text-zinc-400 mb-0.5">↑ Upload</div>
+        <div className="text-lg compact:text-base font-semibold text-white tabular-nums">
+          {send == null ? "—" : formatBps(send)}
+        </div>
+        <Sparkline
+          data={sendHist}
+          width={100}
+          height={18}
+          color={chartColors.green}
+        />
+      </div>
+      <div>
+        <div className="text-xs text-zinc-400 mb-0.5">↓ Download</div>
+        <div className="text-lg compact:text-base font-semibold text-white tabular-nums">
+          {recv == null ? "—" : formatBps(recv)}
+        </div>
+        <Sparkline
+          data={recvHist}
+          width={100}
+          height={18}
+          color={chartColors.blue}
+        />
+      </div>
     </div>
   );
 }

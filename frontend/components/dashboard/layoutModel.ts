@@ -8,6 +8,7 @@ export const widths = {
 export type Span = keyof typeof widths;
 export const names = {
   uptime: "Uptime",
+  machine: "Machine",
   processes: "Processes",
   cpu: "CPU",
   memory: "Memory",
@@ -29,6 +30,7 @@ export type LayoutView = {
 };
 const legacySpans: Record<PanelId, Span> = {
   uptime: 12,
+  machine: 12,
   processes: 8,
   cpu: 6,
   memory: 6,
@@ -52,10 +54,10 @@ const partners: Partial<Record<PanelId, PanelId>> = {
 };
 // Each group fills a row independently when a host lacks data or a panel is hidden.
 const liveRows: PanelId[][] = [
-  ["uptime"],
+  ["uptime", "machine"],
   ["cpu", "memory", "network", "power"],
+  ["disk", "health", "ping"],
   ["processes", "temperature", "containers"],
-  ["health", "disk", "ping"],
   ["footer"],
 ];
 
@@ -72,7 +74,9 @@ function liveSpan(id: PanelId, count: number, size: Screen): Span {
 
 function builtins(local: boolean, tv: boolean) {
   const allowed = (id: PanelId) =>
-    local ? id !== "temperature" : id !== "processes" && id !== "uptime";
+    local
+      ? id !== "temperature" && id !== "machine"
+      : id !== "processes" && id !== "uptime" && (!tv || id !== "machine");
   if (tv)
     return (Object.keys(legacySpans) as PanelId[])
       .filter(allowed)
@@ -98,6 +102,14 @@ export function cardsOf(
   const saved = (view?.settings?.cards ?? []).filter((c) =>
     base.some((b) => b.id === c.id),
   );
+  // A new identity strip belongs above existing machine layouts. Leave the
+  // positions, widths and hidden state of every saved card untouched.
+  if (
+    base[0]?.id === "machine" &&
+    saved.length &&
+    !saved.some((c) => c.id === "machine")
+  )
+    saved.unshift(base[0]);
   const missing = base.filter((c) => !saved.some((s) => s.id === c.id));
   // Keep the summary last when upgrading a saved layout that ends with it.
   if (saved.at(-1)?.id === "footer") {
@@ -149,16 +161,35 @@ function arrangeLive(visible: LayoutCard[], size: Screen) {
   const result: { id: PanelId; span: Span; row: number; hidden: boolean }[] =
     [];
   let row = 0;
-  for (const group of liveRows) {
-    const ids = group.filter((id) => visible.some((c) => c.id === id));
+  const panels = new Set(visible.map((c) => c.id));
+  const [identity, readings, checks, inventory, summary] = liveRows.map(
+    (group) => group.filter((id) => panels.has(id)),
+  );
+  // On guests with no backend checks, keep the disk and the only reported
+  // inventory panel side by side. Custom layouts bypass this grouping.
+  const pair =
+    checks.length === 1 &&
+    checks[0] === "disk" &&
+    inventory.length === 1 &&
+    inventory[0] !== "processes";
+  const rows = pair
+    ? [identity, readings, [...checks, ...inventory], summary]
+    : [identity, readings, checks, inventory, summary];
+  for (const ids of rows) {
     // Split four readings into two pairs at laptop widths.
     const perRow = ids.length === 4 && limit === 3 ? 2 : limit;
     for (let start = 0; start < ids.length; start += perRow) {
       const cells = ids.slice(start, start + perRow);
+      const pairedDisk = pair && cells[0] === "disk" && limit >= 3;
       for (const id of cells) {
+        const span = pairedDisk
+          ? id === "disk"
+            ? 4
+            : 8
+          : liveSpan(id, cells.length, size);
         result.push({
           id,
-          span: liveSpan(id, cells.length, size),
+          span,
           row,
           hidden: false,
         });

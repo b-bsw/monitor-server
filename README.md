@@ -11,7 +11,9 @@ Local shows uptime, CPU cores, memory, network interfaces, filesystems and proce
 1. For a new installation, copy `.env.example` to `.env`. Set a strong `PASSCODE`, a random `JWT_SECRET` of at least 32 bytes and the exact public `FRONTEND_ORIGIN`.
 2. Run `docker compose up -d` from the repository root. This pulls the latest released backend and frontend from GHCR. The backend stores its database and passkeys in `./backend/data`. The frontend waits for backend readiness even before Beszel is configured.
 3. Open http://localhost:3000 or your configured frontend origin. Sign in to use Local. For multiple machines, open **Settings → Beszel**, turn on the switch and enter the HTTPS base URL (for example `https://api-beszel.b-bsw.com`) and the raw token. Click **Test connection**, select the primary machine and **Save**.
-4. With Beszel enabled, use **All machines** to compare readings or filter **Containers** and **Storage**. Use ⌘K or Ctrl+K to switch machines, edit layouts and open settings.
+4. In the dashboard machine picker, choose **All machines** to compare readings or filter **Containers** and **Storage**. You can also use **View all machines** in Beszel settings after choosing a primary machine. Both shortcuts keep your saved primary machine. Use ⌘K or Ctrl+K to switch machines, edit layouts and open settings.
+
+The default Live layout uses the same card order on Local, hosts, VMs and LXC guests. Beszel shows machine identity, sample status and the latest sample time in the top row. Open CPU, Memory, Network or Disk for history and Docker for the container list. Health and Ping measure the Monitor backend and appear on the primary dashboard. Saved custom layouts keep their order. Use **Edit layout → Reset → Save** to restore the default layout.
 
 To return to Local, turn off **Settings → Beszel** and click **Save**. This stops polling and retains the URL, token and primary machine in SQLite. A connection failure while Beszel is enabled keeps the dashboard in Beszel mode.
 

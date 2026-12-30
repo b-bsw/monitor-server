@@ -51,22 +51,23 @@ test("Power starts visible on the dashboard and respects saved visibility", () =
     )?.hidden,
   ).toBe(false);
 });
-test("compact Live groups the host, readings, workloads and checks", () => {
+test("Live shows machine identity, readings, checks, workloads and health", () => {
   const grid = arrange(defaults, available, "wide");
   expect(grid.map((c) => c.id)).toEqual([
+    "machine",
     "cpu",
     "memory",
     "network",
     "power",
+    "disk",
+    "health",
+    "ping",
     "temperature",
     "containers",
-    "health",
-    "disk",
-    "ping",
     "footer",
   ]);
-  expect(grid.map((c) => c.row)).toEqual([0, 0, 0, 0, 1, 1, 2, 2, 2, 3]);
-  expect(grid.map((c) => c.span)).toEqual([3, 3, 3, 3, 8, 4, 4, 4, 4, 12]);
+  expect(grid.map((c) => c.row)).toEqual([0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 4]);
+  expect(grid.map((c) => c.span)).toEqual([12, 3, 3, 3, 3, 4, 4, 4, 8, 4, 12]);
   expect(
     arrange(defaults, available, "phone").every((c) => c.span === 12),
   ).toBe(true);
@@ -74,6 +75,7 @@ test("compact Live groups the host, readings, workloads and checks", () => {
 
 test("Live fills each row across sizes and when guests lack panels", () => {
   const guest = new Set([
+    "machine",
     "cpu",
     "memory",
     "network",
@@ -90,7 +92,7 @@ test("Live fills each row across sizes and when guests lack panels", () => {
     }
   }
   const laptop = arrange(defaults, available, "desktop");
-  expect(laptop.slice(0, 4).map((c) => c.span)).toEqual([6, 6, 6, 6]);
+  expect(laptop.slice(1, 5).map((c) => c.span)).toEqual([6, 6, 6, 6]);
 });
 
 test("TV and saved legacy profiles keep their own layout", () => {
@@ -100,9 +102,10 @@ test("TV and saved legacy profiles keep their own layout", () => {
   ]);
   const legacy = tv.map((c) => ({ ...c, hidden: false }));
   const saved = cardsOf({ settings: { cards: legacy } });
-  expect(saved).toEqual(legacy);
+  expect(saved[0].id).toBe("machine");
+  expect(saved.slice(1)).toEqual(legacy);
   expect(arrange(saved, available, "wide").map((c) => c.row)).toEqual([
-    0, 0, 1, 1, 2, 2, 3, 3, 4, 5,
+    0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6,
   ]);
 });
 
@@ -124,14 +127,15 @@ test("custom order and hidden cards survive fallback for new panels", () => {
     },
   });
   const grid = arrange(cards, available, "wide");
-  expect(grid.slice(0, 3).map((c) => [c.id, c.row])).toEqual([
-    ["disk", 0],
-    ["cpu", 0],
-    ["network", 1],
+  expect(grid.slice(0, 4).map((c) => [c.id, c.row])).toEqual([
+    ["machine", 0],
+    ["disk", 1],
+    ["cpu", 1],
+    ["network", 2],
   ]);
   expect(grid.some((c) => c.id === "memory")).toBe(false);
   expect(cards).toHaveLength(defaults.length);
-  expect(cards[0].hidden).toBe(true);
+  expect(cards[1].hidden).toBe(true);
 });
 test("profile and scope are independent", () => {
   expect(layoutPath("tv")).toBe("/api/settings/dashboard/tv");
@@ -147,11 +151,11 @@ test("Local restores the standalone cards without adding them to Beszel", () => 
     "memory",
     "network",
     "power",
+    "disk",
+    "health",
+    "ping",
     "processes",
     "containers",
-    "health",
-    "disk",
-    "ping",
     "footer",
   ]);
   expect(defaults.some((c) => c.id === "uptime" || c.id === "processes")).toBe(
@@ -162,4 +166,33 @@ test("Local restores the standalone cards without adding them to Beszel", () => 
   expect(
     arrange(local, visible, "wide").find((c) => c.id === "processes").span,
   ).toBe(12);
+});
+
+test("guest disk shares the row with Docker or temperature when checks are absent", () => {
+  for (const sibling of ["containers", "temperature"]) {
+    const visible = new Set(["machine", "disk", sibling, "footer"]);
+    for (const size of ["wide", "desktop", "medium", "tablet", "phone"]) {
+      const rows = arrange(defaults, visible, size);
+      const [disk, other] = rows.slice(1, 3);
+      expect(disk.id).toBe("disk");
+      expect(other.id).toBe(sibling);
+      expect(disk.row === other.row).toBe(size !== "phone");
+      expect(disk.span + other.span).toBe(size === "phone" ? 24 : 12);
+    }
+  }
+});
+
+test("an older custom layout gains a single machine card and keeps saved choices", () => {
+  const original = defaults
+    .filter((card) => card.id !== "machine")
+    .reverse()
+    .map((card) => ({ ...card, hidden: card.id === "power" }));
+  const updated = cardsOf({ settings: { cards: original } });
+  expect(updated[0].id).toBe("machine");
+  expect(updated.slice(1)).toEqual(original);
+  const hidden = updated.map((card) => ({
+    ...card,
+    hidden: card.id === "machine",
+  }));
+  expect(cardsOf({ settings: { cards: hidden } })).toEqual(hidden);
 });

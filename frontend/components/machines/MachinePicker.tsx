@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   Monitor,
+  LayoutGrid,
   Server,
   ServerCog,
 } from "lucide-react";
@@ -68,6 +69,8 @@ type Props = {
   className?: string;
   disabled?: boolean;
   allowNone?: boolean;
+  onAllMachines?: () => void;
+  allSelected?: boolean;
   id?: string;
 };
 
@@ -80,6 +83,8 @@ export function MachinePicker({
   className,
   disabled,
   allowNone,
+  onAllMachines,
+  allSelected,
   id,
 }: Props) {
   const descriptionId = useId();
@@ -162,9 +167,9 @@ export function MachinePicker({
         >
           <Command
             loop
-            defaultValue={current?.ID}
+            defaultValue={onAllMachines ? undefined : current?.ID}
             label={label}
-            className="h-auto backdrop-blur-lg backdrop-saturate-0 supports-backdrop-filter:bg-black/5 max-h-(--radix-popover-content-available-height"
+            className="h-auto backdrop-blur-lg backdrop-saturate-0 supports-backdrop-filter:bg-black/5 max-h-(--radix-popover-content-available-height)"
             filter={(id, query, keywords) => {
               const text = [id, ...(keywords ?? [])].join(" ").toLowerCase();
               return query
@@ -179,6 +184,27 @@ export function MachinePicker({
             <CommandInput placeholder="Search name, ID or type…" />
             <CommandList className="min-h-0 max-h-[min(36rem,70dvh)] p-1">
               <CommandEmpty>No matching machines.</CommandEmpty>
+              {onAllMachines && (
+                <CommandItem
+                  value="All machines"
+                  keywords={["fleet", "overview", "ทุกเครื่อง"]}
+                  onSelect={() => {
+                    setOpen(false);
+                    onAllMachines();
+                  }}
+                  className="min-h-10 cursor-pointer gap-2 rounded-md px-2 py-2"
+                >
+                  <LayoutGrid aria-hidden />
+                  <span className="flex-1">All machines</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {machines.length}
+                  </span>
+                  <Check
+                    aria-hidden
+                    className={cn("size-3.5", !allSelected && "invisible")}
+                  />
+                </CommandItem>
+              )}
               {allowNone && (
                 <CommandItem
                   value="No link"

@@ -49,6 +49,7 @@ type Panels = {
   cpu?: ReactNode;
   memory?: ReactNode;
   uptime?: ReactNode;
+  machine?: ReactNode;
   network?: ReactNode;
   interfaces?: NetworkInfo[];
   disk?: ReactNode;

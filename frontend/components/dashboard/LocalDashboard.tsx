@@ -15,10 +15,12 @@ import { SystemHealthPanel } from "@/components/dashboard/SystemHealthPanel";
 
 export function LocalDashboard({
   metrics,
+  score,
   health,
   tv,
 }: {
   metrics: MetricsResponse;
+  score: number | null;
   health: HealthResult[];
   tv?: boolean;
 }) {
@@ -91,7 +93,7 @@ export function LocalDashboard({
             <ProcessesPanel processes={processes} />
           )
         }
-        footer={<SystemHealthPanel metrics={metrics} health={health} />}
+        footer={<SystemHealthPanel score={score} />}
       />
     </>
   );

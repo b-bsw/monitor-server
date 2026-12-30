@@ -1,5 +1,9 @@
 # Monitor Server roadmap
 
+## Shared Local and Beszel dashboard — Completed
+
+Local and snapshot views share resource cards and row order. The machine picker and Beszel settings provide direct access to All machines, preserving the stored primary. Verified all nine demo systems at four widths, TV, drill-down, layout reset and settings persistence in an isolated Compose project using simulated snapshots. Frontend unit tests, type checks, lint and production build passed.
+
 ## Standalone dashboard — Completed
 
 New installations open Local. The optional Beszel switch preserves saved credentials. Verified the mode switch, failed connection handling, layout save and reset, History, Alerts, TV and desktop and mobile views in an isolated Compose stack. Backend tests, race detection, vet, Linux amd64 and arm64 builds, frontend tests, type checks, lint and the production build passed.
