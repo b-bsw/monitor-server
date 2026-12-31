@@ -10,14 +10,19 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// View contains an immutable snapshot. Only replace it on a successful poll.
+// View holds immutable responses. Failed requests never refresh their timestamps.
 type View struct {
-	Enabled  bool     `json:"enabled"`
-	Snapshot Snapshot `json:"-"`
-	URL      string   `json:"url"`
-	Primary  string   `json:"primary"`
-	Error    string   `json:"error"`
-	Last     int64    `json:"last_success"`
+	Enabled     bool     `json:"enabled"`
+	Snapshot    Snapshot `json:"-"`
+	Live        Snapshot `json:"-"`
+	LiveSource  string   `json:"live_source"`
+	LiveLast    int64    `json:"live_last_success"`
+	LiveError   string   `json:"live_error"`
+	StreamError string   `json:"-"`
+	URL         string   `json:"url"`
+	Primary     string   `json:"primary"`
+	Error       string   `json:"error"`
+	Last        int64    `json:"last_success"`
 }
 
 type Service struct {
@@ -125,29 +130,43 @@ func (s *Service) settings(c *gin.Context) {
 		}
 	}
 	v := s.Read()
-	c.JSON(200, gin.H{"enabled": v.Enabled, "url": v.URL, "primary": v.Primary, "last_success": v.Last, "error": v.Error, "systems": choices(v.Snapshot)})
+	c.JSON(200, gin.H{"enabled": v.Enabled, "url": v.URL, "primary": v.Primary, "last_success": v.Last, "error": v.Error, "systems": choices(v.Snapshot, v.Live), "live_source": v.Source(time.Now()), "live_last_success": v.LiveLast, "live_error": v.LiveError})
 }
-func choices(s Snapshot) []gin.H {
-	out := make([]gin.H, 0, len(s.Systems))
-	for _, n := range s.Systems {
-		out = append(out, gin.H{"id": n.ID, "name": n.Name})
+func choices(snapshots ...Snapshot) []gin.H {
+	out := make([]gin.H, 0)
+	seen := map[string]bool{}
+	for _, s := range snapshots {
+		for _, n := range s.Systems {
+			if !seen[n.ID] {
+				out = append(out, gin.H{"id": n.ID, "name": n.Name})
+				seen[n.ID] = true
+			}
+		}
 	}
 	return out
 }
 
+// Source describes the current transport. Individual machines can fall back
+// independently when their samples are missing or expire before the feed.
+func (v View) Source(now time.Time) string {
+	if v.LiveSource != "" && now.Sub(v.Live.Generated).Abs() <= time.Duration(v.Live.TTL)*time.Second {
+		return v.LiveSource
+	}
+	if v.Last != 0 && now.Sub(v.Snapshot.Generated).Abs() <= time.Duration(v.Snapshot.TTL)*time.Second {
+		return "snapshot"
+	}
+	return "stale"
+}
+
 func (s *Service) Run(ctx context.Context, onSample func(View)) {
-	var next time.Time
-	for {
-		if delay := time.Until(next); delay > 0 {
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(delay):
-			}
-		}
+	for ctx.Err() == nil {
 		s.mu.RLock()
-		cfg := s.cfg
-		enabled := s.view.Enabled
+		// A pending wake for the configuration we just read is already handled.
+		select {
+		case <-s.wake:
+		default:
+		}
+		cfg, enabled := s.cfg, s.view.Enabled
 		s.mu.RUnlock()
 		if !enabled {
 			select {
@@ -157,27 +176,112 @@ func (s *Service) Run(ctx context.Context, onSample func(View)) {
 				continue
 			}
 		}
-		next = time.Now().Add(Interval)
-		snap, err := s.client.fetch(ctx, cfg, false)
-		s.mu.Lock()
-		if !s.view.Enabled || cfg.URL != s.cfg.URL || cfg.Token != s.cfg.Token {
-			s.mu.Unlock()
-			continue
-		}
-		if err != nil {
-			s.view.Error = err.Error()
-		} else {
-			s.view.Error = ""
-			s.view.Snapshot = snap
-			s.view.Last = time.Now().Unix()
-		}
-		v := s.view
-		s.mu.Unlock()
-		if err == nil {
-			onSample(v)
-		}
-		if ctx.Err() != nil {
-			return
+		s.runConnection(ctx, cfg, onSample)
+	}
+}
+
+// Exactly one connection group is active, irrespective of the number of
+// browsers. Stop and join the old readers before switching credentials.
+func (s *Service) runConnection(parent context.Context, cfg config, onSample func(View)) {
+	ctx, cancel := context.WithCancel(parent)
+	var wg sync.WaitGroup
+	defer func() { cancel(); wg.Wait() }()
+	updates := make(chan update)
+	send := func(u update) {
+		select {
+		case updates <- u:
+		case <-ctx.Done():
 		}
 	}
+	wg.Go(func() { s.client.watch(ctx, cfg, send) })
+	wg.Go(func() {
+		tick := time.NewTicker(Interval)
+		defer tick.Stop()
+		for ctx.Err() == nil {
+			data, err := s.client.fetch(ctx, cfg, false)
+			send(update{snapshotPath, data, err})
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+			}
+		}
+	})
+	wg.Go(func() {
+		tick := time.NewTicker(time.Second)
+		defer tick.Stop()
+		warmup := time.Now().Add(3 * time.Second)
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-tick.C:
+				v := s.Read()
+				if v.StreamError == "" && (now.Before(warmup) || v.Source(now) == "stream") {
+					continue
+				}
+				timeout, stop := context.WithTimeout(ctx, 2*time.Second)
+				data, err := s.client.readJSON(timeout, cfg, livePath, false)
+				stop()
+				send(update{livePath, data, err})
+			}
+		}
+	})
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.wake:
+			return
+		case u := <-updates:
+			s.mu.Lock()
+			if !s.view.Enabled || s.cfg.URL != cfg.URL || s.cfg.Token != cfg.Token {
+				s.mu.Unlock()
+				return
+			}
+			changed := s.view.apply(u, time.Now())
+			v := s.view
+			s.mu.Unlock()
+			if changed && u.path == snapshotPath {
+				onSample(v)
+			}
+		}
+	}
+}
+
+func (v *View) apply(u update, now time.Time) bool {
+	if u.path == snapshotPath {
+		if u.err != nil {
+			v.Error = u.err.Error()
+			return false
+		}
+		v.Error = ""
+		v.Snapshot = u.data
+		v.Last = now.Unix()
+		return true
+	}
+	if u.path == streamPath {
+		v.StreamError = ""
+		if u.err != nil {
+			v.StreamError = u.err.Error()
+		}
+	} else if v.StreamError == "" && v.Source(now) == "stream" {
+		// An in-flight HTTP response must not replace a recovered stream.
+		return false
+	}
+	if u.err != nil {
+		v.LiveError = u.err.Error()
+		return false
+	}
+	if u.data.Generated.Before(v.Live.Generated) {
+		return false
+	}
+	v.LiveSource = "stream"
+	if u.path == livePath {
+		v.LiveSource = "live"
+	}
+	v.Live = u.data
+	v.LiveLast = now.Unix()
+	v.LiveError = ""
+	return true
 }

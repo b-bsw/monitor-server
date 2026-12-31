@@ -1,5 +1,11 @@
 # Monitor Server roadmap
 
+## Beszel Live and uptime
+
+1. Completed — Shared SSE connection, independent /live fallback, per-endpoint quotas and machine and Docker merging. Race tests passed for the Beszel and handler packages.
+2. Pending — Uptime and source indicators.
+3. Pending — Live charts, history, alerts, demo and documentation.
+
 ## All machines card grid — Completed
 
 The fleet opens in a responsive grid with per-machine alerts and shortcuts. Cards and the table share search and filters. Verified nine demo machines at five widths, navigation and filters on desktop and mobile, and missing, stale and down states with simulated readings. Verified card navigation, scroll reset and browser history in a local production build. All 23 frontend tests, both type checks, lint and the production build passed.

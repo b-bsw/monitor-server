@@ -18,7 +18,13 @@ import (
 	"monitor-server/internal/outbound"
 )
 
-const Interval = 6 * time.Second
+const (
+	Interval     = 6 * time.Second
+	snapshotPath = "/v1/snapshot"
+	streamPath   = "/v1/stream"
+	livePath     = "/v1/live"
+	maxPayload   = 16 << 20
+)
 
 type Network struct {
 	RX *float64 `json:"rx_bytes_per_second"`
@@ -33,9 +39,12 @@ type Container struct {
 	Network Network  `json:"network"`
 }
 type Docker struct {
-	Sampled    time.Time   `json:"sampled_at,omitzero"`
-	State      string      `json:"state"`
-	Containers []Container `json:"containers"`
+	Source        string      `json:"source,omitempty"`
+	StatusSampled time.Time   `json:"status_sampled_at,omitzero"`
+	StatusTTL     int64       `json:"-"`
+	Sampled       time.Time   `json:"sampled_at,omitzero"`
+	State         string      `json:"state"`
+	Containers    []Container `json:"containers"`
 }
 type System struct {
 	ID      string    `json:"id"`
@@ -91,11 +100,17 @@ func (c *config) validate(old config) error {
 	return nil
 }
 
+type quota struct {
+	requests []time.Time
+	retry    time.Time
+	limit    int
+}
+
 type client struct {
-	http            *http.Client
-	mu              sync.Mutex
-	requests, tests []time.Time
-	retry           time.Time
+	http   *http.Client
+	mu     sync.Mutex
+	quotas map[string]*quota
+	tests  []time.Time
 }
 
 func recent(times []time.Time, now time.Time) []time.Time {
@@ -104,62 +119,97 @@ func recent(times []time.Time, now time.Time) []time.Time {
 	}
 	return times
 }
-func (c *client) reserve(now time.Time, test bool) bool {
+func (c *client) reserve(now time.Time, path string, test bool) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.requests = recent(c.requests, now)
+	q := c.quotas[path]
+	q.requests = recent(q.requests, now)
 	c.tests = recent(c.tests, now)
-	if now.Before(c.retry) || len(c.requests) >= 12 || test && len(c.tests) >= 2 {
+	if now.Before(q.retry) || len(q.requests) >= q.limit || test && len(c.tests) >= 2 {
 		return false
 	}
-	c.requests = append(c.requests, now)
+	q.requests = append(q.requests, now)
 	if test {
 		c.tests = append(c.tests, now)
 	}
 	return true
 }
 
-func (c *client) fetch(ctx context.Context, cfg config, test bool) (Snapshot, error) {
-	var s Snapshot
-	if !c.reserve(time.Now(), test) {
-		return s, errors.New("Request limit reached. Try again later")
+func (c *client) get(ctx context.Context, cfg config, path string, test bool) (io.ReadCloser, error) {
+	if !c.reserve(time.Now(), path, test) {
+		return nil, errors.New("Request limit reached. Try again later")
 	}
-	req, err := http.NewRequestWithContext(ctx, "GET", cfg.URL+"/v1/snapshot", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", cfg.URL+path, nil)
 	if err != nil {
-		return s, errors.New("Invalid URL")
+		return nil, errors.New("Invalid URL")
 	}
 	req.Header.Set("Authorization", "Bearer "+cfg.Token)
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return s, errors.New("Cannot reach Beszel. Check URL, TLS and network")
+	h := *c.http
+	if path == streamPath {
+		req.Header.Set("Accept", "text/event-stream")
+		h.Timeout = 0 // The stream has a first-event and idle deadline instead.
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode == 429 {
+	resp, err := h.Do(req)
+	if err != nil {
+		return nil, errors.New("Cannot reach Beszel. Check URL, TLS and network")
+	}
+	if resp.StatusCode == http.StatusOK {
+		if path == streamPath && !strings.EqualFold(strings.TrimSpace(strings.SplitN(resp.Header.Get("Content-Type"), ";", 2)[0]), "text/event-stream") {
+			resp.Body.Close()
+			return nil, errors.New("Expected Beszel event stream")
+		}
+		return resp.Body, nil
+	}
+	resp.Body.Close()
+	if resp.StatusCode == http.StatusTooManyRequests {
 		v := resp.Header.Get("Retry-After")
 		until, e := http.ParseTime(v)
 		if e != nil {
-			seconds, e := strconv.Atoi(v)
+			seconds, e := strconv.ParseInt(v, 10, 32)
 			if e != nil || seconds <= 0 {
 				seconds = 60
 			}
 			until = time.Now().Add(time.Duration(seconds) * time.Second)
 		}
 		c.mu.Lock()
-		c.retry = until
+		q := c.quotas[path]
+		if until.After(q.retry) {
+			q.retry = until
+		}
 		c.mu.Unlock()
 	}
-	if resp.StatusCode != 200 {
-		return s, fmt.Errorf("Beszel HTTP %d · %s", resp.StatusCode, http.StatusText(resp.StatusCode))
+	return nil, fmt.Errorf("Beszel HTTP %d · %s", resp.StatusCode, http.StatusText(resp.StatusCode))
+}
+
+func (c *client) fetch(ctx context.Context, cfg config, test bool) (Snapshot, error) {
+	return c.readJSON(ctx, cfg, snapshotPath, test)
+}
+
+func (c *client) readJSON(ctx context.Context, cfg config, path string, test bool) (Snapshot, error) {
+	body, err := c.get(ctx, cfg, path, test)
+	if err != nil {
+		return Snapshot{}, err
 	}
-	const limit = 16 << 20
-	b, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
-	if err != nil || len(b) > limit || json.Unmarshal(b, &s) != nil || s.Generated.IsZero() || s.TTL <= 0 || s.TTL > 86400 || s.Systems == nil {
-		return s, errors.New("Invalid Beszel snapshot")
+	defer body.Close()
+	b, err := io.ReadAll(io.LimitReader(body, maxPayload+1))
+	if err != nil || len(b) > maxPayload {
+		return Snapshot{}, errors.New("Invalid Beszel snapshot")
+	}
+	return decodeSnapshot(b, path == livePath)
+}
+
+func decodeSnapshot(b []byte, live bool) (Snapshot, error) {
+	var s Snapshot
+	if json.Unmarshal(b, &s) != nil || s.Generated.IsZero() || s.TTL <= 0 || s.TTL > 86400 || s.Systems == nil {
+		return Snapshot{}, errors.New("Invalid Beszel snapshot")
+	}
+	if live {
+		s.TTL = min(s.TTL, 3)
 	}
 	ids := map[string]bool{}
 	for _, n := range s.Systems {
 		if !idPattern.MatchString(n.ID) || ids[n.ID] || n.Name == "" {
-			return s, errors.New("Invalid or duplicate system")
+			return Snapshot{}, errors.New("Invalid or duplicate system")
 		}
 		ids[n.ID] = true
 	}
@@ -167,5 +217,7 @@ func (c *client) fetch(ctx context.Context, cfg config, test bool) (Snapshot, er
 }
 
 func newClient() *client {
-	return &client{http: &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{DialContext: outbound.Dialer(false).DialContext, IdleConnTimeout: time.Minute}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	return &client{quotas: map[string]*quota{
+		snapshotPath: {limit: 12}, streamPath: {limit: 12}, livePath: {limit: 90},
+	}, http: &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{DialContext: outbound.Dialer(false).DialContext, IdleConnTimeout: time.Minute}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }

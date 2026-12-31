@@ -25,6 +25,9 @@ type machine struct {
 	Local                         *localMetrics `json:",omitempty"`
 	ID, Name, Kind, Status, State string
 	Updated                       int64
+	Source                        string
+	statusAt                      time.Time
+	statusTTL, resourceTTL        int64
 	Values                        map[string]float64
 	Docker                        beszel.Docker
 	Temperatures                  map[string]*float64
@@ -34,6 +37,9 @@ type overview struct {
 	Primary    string                      `json:"primary"`
 	Configured bool                        `json:"configured"`
 	Last       int64                       `json:"last_success"`
+	LiveSource string                      `json:"live_source,omitempty"`
+	LiveLast   int64                       `json:"live_last_success,omitempty"`
+	LiveError  string                      `json:"live_error,omitempty"`
 	Error      string                      `json:"error"`
 	Health     []collectors.HealthResult   `json:"health"`
 	Alerts     []notifications.Observation `json:"alerts"`
@@ -131,6 +137,11 @@ func machines(s beszel.Snapshot, now time.Time) []machine {
 	}
 	for _, r := range s.Systems {
 		n := machine{ID: "beszel." + r.ID, Name: r.Name, Kind: kind(r.Name), Status: r.Status, State: r.State, Values: map[string]float64{}, Docker: r.Docker}
+		n.resourceTTL, n.statusTTL, n.statusAt = s.TTL, s.TTL, s.Generated
+		n.Source = "snapshot"
+		if !s.Generated.IsZero() && now.Sub(s.Generated).Abs() > time.Duration(s.TTL)*time.Second {
+			n.Status = ""
+		}
 		if !r.Sampled.IsZero() {
 			n.Updated = r.Sampled.Unix()
 		}
@@ -164,6 +175,14 @@ func machines(s beszel.Snapshot, now time.Time) []machine {
 				n.Docker.State = "not_reported"
 			}
 		}
+		if n.Docker.Containers != nil {
+			n.Docker.StatusSampled = n.Docker.Sampled
+			n.Docker.StatusTTL = s.TTL
+			n.Docker.Source = "snapshot"
+		}
+		if n.State == "stale" || n.State == "missing" {
+			n.Source = "stale"
+		}
 		nodes = append(nodes, n)
 	}
 	sort.Slice(nodes, func(i, j int) bool { return nodes[i].Name < nodes[j].Name })
@@ -188,8 +207,15 @@ func (f *fleet) record(v beszel.View) {
 }
 func (f *fleet) snapshot() overview {
 	v := f.source.Read()
-	out := overview{Nodes: machines(v.Snapshot, time.Now()), Configured: v.Enabled, Last: v.Last, Error: v.Error, Alerts: []notifications.Observation{}}
-	if !v.Enabled {
+	now := time.Now()
+	out := overview{Nodes: mergedMachines(v, now), Configured: v.Enabled, Last: v.Last, Error: v.Error, Alerts: []notifications.Observation{}}
+	if v.Enabled {
+		out.LiveSource = v.Source(now)
+		out.LiveLast = v.LiveLast
+		if out.LiveSource == "snapshot" || out.LiveSource == "stale" {
+			out.LiveError = v.LiveError
+		}
+	} else {
 		f.mu.RLock()
 		n := f.local
 		f.mu.RUnlock()

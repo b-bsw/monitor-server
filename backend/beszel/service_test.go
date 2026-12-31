@@ -34,6 +34,10 @@ func TestSettingsAndSharedPoll(t *testing.T) {
 	}
 	var requests atomic.Int32
 	service.client.http.Transport = transport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Path != snapshotPath {
+			<-r.Context().Done()
+			return nil, r.Context().Err()
+		}
 		requests.Add(1)
 		if r.Header.Get("Authorization") != "Bearer fake-token" {
 			t.Error("missing auth")
@@ -116,7 +120,7 @@ func TestUpstreamFailures(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), fmt.Sprint(code)) || strings.Contains(err.Error(), "sensitive") {
 				t.Fatal(err)
 			}
-			if code == 429 && c.reserve(time.Now().Add(time.Second*20), false) {
+			if code == 429 && c.reserve(time.Now().Add(time.Second*20), snapshotPath, false) {
 				t.Fatal("ignored Retry-After")
 			}
 		})

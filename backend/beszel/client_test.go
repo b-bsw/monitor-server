@@ -35,15 +35,15 @@ func TestClient(t *testing.T) {
 		t.Fatal(e)
 	}
 	now := time.Now()
-	if !c.reserve(now, true) || c.reserve(now, true) {
+	if !c.reserve(now, snapshotPath, true) || c.reserve(now, snapshotPath, true) {
 		t.Fatal("test quota")
 	}
 	for range 10 {
-		if !c.reserve(now, false) {
+		if !c.reserve(now, snapshotPath, false) {
 			t.Fatal("poll quota")
 		}
 	}
-	if c.reserve(now, false) || !c.reserve(now.Add(time.Minute), false) {
+	if c.reserve(now, snapshotPath, false) || !c.reserve(now.Add(time.Minute), snapshotPath, false) {
 		t.Fatal("rolling quota")
 	}
 }
