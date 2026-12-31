@@ -2,6 +2,9 @@ package handlers
 
 import (
 	"monitor-server/beszel"
+	"monitor-server/notifications"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -63,5 +66,61 @@ func TestUptimeAvailability(t *testing.T) {
 	local.Errors = map[string]string{"uptime": "unavailable"}
 	if localMachine(local, now).UptimeSeconds != nil {
 		t.Fatal("invented local uptime")
+	}
+}
+
+func TestLiveAndDockerObservationClocks(t *testing.T) {
+	now := time.Now().UTC().Truncate(time.Second)
+	old := now.Add(-time.Minute)
+	cpu := 95.0
+	n := beszel.System{ID: "m", Name: "machine", Status: "up", Sampled: now, State: "fresh", CPU: &cpu, Docker: beszel.Docker{Sampled: now, State: "fresh", Containers: []beszel.Container{{Name: "web"}}}}
+	previous := n
+	previous.Sampled = old
+	previous.Docker = beszel.Docker{Sampled: old, State: "fresh", Containers: []beszel.Container{{Name: "web", Health: "unhealthy"}}}
+	v := beszel.View{Snapshot: beszel.Snapshot{Generated: old, TTL: 150, Systems: []beszel.System{previous}}, Live: beszel.Snapshot{Generated: now, TTL: 3, Systems: []beszel.System{n}}}
+	settings := notifications.Defaults()
+	obs := observations(mergedMachines(v, now), v.Snapshot, settings)
+	if len(obs) != 3 {
+		t.Fatal(obs)
+	}
+	for _, o := range obs {
+		if o.Key == "beszel.m/docker/web" {
+			if !o.Sample.Equal(old) || o.MaxGap != 150*time.Second {
+				t.Fatal("Docker health was refreshed by a live metric", o)
+			}
+		} else if !o.Sample.Equal(now) || o.MaxGap != 3*time.Second {
+			t.Fatal("incorrect live clock", o)
+		}
+	}
+	var engine notifications.Engine
+	for i := 0; i <= 60; i++ {
+		at := now.Add(time.Duration(i) * time.Second)
+		v.Live.Generated = at
+		v.Live.Systems[0].Sampled = at
+		alerts := engine.Evaluate(at, settings, observations(mergedMachines(v, at), v.Snapshot, settings))
+		if i < 60 && len(alerts) != 0 || i == 60 && (len(alerts) != 1 || !strings.Contains(alerts[0].Message, "CPU") || strings.Contains(alerts[0].Message, "unhealthy")) {
+			t.Fatal(i, alerts)
+		}
+	}
+}
+
+func TestHistoryRateAcrossRestart(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "minute.db")
+	at := time.Now().Truncate(time.Minute).Unix()
+	for run := 0; run < 2; run++ {
+		h, err := openHistory(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := int64(0); i < 75; i++ {
+			if err := h.sample(machine{ID: "beszel.demo", Updated: at + i, Values: map[string]float64{"CPU": float64(i)}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		points, err := h.points("beszel.demo", at)
+		if err != nil || len(points) != 2 || points[0].Time != at || points[1].Time != at+60 {
+			t.Fatal(points, err)
+		}
+		h.db.Close()
 	}
 }

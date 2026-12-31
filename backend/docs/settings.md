@@ -24,7 +24,7 @@ New installations start with Beszel disabled. Send `{"enabled":false}` to `PUT /
 
 Use authenticated `GET /api/settings/beszel` to retrieve the enabled flag, URL, primary system ID, last successful poll time (Unix seconds), error and machine choices. The stored token is omitted. `PUT /api/settings/beszel` replaces the connection using a flat body such as `{"url":"https://example.com","token":"<token>","primary":"abc"}`. The primary field is the raw snapshot ID. An empty primary selects All machines. Omit the token only to retain one for the same base URL. Changing URLs requires re-entry. Use the same body with `POST /api/settings/beszel/test` to return machine choices without persisting anything.
 
-Only the backend calls the upstream API. It rejects private addresses, redirects, URL credentials, paths and queries. Use one backend per API quota. Two connection tests and ten background polls are permitted per rolling minute. The client honors upstream Retry-After. Store the SQLite file and backups securely as the token is stored in plaintext.
+Only the backend calls the upstream API. It rejects private addresses, redirects, URL credentials, paths and queries. Use one backend per API quota. The snapshot quota allows ten background polls and two manual tests per rolling minute. Live HTTP requests and stream openings have independent limits of 90 and 12 per minute. Each endpoint honors its own Retry-After. Overview and Beszel settings report `live_source` (stream, live, snapshot or stale), `live_last_success` in Unix seconds and `live_error`. The existing `last_success` and `error` describe snapshot requests in Beszel settings. Store the SQLite file and backups securely as the token is stored in plaintext.
 
 ## Tuya power monitoring
 

@@ -321,6 +321,10 @@ function Fleet() {
               "Local readings cover the system visible to the backend. In Docker, process, network and filesystem details reflect the container."
             ) : (
               <>
+                {node.Status === "up" &&
+                  node.UptimeSeconds == null &&
+                  (node.State === "fresh" || node.State === "partial") &&
+                  "Beszel did not report uptime for this machine. "}
                 Beszel reports the primary disk only. Per-core load, memory
                 speed, SMART, mounts, processes, ports, system services and
                 Podman are unavailable.

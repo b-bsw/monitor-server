@@ -1,11 +1,20 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { useData } from "@/hooks/useData";
+import { liveWindow } from "../dashboard/snapshot";
 import type { Overview } from "./model";
 function useInventory() {
   const { data, error } = useData<Overview>("/api/overview", 1000);
+  const [recent, setRecent] = useState(() => ({
+    data,
+    points: liveWindow(new Map(), data?.nodes ?? []),
+  }));
+  if (recent.data !== data) {
+    setRecent({ data, points: liveWindow(recent.points, data?.nodes ?? []) });
+  }
   return {
+    recent: recent.points,
     machines: data?.nodes ?? [],
     primary: data?.primary ?? "",
     overview: data,

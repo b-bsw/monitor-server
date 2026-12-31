@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -98,4 +99,74 @@ func TestStreamRecoveryWins(t *testing.T) {
 	if v.apply(update{path: livePath, data: snap}, now) || v.Source(now) != "stream" || v.Source(now.Add(4*time.Second)) != "stale" {
 		t.Fatal("late poll replaced recovered stream")
 	}
+}
+
+// Use actual chunked TLS responses so a buffered body or forgotten request
+// cancellation cannot pass as a working shared stream.
+func TestStreamReconnectAndShutdown(t *testing.T) {
+	var openings, active, polls atomic.Int32
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer demo" {
+			http.Error(w, "unauthorized", 401)
+			return
+		}
+		if r.URL.Path != streamPath {
+			if r.URL.Path == livePath {
+				polls.Add(1)
+			}
+			fmt.Fprint(w, fixtureJSON())
+			return
+		}
+		if active.Add(1) != 1 {
+			t.Error("overlapping streams")
+		}
+		defer active.Add(-1)
+		attempt := openings.Add(1)
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprintf(w, "event: snapshot\ndata: %s\n\n", fixtureJSON())
+		w.(http.Flusher).Flush()
+		if attempt == 1 {
+			fmt.Fprint(w, "event: error\ndata: {}\n\n")
+			return
+		}
+		select {
+		case <-r.Context().Done():
+		case <-ctx.Done():
+		}
+	}))
+	defer server.Close()
+	defer cancel()
+	c := newClient()
+	c.http = server.Client()
+	s := &Service{client: c, cfg: config{URL: server.URL, Token: "demo"}, view: View{Enabled: true}, wake: make(chan struct{}, 1)}
+	ended := make(chan struct{})
+	go func() { s.Run(ctx, func(View) {}); close(ended) }()
+	for ctx.Err() == nil {
+		v := s.Read()
+		if openings.Load() >= 2 && v.LiveSource == "stream" && v.StreamError == "" && polls.Load() > 0 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if ctx.Err() != nil {
+		t.Fatal("stream did not recover", s.Read())
+	}
+	for range 100 {
+		if s.Read().LiveSource != "stream" {
+			t.Fatal("stream not shared")
+		}
+	}
+	s.mu.Lock()
+	s.view = View{}
+	s.wake <- struct{}{}
+	s.mu.Unlock()
+	for active.Load() != 0 && ctx.Err() == nil {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if ctx.Err() != nil || openings.Load() != 2 {
+		t.Fatal("stream did not close promptly when disabled")
+	}
+	cancel()
+	<-ended
 }

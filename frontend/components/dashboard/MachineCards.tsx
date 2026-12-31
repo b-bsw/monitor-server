@@ -61,16 +61,17 @@ export function MachineCards({ machine, tv }: Props) {
   return <BeszelCards machine={machine} tv={tv} />;
 }
 
-function TrendStats({ values }: { values: number[] }) {
+function TrendStats({ values, period }: { values: number[]; period: string }) {
   if (values.length < 2) return null;
   const avg = values.reduce((a, b) => a + b, 0) / values.length;
   return (
     <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-white/[0.06] pt-3 text-xs tabular-nums text-zinc-400">
       <span>
-        1h avg <span className="ml-1 text-zinc-200">{avg.toFixed(1)}%</span>
+        {period} avg{" "}
+        <span className="ml-1 text-zinc-200">{avg.toFixed(1)}%</span>
       </span>
       <span>
-        1h peak{" "}
+        {period} peak{" "}
         <span className="ml-1 text-zinc-200">
           {Math.max(...values).toFixed(1)}%
         </span>
@@ -158,16 +159,19 @@ function ContainerList({
 }
 
 function BeszelCards({ machine: n, tv }: Props) {
-  const { overview, primary } = useMachines();
+  const { overview, primary, recent } = useMachines();
+  const realtime = n.Source === "live";
+  const period = realtime ? "60s" : "1h";
   const { data = [] } = useData<HistoryPoint[]>(
-    "/api/nodes/" + n.ID + "/history?hours=1",
+    realtime ? "" : "/api/nodes/" + n.ID + "/history?hours=1",
     30000,
   );
   const v = n.Values;
   const base = "/dashboard?node=" + encodeURIComponent(n.ID);
   const history = (key: string) =>
     base + "&tab=History&metric=" + encodeURIComponent(key);
-  const points = (key: string) => series(n, data, key);
+  const historyPoints = realtime ? (recent.get(n.ID) ?? []) : data;
+  const points = (key: string) => series(n, historyPoints, key);
   const sensors = Object.entries(n.Temperatures ?? {}).filter(
     ([, x]) => x != null,
   );
@@ -205,7 +209,7 @@ function BeszelCards({ machine: n, tv }: Props) {
           detail={total != null ? formatBytes(total) : undefined}
           used={used != null ? formatBytes(used) : undefined}
         />
-        <TrendStats values={values} />
+        <TrendStats values={values} period={period} />
       </Link>
     );
   }
@@ -298,7 +302,7 @@ function BeszelCards({ machine: n, tv }: Props) {
               />
               {(uploads.length > 1 || downloads.length > 1) && (
                 <div className="mt-auto flex flex-wrap justify-between gap-1 border-t border-white/[0.06] pt-3 text-xs tabular-nums text-zinc-400">
-                  <span>1h peak</span>
+                  <span>{period} peak</span>
                   <span className="text-green-500">
                     ↑{" "}
                     {uploads.length > 1 ? formatBps(Math.max(...uploads)) : "—"}
@@ -346,7 +350,7 @@ function BeszelCards({ machine: n, tv }: Props) {
                       maxOverride={100}
                     />
                     <div className="mt-1 flex justify-between text-xs text-muted-foreground">
-                      <span>Last hour</span>
+                      <span>{realtime ? "Last 60s" : "Last hour"}</span>
                       <span>Latest sample</span>
                     </div>
                   </div>

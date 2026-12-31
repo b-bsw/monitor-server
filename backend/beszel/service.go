@@ -242,7 +242,7 @@ func (s *Service) runConnection(parent context.Context, cfg config, onSample fun
 			changed := s.view.apply(u, time.Now())
 			v := s.view
 			s.mu.Unlock()
-			if changed && u.path == snapshotPath {
+			if changed {
 				onSample(v)
 			}
 		}

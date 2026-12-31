@@ -21,7 +21,7 @@ import {
   isTokenExpired,
   refreshToken,
 } from "@/lib/auth";
-import { status } from "../machines/model";
+import { status, uptimeLabel, sourceLabel } from "../machines/model";
 import { MachineCards } from "./MachineCards";
 import { TVSettings, type TVView, tvPath } from "./TVSettings";
 
@@ -54,10 +54,14 @@ function useWakeLock() {
 function TVStatus({
   name,
   status,
+  source,
+  uptime,
   updated,
 }: {
   name: string;
   status: string;
+  source?: string;
+  uptime?: string;
   updated?: number;
 }) {
   const [now, setNow] = useState(() => Date.now());
@@ -83,8 +87,15 @@ function TVStatus({
         className="text-xs tabular-nums text-muted-foreground"
         title={updated ? new Date(updated).toLocaleString() : undefined}
       >
+        {source && source + " · "}
         {age === null ? "Awaiting data" : "Updated " + age + "s ago"}
       </span>
+      {uptime && (
+        <span className="text-sm tabular-nums">
+          <span className="mr-2 text-xs text-muted-foreground">Uptime</span>
+          {uptime}
+        </span>
+      )}
       <time className="ml-auto text-sm tabular-nums">
         {new Date(now).toLocaleTimeString("en-GB")}
       </time>
@@ -99,6 +110,8 @@ function RemoteTV({ id }: { id: string }) {
     <>
       <TVStatus
         name={n?.Name ?? id}
+        source={n && sourceLabel(n)}
+        uptime={n && !n.Local ? uptimeLabel(n) : undefined}
         status={n ? status(n) : "unavailable"}
         updated={n?.Updated ? n.Updated * 1000 : undefined}
       />

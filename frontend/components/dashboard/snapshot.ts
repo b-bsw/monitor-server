@@ -4,8 +4,41 @@ import type { HealthResult } from "@/types";
 
 export type HistoryPoint = {
   Time: number;
+  uptime?: number | null;
   Values: Record<string, { Avg: number }>;
 };
+
+// Keep at most one observation per second per machine in this browser.
+// A change of source or a reboot starts a new series.
+export function liveWindow(
+  previous: Map<string, HistoryPoint[]>,
+  nodes: Machine[],
+) {
+  const next = new Map<string, HistoryPoint[]>();
+  for (const n of nodes) {
+    if (n.Source !== "live" || !live(n) || !n.Updated) continue;
+    const points = previous.get(n.ID) ?? [];
+    const last = points.at(-1);
+    const rebooted =
+      last?.uptime != null &&
+      n.UptimeSeconds != null &&
+      n.UptimeSeconds < last.uptime;
+    const recent = rebooted
+      ? []
+      : points.filter((p) => p.Time > n.Updated - 60 && p.Time < n.Updated);
+    const point: HistoryPoint = {
+      Time: n.Updated,
+      uptime: n.UptimeSeconds,
+      Values: {},
+    };
+    for (const metric of ["CPU", "RAM", "Disk", "RX B/s", "TX B/s"]) {
+      const value = n.Values[metric];
+      if (value != null) point.Values[metric] = { Avg: value };
+    }
+    next.set(n.ID, [...recent, point]);
+  }
+  return next;
+}
 
 // The same upstream sample can appear in both history and the live snapshot.
 export function series(n: Machine, points: HistoryPoint[], metric: string) {

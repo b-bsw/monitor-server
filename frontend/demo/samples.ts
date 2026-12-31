@@ -2,7 +2,7 @@ import type { Machine } from "../components/machines/model";
 import type { PowerReading } from "../components/dashboard/PowerPanel";
 const sin = Math.sin;
 export function sample(now: number): Machine[] {
-  const updated = Math.floor(now / 60000) * 60;
+  const second = Math.floor(now / 1000);
   return [
     "monitor-CT104",
     "web-VM101",
@@ -14,6 +14,8 @@ export function sample(now: number): Machine[] {
     "lab-Host",
     "vpn-CT106",
   ].map((Name, i) => {
+    const snapshot = i === 6;
+    const updated = snapshot ? Math.floor(second / 60) * 60 : second;
     const count = [3, 11, 0, 0, 1, 2, 0, 0, 0][i];
     const pct = i === 1 ? 82 : 42;
     return {
@@ -23,22 +25,29 @@ export function sample(now: number): Machine[] {
       Status: "up",
       State: "fresh",
       Updated: updated,
+      Source: snapshot ? "snapshot" : "live",
+      UptimeSeconds: i === 8 ? null : updated - 1700000000 + i * 4156,
       Values: {
-        CPU: (i === 1 ? 90 : 31) + 5 * sin(updated / 60 + i),
-        RAM: 59,
-        "RAM used bytes": 2.36 * 2 ** 30,
+        CPU: (i === 1 ? 90 : 31) + 5 * sin(updated / 3 + i),
+        RAM: 59 + 0.5 * sin(updated / 4 + i),
+        "RAM used bytes":
+          ((59 + 0.5 * sin(updated / 4 + i)) / 100) * 4 * 2 ** 30,
         "RAM total bytes": 4 * 2 ** 30,
         Disk: pct,
         "Disk used GiB": pct / 2,
         "Disk total GiB": 50,
-        "RX B/s": 45000,
-        "TX B/s": 16000,
+        "RX B/s": 45000 + 7000 * sin(updated / 3 + i),
+        "TX B/s": 16000 + 4000 * sin(updated / 2 + i),
       },
       Temperatures: i === 7 ? { cpu: 47, nvme: 38 } : null,
       Docker: count
         ? {
             state: "fresh",
+            source: "live",
             sampled_at: new Date(updated * 1000).toISOString(),
+            status_sampled_at: new Date(
+              Math.floor(now / 60000) * 60000,
+            ).toISOString(),
             containers: Array.from({ length: count }, (_, k) => ({
               name: k ? "service-" + k : "worker",
               status: "Up 34 minutes",

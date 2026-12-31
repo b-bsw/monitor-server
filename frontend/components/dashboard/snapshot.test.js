@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { healthScore, series } from "./snapshot";
+import { healthScore, series, liveWindow } from "./snapshot";
 
 const guest = {
   Updated: 600,
@@ -51,4 +51,30 @@ test("a score uses available resources, containers and assigned checks", () => {
   );
   const local = { containers: [{ running: true }, { running: false }] };
   expect(healthScore({ ...guest, Local: local }, [])).toBe(65);
+});
+
+test("live graphs keep 60 seconds per ID and start over on reboot or fallback", () => {
+  const n = { ...guest, ID: "a", Source: "live" };
+  let window = new Map();
+  for (let i = 0; i <= 70; i++) {
+    window = liveWindow(window, [
+      { ...n, Updated: 600 + i, UptimeSeconds: 100 + i },
+      { ...n, ID: "b", Values: { CPU: 9 } },
+    ]);
+  }
+  expect(window.get("a")).toHaveLength(60);
+  expect(window.get("a")[0].Time).toBe(611);
+  expect(window.get("b")).toHaveLength(1);
+  expect(window.get("b")[0].Values.CPU.Avg).toBe(9);
+  const duplicate = liveWindow(window, [
+    { ...n, Updated: 670, UptimeSeconds: 170 },
+  ]);
+  expect(duplicate.get("a")).toHaveLength(60);
+  expect(duplicate.has("b")).toBe(false);
+  expect(
+    liveWindow(window, [{ ...n, Updated: 671, UptimeSeconds: 0 }]).get("a"),
+  ).toHaveLength(1);
+  expect(liveWindow(window, [{ ...n, Source: "snapshot" }]).size).toBe(0);
+  expect(liveWindow(window, [{ ...n, State: "stale" }]).size).toBe(0);
+  expect(liveWindow(window, [{ ...n, Updated: 745 }]).get("a")).toHaveLength(1);
 });

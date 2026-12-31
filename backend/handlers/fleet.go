@@ -46,13 +46,14 @@ type overview struct {
 	Alerts     []notifications.Observation `json:"alerts"`
 }
 type fleet struct {
-	local   *machine
-	samples chan []notifications.Observation
-	source  *beszel.Service
-	h       *history
-	mu      sync.RWMutex
-	health  []collectors.HealthResult
-	dbError string
+	local    *machine
+	samples  chan []notifications.Observation
+	source   *beszel.Service
+	h        *history
+	mu       sync.RWMutex
+	health   []collectors.HealthResult
+	dbError  string
+	recorded map[string]int64 // Only accessed by the serialized Beszel callback.
 }
 
 func StartFleet(ctx context.Context, r *gin.Engine, api *gin.RouterGroup) error {
@@ -191,16 +192,30 @@ func machines(s beszel.Snapshot, now time.Time) []machine {
 	return nodes
 }
 func (f *fleet) record(v beszel.View) {
-	nodes := machines(v.Snapshot, time.Now())
+	nodes := mergedMachines(v, time.Now())
 	settings, _ := notificationStore.Snapshot()
 	select {
 	case f.samples <- observations(nodes, v.Snapshot, settings):
 	default:
 	}
 	msg := ""
+	if f.recorded == nil {
+		f.recorded = make(map[string]int64)
+	}
 	for _, n := range nodes {
+		minute := n.Updated / 60
+		if len(n.Values) == 0 || minute <= f.recorded[n.ID] {
+			continue
+		}
 		if f.h.sample(n) != nil {
 			msg = "History write failed"
+		} else {
+			f.recorded[n.ID] = minute
+		}
+	}
+	for id, minute := range f.recorded {
+		if minute < time.Now().Unix()/60-5 {
+			delete(f.recorded, id)
 		}
 	}
 	f.mu.Lock()

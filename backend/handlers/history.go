@@ -63,7 +63,8 @@ func seriesID(id string) string {
 	return id
 }
 
-// The upstream sample timestamp, not our poll time, is the unique key.
+// Keep the first measured sample per UTC minute, including across restarts.
+// Retain the original timestamp so dashboards can identify repeated readings.
 func (h *history) sample(n machine) error {
 	if len(n.Values) == 0 {
 		return nil
@@ -76,7 +77,10 @@ func (h *history) sample(n machine) error {
 	if e != nil {
 		return e
 	}
-	_, e = h.db.Exec("INSERT OR IGNORE INTO series(id,t,v) VALUES(?,?,?)", seriesID(n.ID), n.Updated, b)
+	start := n.Updated / 60 * 60
+	_, e = h.db.Exec(`INSERT OR IGNORE INTO series(id,t,v)
+  SELECT ?1,?2,?3 WHERE NOT EXISTS
+  (SELECT 1 FROM series WHERE id=?1 AND t>=?4 AND t<?5)`, seriesID(n.ID), n.Updated, b, start, start+60)
 	return e
 }
 func (h *history) points(id string, since int64) ([]point, error) {

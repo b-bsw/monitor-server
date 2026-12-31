@@ -1,6 +1,6 @@
 # Server Monitor
 
-A read-only dashboard for a single Linux machine or a fleet. New installations open **Local** immediately. Proxmox, VMs and external agents are optional. The Go backend samples local resources once per second. Enable the [Beszel Snapshot API](https://api-beszel.b-bsw.com/docs) for multiple machines.
+A read-only dashboard for a single Linux machine or a fleet. New installations open **Local** immediately. Proxmox, VMs and external agents are optional. The Go backend samples local resources once per second. Enable the [Beszel Monitor API](https://api-beszel.b-bsw.com/docs) for multiple machines.
 
 Local shows uptime, CPU cores, memory, network interfaces, filesystems and processes alongside Health, Ping and optional Tuya power. In Docker, the backend sees only resources exposed to its container. The supplied Compose files mount no host system directories or Docker socket. Run the backend directly on the machine for host process and network visibility. A native backend can optionally list containers through an explicitly configured local Unix socket in `DOCKER_HOST`.
 
@@ -15,11 +15,15 @@ Local shows uptime, CPU cores, memory, network interfaces, filesystems and proce
 
 **All machines** opens in card view. Select a card for Live, the bell for that machine’s active alerts, or the three-dot menu for Details, History and available Containers. Search by name or ID and filter by type or status. Switching between cards and the table keeps your filters.
 
-The default Live layout uses the same card order on Local, hosts, VMs and LXC guests. Beszel shows machine identity, sample status and the latest sample time in the top row. Open CPU, Memory, Network or Disk for history and Docker for the container list. Health and Ping measure the Monitor backend and appear on the primary dashboard. Saved custom layouts keep their order. Use **Edit layout → Reset → Save** to restore the default layout.
+The default Live layout uses the same card order on Local, hosts, VMs and LXC guests. Beszel shows machine identity, uptime, data source and the latest sample time in the top row. Open CPU, Memory, Network or Disk for history and Docker for the container list. Health and Ping measure the Monitor backend and appear on the primary dashboard. Saved custom layouts keep their order. Use **Edit layout → Reset → Save** to restore the default layout.
 
 To return to Local, turn off **Settings → Beszel** and click **Save**. This stops polling and retains the URL, token and primary machine in SQLite. A connection failure while Beszel is enabled keeps the dashboard in Beszel mode.
 
-With Beszel enabled, the backend calls `GET /v1/snapshot` every six seconds. Each dashboard receives a cached update every second over WebSocket with HTTP fallback. Samples normally change about once per minute. History uses the upstream timestamp and retains seven days. An API error leaves a warning and the last successful readings until they expire.
+With Beszel enabled, the backend shares one `/v1/stream` connection across all viewers. Machines shared with the Beszel Live account normally update once per second. During reconnection the backend polls `/v1/live` every second. It also checks `/v1/snapshot` every six seconds for Docker status, health and fallback readings. **Settings → Beszel** displays the current transport and last successful updates.
+
+**Live** charts build up to 60 seconds of samples in the browser. **Snapshot** marks machines using the slower feed. Charts for those machines use hourly history. When a source expires, Monitor switches to a valid snapshot or marks the data stale. SQLite stores the first valid reading per machine per minute for seven days.
+
+**Uptime** shows the Local OS reading or the optional `systems[].uptime_seconds` from Beszel. The [v1.1.0 schema](https://api-beszel.b-bsw.com/openapi.json) currently omits that field. A dash means uptime was unavailable, expired or the machine was down. The demo uses simulated values.
 
 For a later release, run `docker compose pull` followed by `docker compose up -d`. Running containers do not update automatically. The alternative `backend/docker-compose.yml` supports `MONITOR_VERSION` and `GHCR_OWNER` for installations using that directory.
 

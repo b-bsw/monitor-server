@@ -1,6 +1,6 @@
 # Beszel deployment and migration
 
-A fresh installation starts in Local mode. To use the [Snapshot API](https://api-beszel.b-bsw.com/openapi.json) for all machines, enable **Settings → Beszel** and save a connection. Existing connections stay active after an upgrade. Keep Beszel and its agents running when using this mode. The old Monitor agent and the direct Proxmox integration are retired.
+A fresh installation starts in Local mode. To use the [Beszel Monitor API](https://api-beszel.b-bsw.com/openapi.json) for all machines, enable **Settings → Beszel** and save a connection. Existing connections stay active after an upgrade. Keep Beszel and its agents running when using this mode. The old Monitor agent and the direct Proxmox integration are retired.
 
 ## Standalone Linux
 
@@ -39,9 +39,11 @@ For rollback, stop the new project. Restore the previous Compose files, override
 
 ## Beszel data contract
 
-- One backend issues a read-only request every six seconds. Live views share cached responses through authenticated `/ws?view=overview` at one-second intervals. HTTP requests to `/api/overview`, `/api/nodes`, `/api/nodes/:id`, `/api/overview/containers` and `/api/overview/storage` use the same cache. The two inventory endpoints return the overview shape.
+- One backend keeps a shared authenticated SSE connection to `/v1/stream`. A disconnect or stream error triggers reconnection after three seconds with exponential backoff capped at one minute. The backend uses one-second `/v1/live` polling during outages and always polls `/v1/snapshot` every six seconds while enabled. Live views share cached responses through authenticated `/ws?view=overview` at one-second intervals. HTTP requests to `/api/overview`, `/api/nodes`, `/api/nodes/:id`, `/api/overview/containers` and `/api/overview/storage` use the same cache. The two inventory endpoints return the overview shape.
 - IDs are `beszel.<id>`. Suffixes `-Host`, `-VM101` and `-CT100` label Host, VM and LXC. Other systems use Linux. No hierarchy is inferred. A name change preserves history.
+- Merge both inventories by ID. Prefer valid Live resources for three seconds, then use an unexpired snapshot. Read `Source` (local, live, snapshot or stale) and `Updated` (Unix seconds) per machine. `UptimeSeconds` is optional in the upstream payload as `uptime_seconds`. A missing reading yields null, including when a machine is down. No database migration is needed.
+- Docker membership and usage follow live samples when available. Status and health use matching container names within the same machine's unexpired snapshot. `Docker.status_sampled_at` identifies that separate observation. Empty strings for unknown status or health do not indicate failure.
 - System and Docker samples expire independently according to `stale_after_seconds`. Partial readings keep available fields. Null is unknown. Docker `not_reported` cannot establish whether containers are running. A failed request preserves prior values only until expiry.
 - Disk capacity is the primary filesystem in GiB. Use the reported percentage directly and avoid summing host and guest capacities. RAM uses bytes, Docker memory uses MiB and network rates use bytes per second.
-- History at `/api/nodes/:id/history?hours=24` accepts 1, 6, 24 or 168 hours. The legacy metrics, services, Docker refresh, agent report, cluster, port and connection archive endpoints are retired.
+- History at `/api/nodes/:id/history?hours=24` accepts 1, 6, 24 or 168 hours. Store the first available reading per UTC minute and retain its source timestamp for seven days. The legacy metrics, services, Docker refresh, agent report, cluster, port and connection archive endpoints are retired.
 - See [settings](settings.md) and [notifications](notifications.md) for credentials, rate limits and alert rules.

@@ -7,7 +7,7 @@
 - WebSocket overview sends the current view every second. HTTP polling provides fallback. Freshness is evaluated independently for systems and Docker using their sample timestamps and snapshot TTL. Preserve null and zero.
 - Machine UptimeSeconds is nullable. Local uses host uptime seconds. Beszel reads optional uptime_seconds when provided. The v1.1.0 schema omits this field. Avoid inferring uptime from observation time or Docker.
 - Use local for the standalone machine and beszel.<id> for snapshot machines. Name suffixes are display hints only. In Beszel mode the dashboard opens the primary system, otherwise All machines. Health and browser-to-backend Ping follow that placement.
-- Keep fleet.sqlite and passkeys persistent. Beszel settings and tokens stay on the backend. Local history uses one sample per minute under standalone.local. Beszel history uses distinct source timestamps. Both retain seven days. Shared and machine layouts plus TV settings use Beszel-specific profiles. Legacy history and settings remain in place.
+- Keep fleet.sqlite and passkeys persistent. Beszel settings and tokens stay on the backend. Local and Beszel history use one sample per minute with the original timestamp. Local is stored under standalone.local. Live sparklines keep up to 60 seconds per machine in the browser. Both retain seven days. Shared and machine layouts plus TV settings use Beszel-specific profiles. Legacy history and settings remain in place.
 - ntfy observes CPU, RAM and the fullest filesystem for Local. For Beszel it observes CPU, RAM, primary disk, explicit down and unhealthy Docker results. Missing data never establishes recovery.
 - See README.md and backend/docs/fleet.md for deployment, rollback and the data contract.
 

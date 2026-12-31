@@ -1,10 +1,10 @@
 # Monitor Server roadmap
 
-## Beszel Live and uptime
+## Beszel Live and uptime — Completed
 
 1. Completed — Shared SSE connection, independent /live fallback, per-endpoint quotas and machine and Docker merging. Race tests passed for the Beszel and handler packages.
 2. Completed — Nullable uptime and source labels across inventory, Live, Details, TV and settings. Targeted Go tests, 25 frontend tests, app and demo type checks and lint passed.
-3. Pending — Live charts, history, alerts, demo and documentation.
+3. Completed — Rolling 60-second charts, minute history, independent alert clocks, TV header, demo and docs. Verified Go tests, race detection, vet, Linux amd64 and arm64 builds, 27 frontend tests, both type checks, lint and production build. Tested SSE recovery against a simulated HTTPS server and the UI at five widths with demo readings. A local production build with simulated WebSocket messages covered reboot, machine down, Snapshot fallback and settings. No real credentials used. Real remote uptime depends on the upstream service supplying uptime_seconds.
 
 ## All machines card grid — Completed
 

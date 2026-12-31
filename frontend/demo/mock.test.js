@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { apiFetch } from "./mock";
+import { sample } from "./samples";
 test("demo matches Beszel snapshot coverage and keeps missing reports distinct", async () => {
   const { nodes } = await apiFetch("/api/overview");
   expect(nodes).toHaveLength(9);
@@ -25,4 +26,17 @@ test("a node layout can override and reset to the shared demo layout", async () 
   const reset = await apiFetch(node, { method: "DELETE" });
   expect(reset.settings.cards).toEqual([{ id: "cpu" }]);
   await apiFetch(shared, { method: "DELETE" });
+});
+
+test("live demo samples move every second without refreshing snapshot-only data", () => {
+  const t = Date.UTC(2026, 11, 30, 0, 0, 1);
+  const a = sample(t),
+    b = sample(t + 1000);
+  expect(b[0].UptimeSeconds - a[0].UptimeSeconds).toBe(1);
+  expect(b[0].Updated - a[0].Updated).toBe(1);
+  expect(b[0].Values.CPU).not.toBe(a[0].Values.CPU);
+  expect(b[0].Docker.status_sampled_at).toBe(a[0].Docker.status_sampled_at);
+  expect(b[6].Source).toBe("snapshot");
+  expect(b[6].Updated).toBe(a[6].Updated);
+  expect(b[8].UptimeSeconds).toBeNull();
 });

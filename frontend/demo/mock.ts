@@ -58,7 +58,9 @@ function read(path: string, options: RequestInit) {
       nodes: machines,
       primary: machines[0].ID,
       configured: true,
-      last_success: Math.floor(now / 1000),
+      last_success: Math.floor(now / 6000) * 6,
+      live_source: "stream",
+      live_last_success: Math.floor(now / 1000),
       error: "",
       health: [],
       alerts: [
