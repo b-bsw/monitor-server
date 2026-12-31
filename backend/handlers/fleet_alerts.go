@@ -1,152 +1,53 @@
 package handlers
 
 import (
-	"context"
-	"crypto/tls"
-	"fmt"
-	"github.com/shirou/gopsutil/v4/disk"
-	"monitor-server/config"
+	"monitor-server/beszel"
 	"monitor-server/notifications"
-	"net"
-	"sort"
-	"strings"
 	"time"
 )
 
-func checkCerts(ctx context.Context, f *fleet, results map[string]bool) {
-	tick := time.NewTicker(6 * time.Hour)
-	defer tick.Stop()
-	for {
-		for _, addr := range config.C.Certificates {
-			d := tls.Dialer{NetDialer: &net.Dialer{Timeout: 5 * time.Second}}
-			conn, e := d.DialContext(ctx, "tcp", addr)
-			bad := e != nil
-			if e == nil {
-				bad = time.Until(conn.(*tls.Conn).ConnectionState().PeerCertificates[0].NotAfter) < 14*24*time.Hour
-				conn.Close()
-			}
-			f.mu.Lock()
-			results[addr] = bad
-			f.mu.Unlock()
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-tick.C:
-		}
-	}
-}
-func (f *fleet) observe(nodes []machine, clusters map[string]clusterView, s notifications.Settings, baseline map[string]string, certs map[string]bool) []notifications.Observation {
-	out := []notifications.Observation{}
-	add := func(k string, v, limit float64) {
-		out = append(out, notifications.Observation{Key: k, Label: k, Value: v, Threshold: limit})
-	}
-	flag := func(k string, b bool) {
-		if b {
-			add(k, 100, 100)
-		} else {
-			add(k, 0, 100)
-		}
-	}
-	f.mu.RLock()
-	for addr, bad := range certs {
-		flag("TLS invalid or expires within 14 days "+addr, bad)
-	}
-	f.mu.RUnlock()
-	if d, err := disk.Usage("data"); err == nil {
-		add("History volume", d.UsedPercent, 90)
-	}
-	down := map[string]bool{}
+func observations(nodes []machine, snap beszel.Snapshot, s notifications.Settings) []notifications.Observation {
+	var out []notifications.Observation
 	for _, n := range nodes {
-		if n.Kind == "node" {
-			down[n.ID] = n.Status != "online"
+		add := func(key, label string, value, threshold float64, sample time.Time, ttl int64, flag bool) {
+			if ttl == 0 {
+				ttl = snap.TTL
+			}
+			out = append(out, notifications.Observation{Key: n.ID + "/" + key, Label: n.Name + " · " + label, Value: value, Threshold: threshold, Sample: sample, MaxGap: time.Duration(ttl) * time.Second, Flag: flag})
 		}
-	}
-	for id, c := range clusters {
-		flag(id+" API unavailable", c.Error != "")
-		if c.Error != "" {
-			continue
+		// Hub status is independent of resource samples. Only explicit states count.
+		if n.Status == "down" || n.Status == "up" {
+			value := 0.
+			if n.Status == "down" {
+				value = 1
+			}
+			at := n.statusAt
+			if at.IsZero() {
+				at = snap.Generated
+			}
+			add("down", "Machine down", value, 1, at, n.statusTTL, true)
 		}
-		for _, v := range c.Storage {
-			if down[id+".node."+v.Node] {
+		for _, rule := range []struct {
+			label string
+			limit float64
+		}{{"CPU", s.CPU}, {"RAM", s.RAM}, {"Disk", s.Disk}} {
+			if value, ok := n.Values[rule.label]; ok {
+				add(rule.label, rule.label, value, rule.limit, time.Unix(n.Updated, 0), n.resourceTTL, false)
+			}
+		}
+		for _, c := range n.Docker.Containers {
+			if c.Health != "healthy" && c.Health != "unhealthy" {
 				continue
 			}
-			key := id + " " + v.Node + " " + v.Storage
-			flag(key+" storage unavailable", v.Status != "available" && v.Status != "online")
-			if v.MaxDisk > 0 {
-				add(key+" storage", 100*float64(v.Disk)/float64(v.MaxDisk), s.Disk)
+			value := 0.
+			if c.Health == "unhealthy" {
+				value = 1
 			}
-		}
-		rows, _ := c.Details["cluster/status"].([]any)
-		for _, row := range rows {
-			m, _ := row.(map[string]any)
-			if q, ok := m["quorate"].(float64); ok {
-				flag(id+" quorum lost", q == 0)
+			at := n.Docker.StatusSampled
+			if at.IsZero() {
+				at = n.Docker.Sampled
 			}
-		}
-		tasks, _ := c.Details["cluster/tasks"].([]any)
-		latest := map[string]float64{}
-		failed := map[string]bool{}
-		for _, row := range tasks {
-			m, _ := row.(map[string]any)
-			if m["type"] != "vzdump" {
-				continue
-			}
-			key := fmt.Sprint(m["node"], "/", m["id"])
-			end, _ := m["endtime"].(float64)
-			if end > latest[key] {
-				latest[key] = end
-				failed[key] = m["status"] != "OK"
-			}
-		}
-		for k, t := range latest {
-			flag(id+" backup failed "+k, failed[k])
-			flag(id+" backup older than 48h "+k, time.Now().Unix()-int64(t) > 172800)
-		}
-	}
-	for _, n := range nodes {
-		if n.Status == "stale" || n.Kind != "node" && down[n.Cluster+".node."+n.Parent] {
-			continue
-		}
-		prefix := n.Key + " "
-		if n.Kind == "node" || f.expected[n.ID] {
-			flag(prefix+"offline", n.Status != "online" && n.Status != "running")
-		}
-		if n.Status == "stopped" || n.Kind == "node" && n.Status == "offline" {
-			continue
-		}
-		if f.agents[n.ID] {
-			flag(prefix+"agent disconnected", n.Agent == "disconnected")
-		}
-		if n.ID == "local" {
-			continue
-		}
-		for k, v := range n.Values {
-			switch {
-			case k == "CPU":
-				add(prefix+k, v, s.CPU)
-			case k == "RAM":
-				add(prefix+k, v, s.RAM)
-			case strings.HasPrefix(k, "Disk"):
-				add(prefix+k, v, s.Disk)
-			}
-		}
-		if r := n.Report; r != nil {
-			for k, b := range r.Checks {
-				flag(prefix+k, b)
-			}
-			if r.Ports != nil && r.Errors["ports"] == "" {
-				ports := []string{}
-				for _, p := range r.Ports {
-					ports = append(ports, p.Protocol+p.Local)
-				}
-				sort.Strings(ports)
-				sig := strings.Join(ports, ",")
-				if _, ok := baseline[n.Key]; !ok {
-					baseline[n.Key] = sig
-				}
-				flag(prefix+"listening ports changed", sig != baseline[n.Key])
-			}
+			add("docker/"+c.Name, "Docker "+c.Name+" unhealthy", value, 1, at, n.Docker.StatusTTL, true)
 		}
 	}
 	return out

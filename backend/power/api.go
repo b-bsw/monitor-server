@@ -87,7 +87,7 @@ func (s *service) update(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if len(cfg.Node) > 255 || !nodeID.MatchString(cfg.Node) || len(cfg.Name) > 512 || cfg.Rate != nil && (*cfg.Rate < 0 || *cfg.Rate > 1e6) {
+	if c.Request.Method != http.MethodDelete && !nodeID.MatchString(cfg.Node) || len(cfg.Name) > 512 || cfg.Rate != nil && (*cfg.Rate < 0 || *cfg.Rate > 1e6) {
 		c.JSON(400, gin.H{"error": "Invalid machine, plug name or electricity rate."})
 		return
 	}

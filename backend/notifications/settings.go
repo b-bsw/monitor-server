@@ -20,16 +20,13 @@ type Settings struct {
 	CPU              float64 `json:"cpu"`
 	RAM              float64 `json:"ram"`
 	Disk             float64 `json:"disk"`
-	Load             float64 `json:"load"`
-	ProcessCPU       float64 `json:"process_cpu"`
-	ProcessRAM       float64 `json:"process_ram"`
 	SustainedSeconds int     `json:"sustained_seconds"`
 	CooldownMinutes  int     `json:"cooldown_minutes"`
 	Recovery         bool    `json:"recovery"`
 }
 
 func Defaults() Settings {
-	return Settings{BaseURL: "https://ntfy.sh", CPU: 90, RAM: 90, Disk: 90, Load: 150, ProcessCPU: 90, ProcessRAM: 25, SustainedSeconds: 60, CooldownMinutes: 30, Recovery: true}
+	return Settings{BaseURL: "https://ntfy.sh", CPU: 90, RAM: 90, Disk: 90, SustainedSeconds: 60, CooldownMinutes: 30, Recovery: true}
 }
 
 var topicPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
@@ -45,13 +42,10 @@ func (s Settings) Validate() error {
 	if len(s.Token) > 4096 || strings.ContainsAny(s.Token, "\r\n") {
 		return errors.New("invalid token")
 	}
-	for name, v := range map[string]float64{"cpu": s.CPU, "ram": s.RAM, "disk": s.Disk, "process_ram": s.ProcessRAM} {
+	for name, v := range map[string]float64{"cpu": s.CPU, "ram": s.RAM, "disk": s.Disk} {
 		if v < 0 || v > 100 {
 			return fmt.Errorf("%s must be between 0 and 100 (0 disables the rule)", name)
 		}
-	}
-	if s.Load < 0 || s.Load > 10000 || s.ProcessCPU < 0 || s.ProcessCPU > 100000 {
-		return errors.New("invalid load or process CPU threshold")
 	}
 	if s.SustainedSeconds < 10 || s.SustainedSeconds > 3600 || s.CooldownMinutes < 1 || s.CooldownMinutes > 1440 {
 		return errors.New("duration must be 10–3600 seconds; cooldown must be 1–1440 minutes")

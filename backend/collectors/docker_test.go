@@ -1,69 +1,37 @@
 package collectors
 
 import (
-	"encoding/json"
+	"context"
+	"io"
+	"net"
 	"net/http"
-	"net/http/httptest"
-	"strings"
-	"sync"
+	"path/filepath"
 	"testing"
-	"time"
 )
 
-func TestDockerCollectorRefreshAndTimeout(t *testing.T) {
-	var mu sync.Mutex
-	list := []map[string]any{{"Id": strings.Repeat("a", 64), "Names": []string{"/first"}, "Image": "test", "State": "running", "Status": "Up"}}
-	slow := false
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/_ping" {
-			w.Header().Set("API-Version", "1.47")
-			return
+func TestLocalContainers(t *testing.T) {
+	for _, host := range []string{"", "tcp://localhost:2375", "unix://relative"} {
+		t.Setenv("DOCKER_HOST", host)
+		if LocalContainers(context.Background()) != nil {
+			t.Fatal("unexpected Docker connection")
 		}
-		mu.Lock()
-		snapshot, delayed := list, slow
-		mu.Unlock()
-		if delayed {
-			<-r.Context().Done()
-			return
+	}
+	path := filepath.Join(t.TempDir(), "d.sock")
+	l, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" || r.RequestURI != "/containers/json?all=1" {
+			t.Error("unexpected request")
 		}
-		w.Header().Set("Content-Type", "application/json")
-		if err := json.NewEncoder(w).Encode(snapshot); err != nil {
-			t.Error(err)
-		}
-	}))
-	defer server.Close()
-	t.Setenv("DOCKER_HOST", "tcp://"+strings.TrimPrefix(server.URL, "http://"))
-	t.Setenv("DOCKER_API_VERSION", "1.47")
-	t.Setenv("DOCKER_TLS_VERIFY", "")
-	t.Setenv("DOCKER_CERT_PATH", "")
-	containers, err := GetDockerContainers()
-	if err != nil || len(containers) != 1 || containers[0].Name != "first" {
-		t.Fatalf("first collection: %+v, %v", containers, err)
-	}
-	mu.Lock()
-	list = append(list, map[string]any{"Id": strings.Repeat("b", 64), "Names": []string{"/second"}, "State": "exited", "Status": "Exited (1)"})
-	mu.Unlock()
-	containers, err = GetDockerContainers()
-	if err != nil || len(containers) != 2 || containers[1].Running {
-		t.Fatalf("added container: %+v, %v", containers, err)
-	}
-	mu.Lock()
-	list = []map[string]any{}
-	mu.Unlock()
-	containers, err = GetDockerContainers()
-	if err != nil || containers == nil || len(containers) != 0 {
-		t.Fatalf("removed containers: %+v, %v", containers, err)
-	}
-	mu.Lock()
-	slow = true
-	mu.Unlock()
-	start := time.Now()
-	_, err = GetDockerContainers()
-	if err == nil || time.Since(start) > 7*time.Second {
-		t.Fatalf("collector did not enforce timeout: %v (%s)", err, time.Since(start))
-	}
-	server.Close()
-	if _, err := GetDockerContainers(); err == nil {
-		t.Fatal("unreachable Docker succeeded")
+		io.WriteString(w, `[{"Id":"abc","State":"running","Names":["/app"],"Ports":[{"PrivatePort":123},{"PrivatePort":80,"PublicPort":8080,"Type":"tcp"}]}]`)
+	})}
+	go s.Serve(l)
+	defer s.Close()
+	t.Setenv("DOCKER_HOST", "unix://"+path)
+	containers := LocalContainers(context.Background())
+	if len(containers) != 1 || containers[0].Name != "app" || !containers[0].Running || len(containers[0].Ports) != 1 || containers[0].Ports[0].HostPort != 8080 {
+		t.Fatal(containers)
 	}
 }

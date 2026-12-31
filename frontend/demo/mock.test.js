@@ -1,40 +1,20 @@
 import { expect, test } from "bun:test";
-import { isMetrics, isServices } from "../lib/readings";
 import { apiFetch } from "./mock";
-import { machines, sample } from "./samples";
-
-test("demo snapshots match the live dashboard data contract", () => {
-  for (const machine of machines) {
-    const { metrics, services } = sample(machine, "Normal", 1);
-    expect(isMetrics(metrics)).toBe(true);
-    expect(isServices(services)).toBe(true);
-    expect(metrics.cpu.per_core).toHaveLength(metrics.cpu.cores);
-    expect(sample(machine, "Normal", 2).metrics.cpu).not.toEqual(metrics.cpu);
-  }
+import { sample } from "./samples";
+test("demo matches Beszel snapshot coverage and keeps missing reports distinct", async () => {
+  const { nodes } = await apiFetch("/api/overview");
+  expect(nodes).toHaveLength(9);
+  expect(nodes.flatMap((n) => n.Docker.containers ?? [])).toHaveLength(17);
+  expect(nodes.filter((n) => n.Docker.state === "not_reported")).toHaveLength(
+    5,
+  );
+  const history = await apiFetch("/api/nodes/beszel.demo0/history?hours=24");
+  expect(history).toHaveLength(1440);
+  expect(history[1].Time - history[0].Time).toBe(60);
 });
-
-test("demo inventory, guest readings and history work without backend access", async () => {
-  const overview = await apiFetch("/api/overview");
-  expect(overview.nodes.map((n) => n.Kind)).toEqual([
-    "backend",
-    "node",
-    "qemu",
-    "lxc",
-    "linux",
-    "qemu",
-    "lxc",
-  ]);
-  const vm = await apiFetch("/api/nodes/lab.qemu.101");
-  expect(vm.Values.CPU).toBeGreaterThan(85);
-  const points = await apiFetch("/api/nodes/lab.qemu.101/history?hours=24");
-  expect(points).toHaveLength(1440);
-  expect(points[1].Time - points[0].Time).toBe(60);
-  await expect(apiFetch("/api/unknown")).rejects.toThrow("Unavailable in demo mode");
-});
-
 test("a node layout can override and reset to the shared demo layout", async () => {
   const shared = "/api/settings/dashboard/default";
-  const node = shared + "?node=local";
+  const node = shared + "?node=beszel.demo0";
   const save = (path, cards) =>
     apiFetch(path, {
       method: "PUT",
@@ -48,16 +28,15 @@ test("a node layout can override and reset to the shared demo layout", async () 
   await apiFetch(shared, { method: "DELETE" });
 });
 
-test("fleet demo covers Podman, missing reports, SMART and separate capacity", async () => {
-  const containers = await apiFetch("/api/overview/containers");
-  const db = containers.nodes.find((n) => n.ID === "linux.db");
-  expect(db.docker).toHaveLength(0);
-  expect(db.podman[0].running).toBe(false);
-  const storage = await apiFetch("/api/overview/storage");
-  expect(storage.nodes.find((n) => n.ID === "linux.db").devices[1].passed).toBe(false);
-  const vm = storage.nodes.find((n) => n.ID === "lab.qemu.105");
-  expect(vm.unavailable.machine).toBe("Agent required");
-  expect(vm.capacity.used).toBeUndefined();
-  expect(storage.nodes.find((n) => n.Status === "stopped").filesystems).toBeUndefined();
-  expect(storage.pools).toHaveLength(1);
+test("live demo samples move every second without refreshing snapshot-only data", () => {
+  const t = Date.UTC(2026, 11, 30, 0, 0, 1);
+  const a = sample(t),
+    b = sample(t + 1000);
+  expect(b[0].UptimeSeconds - a[0].UptimeSeconds).toBe(1);
+  expect(b[0].Updated - a[0].Updated).toBe(1);
+  expect(b[0].Values.CPU).not.toBe(a[0].Values.CPU);
+  expect(b[0].Docker.status_sampled_at).toBe(a[0].Docker.status_sampled_at);
+  expect(b[6].Source).toBe("snapshot");
+  expect(b[6].Updated).toBe(a[6].Updated);
+  expect(b[8].UptimeSeconds).toBeNull();
 });

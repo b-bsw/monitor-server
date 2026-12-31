@@ -1,5 +1,5 @@
 "use client";
-import { readingAge, readingTime } from "@/lib/readings";
+import { readingAge } from "@/lib/readings";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -21,10 +21,8 @@ import {
   isTokenExpired,
   refreshToken,
 } from "@/lib/auth";
-import { useMetrics } from "@/hooks/useMetrics";
-import { useData } from "@/hooks/useData";
-import { LocalPanels } from "./LocalDashboard";
-import { MachineCards, type Source } from "./MachineCards";
+import { status, uptimeLabel, sourceLabel } from "../machines/model";
+import { MachineCards } from "./MachineCards";
 import { TVSettings, type TVView, tvPath } from "./TVSettings";
 
 function useWakeLock() {
@@ -56,10 +54,14 @@ function useWakeLock() {
 function TVStatus({
   name,
   status,
+  source,
+  uptime,
   updated,
 }: {
   name: string;
   status: string;
+  source?: string;
+  uptime?: string;
   updated?: number;
 }) {
   const [now, setNow] = useState(() => Date.now());
@@ -67,9 +69,9 @@ function TVStatus({
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const { seconds: age, stale: expired } = readingAge(now, updated);
+  const { seconds: age } = readingAge(now, updated);
   const live = ["online", "running", "live", "polling"].includes(status);
-  const stale = (live || status === "reconnecting") && expired;
+  const stale = status === "stale";
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-b pb-3">
       <h1 className="monitor-heading min-w-0 break-all">{name}</h1>
@@ -85,8 +87,15 @@ function TVStatus({
         className="text-xs tabular-nums text-muted-foreground"
         title={updated ? new Date(updated).toLocaleString() : undefined}
       >
+        {source && source + " · "}
         {age === null ? "Awaiting data" : "Updated " + age + "s ago"}
       </span>
+      {uptime && (
+        <span className="text-sm tabular-nums">
+          <span className="mr-2 text-xs text-muted-foreground">Uptime</span>
+          {uptime}
+        </span>
+      )}
       <time className="ml-auto text-sm tabular-nums">
         {new Date(now).toLocaleTimeString("en-GB")}
       </time>
@@ -94,43 +103,25 @@ function TVStatus({
   );
 }
 
-function LocalTV() {
-  const { local } = useMachines();
-  const data = useMetrics();
-  return (
-    <>
-      <TVStatus
-        name={local.Name}
-        status={data.status}
-        updated={data.lastUpdated?.getTime()}
-      />
-      <LocalPanels data={data} tv />
-    </>
-  );
-}
 function RemoteTV({ id }: { id: string }) {
-  const { data: n, error } = useData<Source>(
-    "/api/nodes/" + encodeURIComponent(id),
-  );
-  const timestamp = n && readingTime(n);
+  const { machines, overview, error } = useMachines();
+  const n = machines.find((m) => m.ID === id);
   return (
     <>
       <TVStatus
-        name={n?.Name && n.Name !== id ? n.Name + " · " + id : id}
-        status={n?.Status ?? (error ? "unavailable" : "connecting")}
-        updated={timestamp}
+        name={n?.Name ?? id}
+        source={n && sourceLabel(n)}
+        uptime={n && !n.Local ? uptimeLabel(n) : undefined}
+        status={n ? status(n) : "unavailable"}
+        updated={n?.Updated ? n.Updated * 1000 : undefined}
       />
-      {n ? (
-        <MachineCards machine={n} tv />
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {error ? "Machine unavailable" : "Loading…"}
-        </p>
+      {(error || overview?.error) && (
+        <p className="text-amber-400 text-xs">{error || overview?.error}</p>
       )}
+      {n && <MachineCards machine={n} tv />}
     </>
   );
 }
-
 function Playback({
   initial,
   view,
@@ -142,7 +133,8 @@ function Playback({
   onSave: (v: TVView) => void;
   exit: () => void;
 }) {
-  const { nodes, interval_seconds, rotate } = view.settings;
+  const { interval_seconds, rotate } = view.settings;
+  const nodes = initial === "local" ? [] : view.settings.nodes;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [search, setSearch] = useState(false);
@@ -220,7 +212,7 @@ function Playback({
       className="h-dvh overflow-y-auto bg-background px-4 pt-4 pb-20 text-foreground sm:px-6 scrollbar-hide"
       ref={scroll}
     >
-      <div key={id}>{id === "local" ? <LocalTV /> : <RemoteTV id={id} />}</div>
+      <div key={id}>{<RemoteTV id={id} />}</div>
       <div
         className={`fixed bottom-4 left-1/2 z-30 max-w-[96vw] -translate-x-1/2 rounded-xl border bg-popover/95 p-1 shadow-lg transition-opacity ${visible || config ? "" : "pointer-events-none opacity-0 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100"}`}
       >
@@ -272,19 +264,21 @@ function Playback({
             onOpenChange={setSearch}
             fullscreen={fullscreen}
           />
-          <TVSettings
-            view={view}
-            machine={id}
-            open={config}
-            setOpen={setConfig}
-            onSave={(v) => {
-              setIndex(0);
-              setPaused(false);
-              setConfig(false);
-              onSave(v);
-            }}
-            onClose={() => setConfig(false)}
-          />
+          {initial !== "local" && (
+            <TVSettings
+              view={view}
+              machine={id}
+              open={config}
+              setOpen={setConfig}
+              onSave={(v) => {
+                setIndex(0);
+                setPaused(false);
+                setConfig(false);
+                onSave(v);
+              }}
+              onClose={() => setConfig(false)}
+            />
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -311,7 +305,14 @@ function Playback({
 
 export function TVMode({ initial }: { initial: string }) {
   const router = useRouter();
-  const [view, setView] = useState<TVView>();
+  const [view, setView] = useState<TVView | undefined>(
+    initial === "local"
+      ? {
+          version: 0,
+          settings: { nodes: [], rotate: false, interval_seconds: 30 },
+        }
+      : undefined,
+  );
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
   const exit = useCallback(
@@ -340,20 +341,21 @@ export function TVMode({ initial }: { initial: string }) {
     if (!token || isTokenExpired(token)) login();
     else {
       void renew();
-      apiFetch<TVView>(tvPath, { signal: controller.signal })
-        .then((v) => {
-          if (!stopped) setView(v);
-        })
-        .catch(() => {
-          if (!stopped) setFailed(true);
-        });
+      if (initial !== "local")
+        apiFetch<TVView>(tvPath, { signal: controller.signal })
+          .then((v) => {
+            if (!stopped) setView(v);
+          })
+          .catch(() => {
+            if (!stopped) setFailed(true);
+          });
     }
     return () => {
       stopped = true;
       clearInterval(timer);
       controller.abort();
     };
-  }, [router, attempt]);
+  }, [router, attempt, initial]);
   if (!view)
     return (
       <main className="flex h-dvh items-center justify-center gap-3 text-sm">

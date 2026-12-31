@@ -85,9 +85,11 @@ export function PowerSettings() {
               <>
                 <span className="text-xs text-muted-foreground break-all">
                   {view
-                    ? view.settings.enabled
-                      ? `${view.settings.name || view.settings.device} · ${view.settings.node}`
-                      : "Off"
+                    ? view.has_key && !view.settings.node
+                      ? "Select a machine"
+                      : view.settings.enabled
+                        ? `${view.settings.name || view.settings.device} · ${view.settings.node}`
+                        : "Off"
                     : "Loading…"}
                 </span>
                 <Collapsible.Trigger asChild>
@@ -334,6 +336,13 @@ function PowerForm({
               onChange={setNode}
               disabled={busy}
             />
+            {enabled &&
+              !inventory.loading &&
+              !inventory.machines.some((m) => m.ID === node) && (
+                <p className="mt-1 text-amber-400">
+                  Select a machine to display power readings.
+                </p>
+              )}
             {inventory.error && (
               <p className="mt-1 text-amber-400">
                 Machine inventory unavailable

@@ -7,6 +7,9 @@ import (
 )
 
 type Observation struct {
+	Sample           time.Time     `json:"-"`
+	MaxGap           time.Duration `json:"-"`
+	Flag             bool
 	Key, Label       string
 	Value, Threshold float64
 }
@@ -52,21 +55,39 @@ func (e *Engine) Evaluate(now time.Time, s Settings, observations []Observation)
 			st = &incident{}
 			e.states[o.Key] = st
 		}
-		if !st.lastSeen.IsZero() && now.Sub(st.lastSeen) > 30*time.Second {
+		sample, gap := o.Sample, o.MaxGap
+		if sample.IsZero() {
+			sample = now
+		}
+		if gap <= 0 {
+			gap = 30 * time.Second
+		}
+		if !sample.After(st.lastSeen) || now.Sub(sample) > gap || sample.Sub(now) > gap {
+			continue
+		}
+		if !st.lastSeen.IsZero() && sample.Sub(st.lastSeen) > gap {
 			st.since = time.Time{}
 		}
-		st.lastSeen = now
+		st.lastSeen = sample
 		if o.Value >= o.Threshold {
 			if st.since.IsZero() {
-				st.since = now
+				st.since = sample
 			}
-			if now.Sub(st.since) >= time.Duration(s.SustainedSeconds)*time.Second && (st.lastSent.IsZero() || now.Sub(st.lastSent) >= time.Duration(s.CooldownMinutes)*time.Minute) {
-				warning.add(o.Key, fmt.Sprintf("%s: %.1f%% (limit %.1f%%)\n", o.Label, o.Value, o.Threshold))
+			if sample.Sub(st.since) >= time.Duration(s.SustainedSeconds)*time.Second && (st.lastSent.IsZero() || now.Sub(st.lastSent) >= time.Duration(s.CooldownMinutes)*time.Minute) {
+				if o.Flag {
+					warning.add(o.Key, o.Label+"\n")
+				} else {
+					warning.add(o.Key, fmt.Sprintf("%s: %.1f%% (limit %.1f%%)\n", o.Label, o.Value, o.Threshold))
+				}
 			}
 		} else if o.Value < o.Threshold*0.95 {
 			st.since = time.Time{}
 			if st.active && s.Recovery {
-				recovery.add(o.Key, fmt.Sprintf("%s: %.1f%% — back below threshold\n", o.Label, o.Value))
+				if o.Flag {
+					recovery.add(o.Key, o.Label+" — resolved\n")
+				} else {
+					recovery.add(o.Key, fmt.Sprintf("%s: %.1f%% — back below threshold\n", o.Label, o.Value))
+				}
 			} else {
 				delete(e.states, o.Key)
 			}

@@ -10,13 +10,7 @@ import { ChevronDown } from "lucide-react";
 import { NetworkDetails } from "./NetworkDetails";
 import { useData } from "@/hooks/useData";
 import { PowerDetails, PowerPanel, type PowerReading } from "./PowerPanel";
-import type {
-  CPUInfo,
-  CPUTempInfo,
-  DiskInfo,
-  DiskHealth,
-  NetworkInfo,
-} from "@/types";
+import type { CPUInfo, CPUTempInfo, DiskInfo, NetworkInfo } from "@/types";
 import { DiskDetails } from "./DiskDetails";
 import { CpuCoresPanel } from "./CpuCoresPanel";
 import {
@@ -50,20 +44,21 @@ type Panels = {
   machineId: string;
   perCore?: number[];
   cpuInfo?: CPUInfo;
-  temperature?: CPUTempInfo;
-  cpu: ReactNode;
-  memory: ReactNode;
-  uptime: ReactNode;
-  network: ReactNode;
+  cpuTemperature?: CPUTempInfo;
+  temperature?: ReactNode;
+  cpu?: ReactNode;
+  memory?: ReactNode;
+  uptime?: ReactNode;
+  machine?: ReactNode;
+  network?: ReactNode;
   interfaces?: NetworkInfo[];
-  disk: ReactNode;
-  diskHealth?: DiskHealth;
+  disk?: ReactNode;
   filesystems?: DiskInfo[];
   ping?: ReactNode;
   health?: ReactNode;
   containers?: ReactNode;
   processes?: ReactNode;
-  footer: ReactNode;
+  footer?: ReactNode;
 };
 
 type PowerResponse = PowerReading | { assigned: false };
@@ -101,7 +96,12 @@ export function LiveLayout(panels: Panels) {
   const [drag, setDrag] = useState<PanelId>();
   const size = useSyncExternalStore(subscribe, screen, () => "phone" as const);
   const cards =
-    draft?.cards ?? cardsOf(editor.live, panels.tv ? "tv" : "default");
+    draft?.cards ??
+    cardsOf(
+      editor.live,
+      panels.tv ? "tv" : "default",
+      panels.machineId === "local",
+    );
   const showPower = cards.some((c) => c.id === "power" && !c.hidden);
   const { data: reading } = useData<PowerResponse>(
     showPower ? "/api/power?node=" + encodeURIComponent(panels.machineId) : "",
@@ -120,7 +120,7 @@ export function LiveLayout(panels: Panels) {
   );
   const grid = arrange(
     cards,
-    draft?.scope === "shared" ? new Set(Object.keys(names)) : available,
+    draft?.scope === "shared" ? new Set(cards.map((c) => c.id)) : available,
     size,
   );
   const [openNetwork, setOpenNetwork] = useState<string>();
@@ -218,9 +218,9 @@ export function LiveLayout(panels: Panels) {
                       )}
                     {!draft &&
                       id === "disk" &&
-                      (panels.diskHealth || !!panels.filesystems?.length) && (
+                      !!panels.filesystems?.length && (
                         <DetailsButton
-                          label="Disk health"
+                          label="Disk details"
                           target="disk-details"
                           expanded={diskExpanded}
                           toggle={() =>
@@ -230,7 +230,7 @@ export function LiveLayout(panels: Panels) {
                           }
                         />
                       )}
-                    {id === "cpu" && !draft && (
+                    {id === "cpu" && panels.cpuInfo && !draft && (
                       <Collapsible.Trigger
                         data-panel-trigger=""
                         aria-label="CPU cores"
@@ -246,12 +246,12 @@ export function LiveLayout(panels: Panels) {
                 );
                 const items = [tile];
                 if (grid[index + 1]?.row === row) return items;
-                if (row === cpuRow)
+                if (row === cpuRow && panels.cpuInfo)
                   items.push(
                     <CpuCoresPanel
                       key={"cpu-details-" + panels.machineId}
                       cpu={panels.cpuInfo}
-                      temperature={panels.temperature}
+                      temperature={panels.cpuTemperature}
                       values={
                         Array.isArray(panels.perCore)
                           ? panels.perCore
@@ -275,7 +275,6 @@ export function LiveLayout(panels: Panels) {
                   items.push(
                     <DiskDetails
                       key="disk-details"
-                      health={panels.diskHealth}
                       filesystems={panels.filesystems ?? []}
                     />,
                   );

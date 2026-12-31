@@ -27,3 +27,15 @@ func TestInterfaceKinds(t *testing.T) {
 		}
 	}
 }
+
+func TestNetworkSummary(t *testing.T) {
+	rows := []NetworkInfo{{Kind: "Loopback"}, {Kind: "Bridge", State: "up", Addresses: []string{"10.0.0.2"}}, {Kind: "Physical", State: "up"}}
+	markSummaryLinks(rows)
+	if rows[0].Summary || rows[1].Summary || !rows[2].Summary {
+		t.Fatal(rows)
+	}
+	markSummaryLinks(rows[:2])
+	if !rows[1].Summary {
+		t.Fatal("missing virtual interface fallback")
+	}
+}

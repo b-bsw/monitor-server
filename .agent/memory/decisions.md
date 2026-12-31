@@ -7,9 +7,17 @@ metadata:
 
 # Design Decisions
 
+## Shared Live dashboard
+
+Use the same card components for local and remote readings. The Beszel machine strip replaces the Local uptime row with identity, machine status, sample freshness, time and Docker coverage. Only show backend Health and Ping on the primary dashboard, or in the overview when no primary is available. Prefer available snapshot data and omit unavailable hardware metrics. Keep dashboard navigation separate from choosing a saved primary in Settings.
+
+## Optional Beszel
+
+New installations use a single Local dashboard without a machine picker. Keep saved Beszel connections enabled during upgrades and use an explicit switch in Settings to change sources. Retain credentials when disabled. A network failure must never substitute local readings for the selected remote machine. Keep the old SQLite history intact and isolate new Local history from Beszel samples.
+
 ## TV playback
 
-Keep only the active machine mounted, keyed by ID. Reuse LocalPanels and MachineCards with the TV profile. Keep offline slots, pause rotation while configuring and release subscriptions on navigation. The screen lock and native fullscreen are optional. Normal layout and TV placement remain independent.
+Keep only the active machine mounted, keyed by ID. Reuse LocalDashboard and MachineCards with the TV profile. Keep offline slots, pause rotation while configuring and release subscriptions on navigation. The screen lock and native fullscreen are optional. Normal layout and TV placement remain independent.
 
 ## Customizable dashboards
 
@@ -178,3 +186,7 @@ Proxmox owns its inventory. Linux agents are optional and expose only the data a
 - Changed the memory policy from logging every edit to recording only durable project context. Current code/configuration remains the source of truth, secrets must never enter memory, and temporary tool failures should not become persistent project facts.
 - Simplified local command permissions: added routine backend/frontend verification commands and removed obsolete, malformed, machine-specific, or one-time entries.
 - Resolved the session-6 test gap: `go test ./...` passed on 2026-08-28, including `monitor-server/store`.
+
+## Beszel migration (2026-12-30)
+
+The Beszel-only architecture supersedes earlier decisions about Local, Proxmox and Monitor agents. Use one snapshot poll per six seconds and one cached update per second. Keep identity stable through renames. Separate absent telemetry from explicit failure. Reassign Tuya explicitly. Keep privileged host mounts and Docker sockets out of both stacks.

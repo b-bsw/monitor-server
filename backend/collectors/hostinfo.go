@@ -3,12 +3,12 @@ package collectors
 import (
 	"net"
 	"os"
-	"strings"
 
 	"github.com/shirou/gopsutil/v4/host"
 )
 
 type HostInfo struct {
+	Container       bool     `json:"container"`
 	Hostname        string   `json:"hostname"`
 	OS              string   `json:"os"`
 	Platform        string   `json:"platform"`
@@ -24,99 +24,25 @@ func GetHostInfo() (HostInfo, error) {
 		return HostInfo{}, err
 	}
 
-	// Read host OS from bind-mounted /host/os-release (mounted in docker-compose)
-	platform, platformVersion := info.Platform, info.PlatformVersion
-	if m := readOSRelease("/host/os-release"); m != nil {
-		if v := m["ID"]; v != "" {
-			platform = v
-		}
-		if v := m["VERSION_ID"]; v != "" {
-			platformVersion = v
-		}
+	_, dockerErr := os.Stat("/.dockerenv")
+	_, podmanErr := os.Stat("/run/.containerenv")
+	model := hardware().Model
+	if model == "" {
+		model = hardware().Arch
 	}
 
 	return HostInfo{
-		Hostname:        info.Hostname,
+		Hostname: info.Hostname, Container: dockerErr == nil || podmanErr == nil,
 		OS:              info.OS,
-		Platform:        platform,
-		PlatformVersion: platformVersion,
+		Platform:        info.Platform,
+		PlatformVersion: info.PlatformVersion,
 		KernelVersion:   info.KernelVersion,
-		CPUModel:        hardware().Model,
+		CPUModel:        model,
 		LocalIPs:        hostLocalIPs(),
 	}, nil
 }
 
-// readOSRelease parses KEY="VALUE" pairs from an os-release file
-func readOSRelease(path string) map[string]string {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil
-	}
-	m := map[string]string{}
-	for _, line := range strings.Split(string(data), "\n") {
-		parts := strings.SplitN(line, "=", 2)
-		if len(parts) == 2 {
-			m[parts[0]] = strings.Trim(parts[1], `"`)
-		}
-	}
-	return m
-}
-
-// hostLocalIPs reads /proc/1/net/fib_trie to get LOCAL IPs from the host network namespace.
-// Falls back to container interfaces when not available.
 func hostLocalIPs() []string {
-	ips := parseFibTrie("/proc/1/net/fib_trie")
-	if len(ips) > 0 {
-		return ips
-	}
-	return containerLocalIPs()
-}
-
-// parseFibTrie extracts /32 host LOCAL addresses from a Linux fib_trie file.
-// Format: leaf lines are "   |-- <ip>" followed by "      /32 host LOCAL"
-func parseFibTrie(path string) []string {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil
-	}
-
-	var result []string
-	seen := map[string]bool{}
-	var lastIP string
-
-	for _, line := range strings.Split(string(data), "\n") {
-		trimmed := strings.TrimSpace(line)
-
-		// leaf node line: "|-- 192.168.1.1" or "+-- 192.168.1.0/24 ..."
-		if strings.HasPrefix(trimmed, "|-- ") {
-			candidate := strings.TrimPrefix(trimmed, "|-- ")
-			if net.ParseIP(candidate) != nil {
-				lastIP = candidate
-			}
-			continue
-		}
-
-		if strings.Contains(trimmed, "/32 host LOCAL") && lastIP != "" {
-			ip := lastIP
-			lastIP = ""
-			if seen[ip] {
-				continue
-			}
-			seen[ip] = true
-			// skip loopback and Docker bridge ranges
-			parsed := net.ParseIP(ip)
-			if parsed == nil || parsed.IsLoopback() {
-				continue
-			}
-			result = append(result, ip)
-		} else if !strings.HasPrefix(trimmed, "/") {
-			lastIP = ""
-		}
-	}
-	return result
-}
-
-func containerLocalIPs() []string {
 	var ips []string
 	ifaces, err := net.Interfaces()
 	if err != nil {

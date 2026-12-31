@@ -3,6 +3,7 @@ on:
   push:
     branches: ['**']
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -86,11 +87,3 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.component }}
           cache-to: type=gha,scope=${{ matrix.component }},mode=max
       - run: bash .github/scripts/smoke.sh "${{ matrix.component }}" monitor-ci:local linux/amd64
-
-  release:
-    needs: [backend, frontend, docker]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    permissions:
-      contents: write
-      packages: write
-    uses: ./.github/workflows/cd.yml

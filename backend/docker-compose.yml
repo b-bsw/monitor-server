@@ -1,16 +1,11 @@
 services:
   backend:
-    image: &backend-image ghcr.io/${GHCR_OWNER:-b-bsw}/monitor-server-backend:${MONITOR_VERSION:-latest}
+    image: ghcr.io/${GHCR_OWNER:-b-bsw}/monitor-server-backend:${MONITOR_VERSION:-latest}
+    pull_policy: always
     restart: unless-stopped
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
-    depends_on:
-      - docker-proxy
-    env_file:
-      - path: ./fleet.env
-        required: false
     environment:
-      - DOCKER_HOST=unix:///run/monitor/docker.sock
       - PASSCODE=${PASSCODE:?PASSCODE is required}
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
       - HEALTH_ALLOW_PRIVATE=${HEALTH_ALLOW_PRIVATE:-false}
@@ -21,36 +16,15 @@ services:
       - PASSKEY_RPID=${PASSKEY_RPID:-localhost}
       - PASSKEY_ORIGIN=${PASSKEY_ORIGIN:-http://localhost:${FRONTEND_PORT:-3000}}
     volumes:
-      - proxy-socket:/run/monitor:ro
-      - ./certs:/app/certs:ro
-      - ./config.yaml:/app/config.yaml:ro
       - ./data:/app/data
-      # Includes private ntfy notification settings; keep this volume persistent.
-      - /etc/os-release:/host/os-release:ro
-    pid: "host"
-    cap_add:
-      - SYS_PTRACE
     stop_grace_period: 15s
 
   frontend:
     image: ghcr.io/${GHCR_OWNER:-b-bsw}/monitor-server-frontend:${MONITOR_VERSION:-latest}
+    pull_policy: always
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+      - "${FRONTEND_BIND:-127.0.0.1}:${FRONTEND_PORT:-3000}:3000"
     depends_on:
       backend:
         condition: service_healthy
-
-  docker-proxy:
-    image: *backend-image
-    command: ["./docker-proxy"]
-    network_mode: none
-    restart: unless-stopped
-    healthcheck:
-      disable: true
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - proxy-socket:/run/monitor
-
-volumes:
-  proxy-socket:

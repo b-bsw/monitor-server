@@ -61,6 +61,7 @@ func GetNetwork() ([]NetworkInfo, psnet.InterfaceStatList, error) {
 		}
 		rows = append(rows, n)
 	}
+	markSummaryLinks(rows)
 	return rows, interfaces, nil
 }
 
@@ -82,5 +83,34 @@ func NetworkRates(current, previous []NetworkInfo, now, last time.Time) {
 		n.SendRate = float64(n.BytesSent-p.BytesSent) / elapsed
 		n.RecvRate = float64(n.BytesRecv-p.BytesRecv) / elapsed
 		n.RateValid = true
+	}
+}
+
+// Use the same links for Live and History. Counting a bridge and its member
+// interfaces together would report the same traffic multiple times.
+func markSummaryLinks(rows []NetworkInfo) {
+	physical := false
+	primary, best := -1, -1
+	for i, n := range rows {
+		if n.Kind == "Loopback" {
+			continue
+		}
+		if n.Kind == "Physical" && n.State != "down" {
+			rows[i].Summary = true
+			physical = true
+		}
+		score := 0
+		if n.State == "up" {
+			score++
+			if len(n.Addresses) > 0 {
+				score++
+			}
+		}
+		if score > best {
+			primary, best = i, score
+		}
+	}
+	if !physical && primary >= 0 {
+		rows[primary].Summary = true
 	}
 }

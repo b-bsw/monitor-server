@@ -107,75 +107,34 @@ func (f *fleet) WS(c *gin.Context) {
 		}
 	}()
 
-	if view := c.Query("view"); view != "" {
-		if view != "overview" && view != "node" {
+	view, id := c.Query("view"), c.Query("id")
+	if view != "overview" && view != "node" {
+		return
+	}
+	tick := time.NewTicker(wsPushInterval)
+	defer tick.Stop()
+	keepalive := time.NewTicker(wsPingPeriod)
+	defer keepalive.Stop()
+	for {
+		v := f.snapshot()
+		var payload any = v
+		if view == "node" {
+			payload = nil
+			for _, n := range v.Nodes {
+				if n.ID == id {
+					payload = n
+					break
+				}
+			}
+		}
+		if payload == nil || !write(wsMessage{Type: view, Data: payload}) {
 			return
 		}
-		id := c.Query("id")
-		tick := time.NewTicker(servicesRefresh)
-		defer tick.Stop()
-		keepalive := time.NewTicker(wsPingPeriod)
-		defer keepalive.Stop()
-		for {
-			nodes, clusters, alerts, dbErr := f.snapshot()
-			var payload any
-			if view == "overview" {
-				for i := range nodes {
-					nodes[i].Report = nil
-				}
-				payload = gin.H{"nodes": nodes, "clusters": clusters, "alerts": alerts, "error": dbErr}
-			} else {
-				for _, n := range nodes {
-					if n.ID == id {
-						payload = n
-						break
-					}
-				}
-			}
-			if payload == nil || !write(wsMessage{Type: view, Data: payload}) {
-				return
-			}
-			select {
-			case <-done:
-				return
-			case <-tick.C:
-			case <-keepalive.C:
-				if !ping() {
-					return
-				}
-			}
-		}
-	}
-
-	// send immediately from cache (no blocking collect)
-	if !write(wsMessage{Type: "metrics", Data: GetCachedMetrics()}) {
-		return
-	}
-	if !write(wsMessage{Type: "services", Data: GetCachedServices()}) {
-		return
-	}
-
-	metricsTick := time.NewTicker(wsPushInterval)
-	servicesTick := time.NewTicker(servicesRefresh)
-	pingTick := time.NewTicker(wsPingPeriod)
-	defer metricsTick.Stop()
-	defer servicesTick.Stop()
-	defer pingTick.Stop()
-
-	for {
 		select {
 		case <-done:
-			log.Printf("ws client disconnected: %s", c.ClientIP())
 			return
-		case <-metricsTick.C:
-			if !write(wsMessage{Type: "metrics", Data: GetCachedMetrics()}) {
-				return
-			}
-		case <-servicesTick.C:
-			if !write(wsMessage{Type: "services", Data: GetCachedServices()}) {
-				return
-			}
-		case <-pingTick.C:
+		case <-tick.C:
+		case <-keepalive.C:
 			if !ping() {
 				return
 			}

@@ -1,5 +1,4 @@
 """Publish a verified pair of GHCR indexes and a matching GitHub release."""
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,7 +8,6 @@ import sys
 
 SEMVER = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 DIST = Path("dist")
-ASSETS = ("monitor-agent-linux-amd64", "monitor-agent-linux-arm64", "SHA256SUMS")
 
 
 def run(*args):
@@ -25,24 +23,20 @@ def listings(resource):
     return [item for page in pages for item in page]
 
 
-def current():
-    return api("git/ref/heads/main")["object"]["sha"] == os.environ["GITHUB_SHA"]
+def current(tag, sha):
+    # A lightweight tag points to a commit. An annotated tag points to a tag object.
+    obj = api(f"git/ref/tags/{tag}")["object"]
+    while obj["type"] == "tag":
+        obj = api(f"git/tags/{obj['sha']}")["object"]
+    return obj["type"] == "commit" and obj["sha"] == sha
 
 
-def version(sha, tags, releases):
-    versions = []
-    for tag in tags:
-        match = SEMVER.fullmatch(tag["name"])
-        if match:
-            versions.append(tuple(map(int, match.groups())))
-    for release in releases:
-        if (not release["draft"] and SEMVER.fullmatch(release["tag_name"])
-                and (release["target_commitish"] == sha or f"<!-- monitor-server {sha} -->" in (release.get("body") or ""))):
-            return None
-    if not versions:
-        return "v0.1.0"
-    major, minor, patch = max(versions)
-    return f"v{major}.{minor}.{patch + 1}"
+def release_tag(ref):
+    prefix = "refs/tags/"
+    tag = ref[len(prefix):]
+    if ref.startswith(prefix) and SEMVER.fullmatch(tag):
+        return tag
+    return None
 
 
 def digest(ref):
@@ -96,11 +90,8 @@ def draft(tag, sha, images, releases):
     body = [marker, generated["body"], "## Docker images (linux/amd64, linux/arm64)", "```sh"]
     for image, value in images.items():
         body.append(f"docker pull {image}:{tag}  # {value}")
-    body += ["```", "## Linux agent", "Choose amd64 or arm64 for your machine.", "```sh",
-             "arch=amd64", f"gh release download {tag} -R {os.environ['GITHUB_REPOSITORY']} "
-             '-p "monitor-agent-linux-$arch" -p SHA256SUMS',
-             'grep "  monitor-agent-linux-$arch$" SHA256SUMS | sha256sum -c -',
-             'chmod +x "monitor-agent-linux-$arch"', "```"]
+    body.append("```")
+    body.append("Configure the Snapshot API under Settings → Beszel. See backend/docs/fleet.md before upgrading an older deployment.")
     path = f"releases/{existing['id']}" if existing else "releases"
     release = api(path, "-X", "PATCH" if existing else "POST", "-f", f"tag_name={tag}",
                   "-f", f"name={tag}", "-f", f"target_commitish={sha}", "-F", "draft=true",
@@ -108,20 +99,9 @@ def draft(tag, sha, images, releases):
     return release["id"]
 
 
-def verify_assets(assets):
-    uploaded = {a["name"]: a for a in assets}
-    for name in ASSETS:
-        asset = uploaded.get(name)
-        path = DIST / name
-        if not asset or asset["state"] != "uploaded" or asset["size"] != path.stat().st_size:
-            raise RuntimeError(f"Missing or incomplete upload for {name}")
-        if asset.get("digest") and asset["digest"] != "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest():
-            raise RuntimeError(f"Checksum mismatch for {name}")
-
-
-def publish_release(release_id):
-    if not current():
-        raise RuntimeError("main changed during promotion")
+def publish_release(release_id, tag, sha):
+    if not current(tag, sha):
+        raise RuntimeError("Tag changed during promotion")
     path = f"releases/{release_id}"
     try:
         api(path, "-X", "PATCH", "-F", "draft=false", "-f", "make_latest=true")
@@ -133,14 +113,19 @@ def publish_release(release_id):
 
 def main(command):
     sha = os.environ["GITHUB_SHA"]
-    releases = listings("releases")
-    tag = version(sha, listings("tags"), releases) if current() else None
+    tag = release_tag(os.environ["GITHUB_REF"])
+    if tag:
+        releases = listings("releases")
+        if any(r["tag_name"] == tag and not r["draft"] for r in releases):
+            tag = None
+        elif not current(tag, sha):
+            raise RuntimeError("Tag no longer points to the triggering commit")
     if command == "check":
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             print("publish=" + ("true" if tag else "false"), file=output)
         return
     if not tag:
-        print("Skipping outdated or already released commit")
+        print("Skipping invalid or already published tag")
         return
     owner = os.environ["GITHUB_REPOSITORY_OWNER"].lower()
     images = {}
@@ -152,13 +137,11 @@ def main(command):
         images[image] = value
     release_id = draft(tag, sha, images, releases)
     try:
-        run("gh", "release", "upload", tag, "--clobber", *(str(DIST / f) for f in ASSETS))
-        verify_assets(api(f"releases/{release_id}")["assets"])
         for image, value in images.items():
             tag_image(image, value, tag)
-        if not current():
-            raise RuntimeError("main changed before promotion")
-        promote(images, lambda: publish_release(release_id))
+        if not current(tag, sha):
+            raise RuntimeError("Tag changed before promotion")
+        promote(images, lambda: publish_release(release_id, tag, sha))
     except Exception:
         path = f"releases/{release_id}"
         if api(path)["draft"]:

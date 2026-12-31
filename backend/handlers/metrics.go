@@ -51,20 +51,3 @@ func validatePingHost(raw string) (string, error) {
 	}
 	return host, nil
 }
-
-func GetMetrics(c *gin.Context) {
-	c.JSON(http.StatusOK, GetCachedMetrics())
-}
-
-func GetServices(c *gin.Context) {
-	c.JSON(http.StatusOK, GetCachedServices())
-}
-
-func RefreshDocker(c *gin.Context) {
-	containers, revision, err := refreshDockerCache()
-	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": "Failed to refresh Docker: " + err.Error()})
-		return
-	}
-	c.JSON(http.StatusOK, gin.H{"containers": containers, "docker_revision": revision})
-}

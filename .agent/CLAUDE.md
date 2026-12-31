@@ -33,10 +33,10 @@ Memory files to maintain:
 
 ## Stack
 
-- **Backend**: Go + Gin, SQLite, Alpine Docker, optional Linux agent and Proxmox API
+- **Backend**: Go + Gin, SQLite, Alpine Docker, local gopsutil sampling and optional Beszel Snapshot API
 - **Frontend**: Next.js 16, Tailwind CSS v4, TypeScript, bun
-- **Realtime**: WebSocket (`/ws?token=`)
-- **Deploy**: `backend/docker-compose.yml` is the real production config
+- **Realtime**: WebSocket (`/ws?view=overview&token=…`)
+- **Deploy**: Root `docker-compose.yml` follows the GHCR release
 
 ## Rules to follow
 
@@ -45,7 +45,7 @@ Memory files to maintain:
 | Package manager | `bun`, `bunx` | `npm`, `npx` |
 | Styling | Tailwind utility classes | CSS-in-JS, inline styles |
 | Graph | Line only | gradient fill, shadow |
-| Docker config | Edit `backend/docker-compose.yml` first | Edit only the root compose file |
+| Docker config | Keep production, dev and backend Compose in sync | Edit only the root compose file |
 | Desktop layout | Shared `MonitorShell`, 48px header, equal card heights within each row + health footer | Change layout without asking |
 
 ## Verification

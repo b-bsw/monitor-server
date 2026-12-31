@@ -1,5 +1,27 @@
 # Monitor Server roadmap
 
+## Beszel Live and uptime — Completed
+
+1. Completed — Shared SSE connection, independent /live fallback, per-endpoint quotas and machine and Docker merging. Race tests passed for the Beszel and handler packages.
+2. Completed — Nullable uptime and source labels across inventory, Live, Details, TV and settings. Targeted Go tests, 25 frontend tests, app and demo type checks and lint passed.
+3. Completed — Rolling 60-second charts, minute history, independent alert clocks, TV header, demo and docs. Verified Go tests, race detection, vet, Linux amd64 and arm64 builds, 27 frontend tests, both type checks, lint and production build. Tested SSE recovery against a simulated HTTPS server and the UI at five widths with demo readings. A local production build with simulated WebSocket messages covered reboot, machine down, Snapshot fallback and settings. No real credentials used. Real remote uptime depends on the upstream service supplying uptime_seconds.
+
+## All machines card grid — Completed
+
+The fleet opens in a responsive grid with per-machine alerts and shortcuts. Cards and the table share search and filters. Verified nine demo machines at five widths, navigation and filters on desktop and mobile, and missing, stale and down states with simulated readings. Verified card navigation, scroll reset and browser history in a local production build. All 23 frontend tests, both type checks, lint and the production build passed.
+
+## Shared Local and Beszel dashboard — Completed
+
+Local and snapshot views share resource cards and row order. The machine picker and Beszel settings provide direct access to All machines, preserving the stored primary. Verified all nine demo systems at four widths, TV, drill-down, layout reset and settings persistence in an isolated Compose project using simulated snapshots. Frontend unit tests, type checks, lint and production build passed.
+
+## Standalone dashboard — Completed
+
+New installations open Local. The optional Beszel switch preserves saved credentials. Verified the mode switch, failed connection handling, layout save and reset, History, Alerts, TV and desktop and mobile views in an isolated Compose stack. Backend tests, race detection, vet, Linux amd64 and arm64 builds, frontend tests, type checks, lint and the production build passed.
+
+## Beszel migration — Completed in seven phases
+
+Beszel supplies fleet monitoring. The follow-up standalone mode restores Local as the default for new installations. Existing Beszel connections stay active. Older collector-specific phases below are historical. See backend/docs/fleet.md for migration.
+
 Work on one phase at a time. Status transitions are Pending → In Progress → Testing → Completed. Update this file and the memory index, record verification, make one Git commit per completed phase and stop at each delivery boundary.
 
 ## 1. Settings SQLite — Completed
