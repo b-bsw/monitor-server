@@ -49,6 +49,8 @@ import {
   usageColor,
 } from "./inventory";
 import { AlertList, MachineGrid } from "./MachineGrid";
+import { TemperatureValue } from "../dashboard/CpuTemperature";
+import { temperatureHost } from "../dashboard/hardware";
 
 const tabs = [
   ["Machines", Server],
@@ -108,7 +110,7 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
   const active = docker || storage || alerts ? tab : "Machines";
   const machineView = active === "Machines";
   const cards = machineView && view === "cards";
-  const machineAlerts = alertsByMachine(overview?.alerts ?? []);
+  const machineAlerts = alertsByMachine(overview?.alerts ?? [], machines);
   const filtered = kind !== "all" || state !== "all";
   const search = query.trim().toLowerCase();
   const source = only ? [only] : machines;
@@ -134,6 +136,7 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
           "Disk",
           "RX",
           "TX",
+          "CPU temp",
           "Hottest sensor",
         ];
   const visible: Machine[] = [];
@@ -242,6 +245,7 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
     }
     const v = n.Values;
     const hottest = hottestSensor(n);
+    const temperature = n.Hardware?.cpu_details?.temperature_c;
     const gib = (key: string) =>
       v[key] == null ? "—" : v[key].toFixed(2) + " GiB";
     row(
@@ -258,6 +262,15 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
             disk(n),
             formatBps(v["RX B/s"]),
             formatBps(v["TX B/s"]),
+            temperature != null ? (
+              <TemperatureValue
+                key="temperature"
+                value={temperature}
+                host={temperatureHost(n)}
+              />
+            ) : (
+              "—"
+            ),
             hottest != null ? hottest + " °C" : "—",
           ],
     );

@@ -58,11 +58,16 @@ function hardware(
         nice: 0,
       },
       logical,
+      temperature_c: 47,
+      temperature_scope: i === 7 ? "host" : "pve_host",
+      temperature_host_id: "demo7",
+      temperature_host_name: i === 7 ? undefined : "lab-Host",
+      temperature_sampled_at:
+        i === 7 ? undefined : new Date(time * 1000).toISOString(),
+      temperatures_c: { core_0: 44, core_1: 46, package: 47 },
       ...(i === 7
         ? {
             physical: 64,
-            temperature_c: 47,
-            temperatures_c: { core_0: 44, core_1: 46, package: 47 },
             sockets: 2,
             mhz: 2650,
             caches: ["L1d 32 KiB", "L2 1 MiB"],

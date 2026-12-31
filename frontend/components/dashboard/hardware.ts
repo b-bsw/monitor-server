@@ -61,6 +61,16 @@ export function isCpuSensor(name: string) {
   );
 }
 
+export function temperatureHost(node: Machine) {
+  const cpu = node.Hardware?.cpu_details;
+  if (cpu?.temperature_scope !== "pve_host") return;
+  return {
+    id: cpu.temperature_host_id,
+    name: cpu.temperature_host_name,
+    sampledAt: cpu.temperature_sampled_at,
+  };
+}
+
 export function cpuReadings(node: Machine) {
   const local = node.Local;
   if (local) {
@@ -89,7 +99,7 @@ export function cpuReadings(node: Machine) {
   // sensors on the machine temperature card.
   const sensors = cpu?.temperatures_c
     ? Object.entries(cpu.temperatures_c)
-    : h?.inventory
+    : h?.inventory || cpu?.temperature_scope
       ? []
       : Object.entries(node.Temperatures ?? {}).filter(([key]) =>
           isCpuSensor(key),

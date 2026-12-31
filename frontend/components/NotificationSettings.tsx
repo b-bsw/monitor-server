@@ -17,6 +17,7 @@ import {
   MemoryStick,
   Send,
   ShieldCheck,
+  Thermometer,
 } from "lucide-react";
 import { apiFetch, getToken, isTokenExpired } from "@/lib/auth";
 
@@ -25,6 +26,7 @@ type Settings = {
   base_url: string;
   subscribe: string;
   cpu: number;
+  cpu_temperature_c: number;
   ram: number;
   disk: number;
   sustained_seconds: number;
@@ -60,6 +62,13 @@ const rules = [
     hint: "Primary disk of each machine",
     icon: HardDrive,
     max: 100,
+  },
+  {
+    key: "cpu_temperature_c",
+    label: "CPU temperature",
+    hint: "One alert per physical host",
+    icon: Thermometer,
+    max: undefined,
   },
 ] as const;
 
@@ -310,7 +319,7 @@ export function NotificationSettings() {
                   Set 0 to disable a rule
                 </span>
               </div>
-              <div className="grid gap-x-6 @min-[39rem]:grid-cols-2 @min-[61rem]:grid-cols-3">
+              <div className="grid gap-x-6 @min-[39rem]:grid-cols-2 @min-[80rem]:grid-cols-4">
                 <p className="col-span-full text-xs text-muted-foreground">
                   {!local &&
                     "Machine down and Docker unhealthy alerts are included. "}
@@ -337,17 +346,19 @@ export function NotificationSettings() {
                     </span>
                     <span className="flex items-center gap-1 @max-[17rem]:col-span-full @max-[17rem]:justify-end">
                       <Input
-                        aria-label={`${label} threshold percent`}
+                        aria-label={`${label} threshold ${key === "cpu_temperature_c" ? "degrees Celsius" : "percent"}`}
                         required
                         type="number"
                         min={0}
                         max={max}
                         step="any"
-                        value={Number.isNaN(form[key]) ? "" : form[key]}
+                        value={Number.isNaN(form[key]) ? "" : (form[key] ?? 0)}
                         onChange={(e) => update(key, e.target.valueAsNumber)}
                         className="w-26 max-w-full px-2 text-right tabular-nums @max-[10rem]:px-1"
                       />
-                      <span className="text-xs text-muted-foreground">%</span>
+                      <span className="text-xs text-muted-foreground">
+                        {key === "cpu_temperature_c" ? "°C" : "%"}
+                      </span>
                     </span>
                   </label>
                 ))}

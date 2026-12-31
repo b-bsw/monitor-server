@@ -270,3 +270,25 @@ test("disk I/O is independent of root and per-mount inode and capacity readings"
   expect(filesystems(node)[0].inodes.used).toBe(776800);
   expect(primaryDisk(node).total_bytes).toBe(50 * 1024 ** 3);
 });
+
+test("VM and LXC thermal sources follow the explicit host scope independently of guest usage", () => {
+  for (const node of [nodes[1], nodes[2]]) {
+    const usage = cpuReadings(node);
+    expect(usage.cores).toHaveLength(node.Hardware.cpu_details.logical);
+    expect(usage.sensors).toEqual(cpuReadings(nodes[7]).sensors);
+    const overview = render(CpuCoresPanel, {
+      ...node,
+      Hardware: { ...node.Hardware, cpu_per_core_percent: undefined },
+    });
+    expect(overview).toContain("Proxmox host");
+    expect(overview).toContain("lab-Host");
+    expect(overview).toContain("47.0 °C");
+  }
+  const missing = cpuReadings({
+    ...nodes[1],
+    Temperatures: { cpu: 55 },
+    Hardware: { cpu_details: { temperature_scope: "pve_host" } },
+  });
+  expect(missing.temperature).toBeUndefined();
+  expect(missing.sensors).toEqual([]);
+});

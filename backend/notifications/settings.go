@@ -18,6 +18,7 @@ type Settings struct {
 	Token            string  `json:"token,omitempty"`
 	Subscribe        string  `json:"subscribe"`
 	CPU              float64 `json:"cpu"`
+	CPUTemperature   float64 `json:"cpu_temperature_c"`
 	RAM              float64 `json:"ram"`
 	Disk             float64 `json:"disk"`
 	SustainedSeconds int     `json:"sustained_seconds"`
@@ -46,6 +47,9 @@ func (s Settings) Validate() error {
 		if v < 0 || v > 100 {
 			return fmt.Errorf("%s must be between 0 and 100 (0 disables the rule)", name)
 		}
+	}
+	if s.CPUTemperature < 0 {
+		return errors.New("cpu_temperature_c must be non-negative (0 disables the rule)")
 	}
 	if s.SustainedSeconds < 10 || s.SustainedSeconds > 3600 || s.CooldownMinutes < 1 || s.CooldownMinutes > 1440 {
 		return errors.New("duration must be 10–3600 seconds; cooldown must be 1–1440 minutes")

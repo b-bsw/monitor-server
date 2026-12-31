@@ -64,3 +64,24 @@ test("aggregate-only CPU readings are shown once and unrelated sensors stay neut
   expect(hardware).toContain("text-amber-400");
   expect(hardware).not.toContain("text-red-400");
 });
+
+test("a VM shows the physical host and sensor time separately from its vCPUs", () => {
+  const host = {
+    id: "pve1",
+    name: "lab-Host",
+    sampledAt: "2027-01-01T00:00:00Z",
+  };
+  const detail = render(CpuTemperatureDetails, {
+    host,
+    temperature: 54,
+    sensors: [{ name: "core_5", celsius: 53 }],
+  });
+  expect(detail).toContain("Physical cores on Proxmox host");
+  expect(detail).toContain('href="/dashboard?node=beszel.pve1"');
+  expect(detail).toContain("lab-Host");
+  expect(detail).toContain(host.sampledAt);
+  expect(detail).toContain("Hottest core · Core 5");
+  expect(render(CpuTemperatureDetails, { host, sensors: [] })).toContain(
+    "No current CPU temperature",
+  );
+});

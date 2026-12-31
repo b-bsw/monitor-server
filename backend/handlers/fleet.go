@@ -138,6 +138,17 @@ func machines(s beszel.Snapshot, now time.Time) []machine {
 	valid := func(state string, t time.Time) bool {
 		return (state == "fresh" || state == "partial") && !t.IsZero() && now.Sub(t).Abs() <= time.Duration(s.TTL)*time.Second
 	}
+	// Resolve physical sensors within this response, before mixing live and
+	// snapshot machines. A guest's own sample time cannot refresh its host.
+	hosts := make(map[string]*beszel.System)
+	for i := range s.Systems {
+		r := &s.Systems[i]
+		if r.Processor != nil && r.Processor.TemperatureScope == "host" &&
+			(r.Processor.TemperatureHostID == "" || r.Processor.TemperatureHostID == r.ID) &&
+			r.Status == "up" && valid(r.State, r.Sampled) {
+			hosts[r.ID] = r
+		}
+	}
 	for _, r := range s.Systems {
 		n := machine{ID: "beszel." + r.ID, Name: r.Name, Kind: kind(r.Name), Status: r.Status, State: r.State, Values: map[string]float64{}, Docker: r.Docker}
 		n.resourceTTL, n.statusTTL, n.statusAt = s.TTL, s.TTL, s.Generated
@@ -155,6 +166,15 @@ func machines(s beszel.Snapshot, now time.Time) []machine {
 		} else if n.Status == "up" {
 			n.UptimeSeconds = r.UptimeSeconds
 			n.Hardware = r.Details(now)
+			if r.Processor != nil && r.Processor.TemperatureScope == "pve_host" {
+				cpu := n.Hardware.CPUDetails
+				if host := hosts[cpu.TemperatureHostID]; host != nil {
+					cpu.TemperatureHostName = host.Name
+					cpu.TemperatureSampled = host.Sampled
+				} else {
+					cpu.Temperature, cpu.Temperatures = nil, nil
+				}
+			}
 			for k, v := range map[string]*float64{
 				"CPU": r.CPUUsage(),
 				"RAM": r.RAM.Percent, "RAM used bytes": r.RAM.Used, "RAM total bytes": r.RAM.Total,

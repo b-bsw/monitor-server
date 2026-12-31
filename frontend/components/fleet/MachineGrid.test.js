@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MachineGrid } from "./MachineGrid";
+import { AlertList, MachineGrid } from "./MachineGrid";
 import { alertsByMachine } from "./inventory";
 
 const machine = {
@@ -59,4 +59,46 @@ test("a card shows active alerts for its exact machine ID only", () => {
     { Key: "beszel.demo10/down" },
   ]);
   expect(card).toContain("Alerts for server-VM100 (2)");
+});
+
+test("a guest card identifies the CPU source and keeps other sensors separate", () => {
+  const card = render({
+    ...machine,
+    Temperatures: { nvme: 90 },
+    Hardware: {
+      cpu_details: {
+        temperature_c: 54,
+        temperature_scope: "pve_host",
+        temperature_host_id: "lab",
+        temperature_host_name: "lab-Host",
+      },
+    },
+  });
+  expect(card).toContain("54.0 °C");
+  expect(card).toContain("Normal");
+  expect(card).toContain("Proxmox host");
+  expect(card).toContain("lab-Host");
+  expect(card).toContain("90 °C");
+  expect(card).not.toContain("Hot</span>");
+});
+
+test("the alert list formats temperature, legacy percent and status rules", () => {
+  const html = renderToStaticMarkup(
+    createElement(AlertList, {
+      alerts: [
+        {
+          Key: "h/cpu_temperature",
+          Label: "CPU temperature",
+          Value: 91,
+          Threshold: 85,
+          Unit: "°C",
+        },
+        { Key: "h/CPU", Label: "CPU", Value: 95, Threshold: 90 },
+        { Key: "h/down", Label: "Down", Flag: true },
+      ],
+    }),
+  );
+  expect(html).toContain("91.0°C / 85.0°C");
+  expect(html).toContain("95.0% / 90.0%");
+  expect(html).toContain("Down</p>");
 });

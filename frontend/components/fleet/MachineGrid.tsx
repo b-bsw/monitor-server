@@ -22,6 +22,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { formatBps } from "@/lib/format";
+import { TemperatureValue } from "../dashboard/CpuTemperature";
+import { temperatureHost } from "../dashboard/hardware";
 import {
   status,
   sourceLabel,
@@ -39,7 +41,8 @@ export function AlertList({ alerts }: { alerts: Alerts }) {
   return alerts.map((a) => (
     <p key={a.Key} className="wrap-anywhere text-amber-400">
       {a.Label}
-      {!a.Flag && ` · ${a.Value.toFixed(1)}% / ${a.Threshold.toFixed(1)}%`}
+      {!a.Flag &&
+        ` · ${a.Value.toFixed(1)}${a.Unit ?? "%"} / ${a.Threshold.toFixed(1)}${a.Unit ?? "%"}`}
     </p>
   ));
 }
@@ -168,6 +171,7 @@ function MachineCard({
   const href = "/dashboard?node=" + encodeURIComponent(ID);
   const state = status(machine);
   const hottest = hottestSensor(machine);
+  const temperature = machine.Hardware?.cpu_details?.temperature_c;
   const issues = Docker.containers?.filter(problem).length ?? 0;
   const sampled = Updated ? new Date(Updated * 1000) : null;
   return (
@@ -267,7 +271,15 @@ function MachineCard({
               "—"
             )}
           </Reading>
-          {hottest != null && (
+          {temperature != null && (
+            <Reading icon={Thermometer} label="CPU temp">
+              <TemperatureValue
+                value={temperature}
+                host={temperatureHost(machine)}
+              />
+            </Reading>
+          )}
+          {hottest != null && hottest !== temperature && (
             <Reading icon={Thermometer} label="Hottest">
               {hottest} °C
             </Reading>
