@@ -37,7 +37,7 @@ export function DetailTabs({
         <Tabs.Content
           key={name}
           value={name}
-          className="@container min-h-0 overflow-y-auto overscroll-contain rounded-sm text-xs tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
+          className="@container max-h-[55dvh] overflow-y-auto rounded-sm text-xs tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
         >
           {body}
         </Tabs.Content>

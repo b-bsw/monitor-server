@@ -1,5 +1,10 @@
 "use client";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useState,
+  useSyncExternalStore,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 
 import { ChevronDown } from "lucide-react";
 import { NetworkDetails } from "./NetworkDetails";
@@ -7,7 +12,8 @@ import { useData } from "@/hooks/useData";
 import { PowerDetails, PowerPanel, type PowerReading } from "./PowerPanel";
 import type { NetworkInfo } from "@/types";
 import type { Machine } from "../machines/model";
-import { HardwareDialog } from "./HardwareDialog";
+import { HardwareDetails } from "./HardwareDetails";
+import { hasHardware } from "./hardware";
 import {
   DndContext,
   DragOverlay,
@@ -88,12 +94,38 @@ export function LiveLayout(panels: Panels) {
     draft?.scope === "shared" ? new Set(cards.map((c) => c.id)) : available,
     size,
   );
-  const [openNetwork, setOpenNetwork] = useState<string>();
-  const netExpanded = openNetwork === machineId;
-  const netRow = grid.find((c) => c.id === "network")?.row;
-  const [openPower, setOpenPower] = useState<string>();
-  const powerExpanded = openPower === machineId;
-  const powerRow = grid.find((c) => c.id === "power")?.row;
+  const [expanded, setExpanded] = useState<PanelId[]>([]);
+  function toggle(id: PanelId) {
+    setExpanded((open) =>
+      open.includes(id) ? open.filter((key) => key !== id) : [id, ...open],
+    );
+  }
+
+  const details: Partial<Record<PanelId, ReactElement>> = {};
+  if (!draft) {
+    if (panels.interfaces?.length)
+      details.network = (
+        <NetworkDetails key="network-details" interfaces={panels.interfaces} />
+      );
+    if (power)
+      details.power = (
+        <PowerDetails key="power-details" machine={machineId} data={power} />
+      );
+    for (const id of ["cpu", "memory", "disk"] as const) {
+      if (hasHardware(panels.node, id))
+        details[id] = (
+          <HardwareDetails
+            key={id + "-details"}
+            node={panels.node}
+            panel={id}
+            onCollapse={() => {
+              toggle(id);
+              document.getElementById(id + "-trigger")?.focus();
+            }}
+          />
+        );
+    }
+  }
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, {
@@ -146,60 +178,23 @@ export function LiveLayout(panels: Panels) {
               const tile = (
                 <LayoutTile key={id} id={id} span={span} editor={editor}>
                   {content[id] ?? <UnavailablePanel panel={id} />}
-                  {id === "power" && !draft && power && (
+                  {details[id] && (
                     <DetailsButton
-                      label="Power details"
-                      target="power-details"
-                      expanded={powerExpanded}
-                      toggle={() =>
-                        setOpenPower(powerExpanded ? undefined : machineId)
-                      }
+                      panel={id}
+                      expanded={expanded.includes(id)}
+                      toggle={() => toggle(id)}
                     />
                   )}
-                  {!draft &&
-                    id === "network" &&
-                    !!panels.interfaces?.length && (
-                      <DetailsButton
-                        label="Network details"
-                        target="network-details"
-                        expanded={netExpanded}
-                        toggle={() =>
-                          setOpenNetwork(netExpanded ? undefined : machineId)
-                        }
-                      />
-                    )}
-                  {!draft &&
-                    (id === "cpu" || id === "memory" || id === "disk") && (
-                      <HardwareDialog
-                        key={machineId}
-                        node={panels.node}
-                        panel={id}
-                      />
-                    )}
                 </LayoutTile>
               );
               const items = [tile];
               if (grid[index + 1]?.row === row) return items;
-              if (
-                row === netRow &&
-                netExpanded &&
-                !draft &&
-                panels.interfaces?.length
-              )
-                items.push(
-                  <NetworkDetails
-                    key={"network-" + machineId}
-                    interfaces={panels.interfaces}
-                  />,
-                );
-              if (row === powerRow && powerExpanded && !draft && power)
-                items.push(
-                  <PowerDetails
-                    key={"power-" + machineId}
-                    machine={machineId}
-                    data={power}
-                  />,
-                );
+              // Keep each row intact and put its most recently opened panel first.
+              for (const panel of expanded) {
+                const detail = details[panel];
+                if (detail && grid.some((c) => c.row === row && c.id === panel))
+                  items.push(detail);
+              }
               return items;
             })}
           </div>
@@ -217,13 +212,11 @@ export function LiveLayout(panels: Panels) {
 }
 
 function DetailsButton({
-  label,
-  target,
+  panel,
   expanded,
   toggle,
 }: {
-  label: string;
-  target: string;
+  panel: PanelId;
   expanded: boolean;
   toggle: () => void;
 }) {
@@ -231,10 +224,17 @@ function DetailsButton({
     <button
       type="button"
       data-panel-trigger=""
-      aria-label={label}
+      id={panel + "-trigger"}
+      aria-label={names[panel] + " details"}
       aria-expanded={expanded}
-      aria-controls={expanded ? target : undefined}
+      aria-controls={expanded ? panel + "-details" : undefined}
       onClick={toggle}
+      onKeyDown={(event) => {
+        if (expanded && event.key === "Escape") {
+          event.preventDefault();
+          toggle();
+        }
+      }}
       className="absolute -inset-4 rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
     >
       <ChevronDown

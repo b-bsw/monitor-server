@@ -5,6 +5,7 @@ import { sample } from "../../demo/samples";
 import { CpuCoresPanel } from "./CpuCoresPanel";
 import { MemoryDetails } from "./MemoryDetails";
 import { DiskDetails } from "./DiskDetails";
+import { HardwareDetails } from "./HardwareDetails";
 import {
   cpuReadings,
   filesystems,
@@ -185,4 +186,30 @@ test("history targets this machine’s aggregate metric, falling back to availab
   };
   expect(historyHref(n, "memory")).toEndWith("metric=RAM%20used%20bytes");
   expect(historyHref(n, "disk")).toEndWith("metric=Disk%20total%20GiB");
+});
+
+test("hardware details render in the dashboard with a collapse control and matching history", () => {
+  for (const node of [local, nodes[0], legacy]) {
+    for (const [panel, name] of [
+      ["cpu", "CPU"],
+      ["memory", "Memory"],
+      ["disk", "Disk"],
+    ]) {
+      const html = renderToStaticMarkup(
+        createElement(HardwareDetails, {
+          node,
+          panel,
+          onCollapse: () => {},
+        }),
+      );
+      expect(html).toContain('role="region"');
+      expect(html).toContain('id="' + panel + '-details"');
+      expect(html).toContain('aria-labelledby="' + panel + '-heading"');
+      expect(html).toContain('aria-label="Collapse ' + name + ' details"');
+      expect(html).toContain(
+        'href="' + historyHref(node, panel).replaceAll("&", "&amp;") + '"',
+      );
+      expect(html).not.toContain('role="dialog"');
+    }
+  }
 });

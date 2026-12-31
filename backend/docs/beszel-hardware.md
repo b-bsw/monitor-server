@@ -1,6 +1,6 @@
 # Optional Beszel hardware readings
 
-This is a proposed extension to the [api-beszel v1.2.0 schema](https://api-beszel.b-bsw.com/docs#/). Monitor accepts the existing aggregate fields unchanged. To populate the Live detail dialogs, the upstream service can add these fields to each system in `/v1/snapshot`, `/v1/live` and each `/v1/stream` sample. Keep the usual identity, status, timestamps and other readings.
+This is a proposed extension to the [api-beszel v1.2.0 schema](https://api-beszel.b-bsw.com/docs#/). Monitor accepts the existing aggregate fields unchanged. To populate the expandable Live panels, the upstream service can add these fields to each system in `/v1/snapshot`, `/v1/live` and each `/v1/stream` sample. Keep the usual identity, status, timestamps and other readings.
 
 Example system excerpt
 
