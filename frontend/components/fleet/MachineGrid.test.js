@@ -60,3 +60,24 @@ test("a card shows active alerts for its exact machine ID only", () => {
   ]);
   expect(card).toContain("Alerts for server-VM100 (2)");
 });
+
+test("a guest card identifies the CPU source and keeps other sensors separate", () => {
+  const card = render({
+    ...machine,
+    Temperatures: { nvme: 90 },
+    Hardware: {
+      cpu_details: {
+        temperature_c: 54,
+        temperature_scope: "pve_host",
+        temperature_host_id: "lab",
+        temperature_host_name: "lab-Host",
+      },
+    },
+  });
+  expect(card).toContain("54.0 °C");
+  expect(card).toContain("Normal");
+  expect(card).toContain("Proxmox host");
+  expect(card).toContain("lab-Host");
+  expect(card).toContain("90 °C");
+  expect(card).not.toContain("Hot</span>");
+});

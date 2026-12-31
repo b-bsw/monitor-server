@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { CpuTemperatureLine, TemperatureSensors } from "./CpuTemperature";
 import { LocalDashboard } from "./LocalDashboard";
-import { hasHardware, speedLabel } from "./hardware";
+import { hasHardware, speedLabel, temperatureHost } from "./hardware";
 import { LiveLayout } from "./LiveLayout";
 import { HealthPanel } from "./HealthPanel";
 import { PingPanel } from "./PingPanel";
@@ -223,7 +223,7 @@ function BeszelCards({ machine: n, tv }: Props) {
           </div>
         )}
         {!ram && temperature != null && (
-          <CpuTemperatureLine value={temperature} />
+          <CpuTemperatureLine value={temperature} host={temperatureHost(n)} />
         )}
         <TrendStats values={values} period={period} />
       </div>

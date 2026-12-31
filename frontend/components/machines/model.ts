@@ -53,6 +53,10 @@ export type Hardware = {
     model_scope?: string;
     temperature_c?: number;
     temperatures_c?: Record<string, number | null>;
+    temperature_scope?: "host" | "pve_host";
+    temperature_host_id?: string;
+    temperature_host_name?: string;
+    temperature_sampled_at?: string;
     breakdown_percent?: Record<string, number | null>;
     arch?: string;
     mhz?: number;

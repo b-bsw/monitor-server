@@ -1,7 +1,9 @@
 import { Thermometer } from "lucide-react";
-import { isCpuSensor } from "./hardware";
+import { DashboardLink } from "@/components/DashboardLink";
+import { isCpuSensor, type temperatureHost } from "./hardware";
 
 type Sensor = { name: string; celsius: number | null };
+type Host = ReturnType<typeof temperatureHost>;
 
 const normal = { label: "Normal", color: "text-emerald-400", limit: 70 };
 const warm = { label: "Warm", color: "text-amber-400", limit: 85 };
@@ -11,19 +13,51 @@ function band(value: number) {
   return value > warm.limit ? hot : value > normal.limit ? warm : normal;
 }
 
-export function TemperatureValue({ value }: { value: number }) {
+export function TemperatureValue({
+  value,
+  host,
+}: {
+  value: number;
+  host?: Host;
+}) {
   const { label, color } = band(value);
   return (
-    <span className={"inline-flex flex-wrap items-baseline gap-x-2 " + color}>
-      <span className="whitespace-nowrap font-semibold tabular-nums">
-        {value.toFixed(1)} °C
+    <span className="inline-flex min-w-0 flex-col gap-0.5">
+      <span className={"inline-flex flex-wrap items-baseline gap-x-2 " + color}>
+        <span className="whitespace-nowrap font-semibold tabular-nums">
+          {value.toFixed(1)} °C
+        </span>
+        <span className="text-xs">{label}</span>
       </span>
-      <span className="text-xs">{label}</span>
+      {host && <HostLabel host={host} />}
     </span>
   );
 }
 
-export function CpuTemperatureLine({ value }: { value: number }) {
+function HostLabel({ host }: { host: NonNullable<Host> }) {
+  return (
+    <span className="basis-full text-xs font-normal wrap-anywhere text-muted-foreground">
+      Proxmox host
+      {host.name && (
+        <>
+          {" "}
+          ·{" "}
+          <bdi className="inline-block max-w-full align-bottom">
+            {host.name}
+          </bdi>
+        </>
+      )}
+    </span>
+  );
+}
+
+export function CpuTemperatureLine({
+  value,
+  host,
+}: {
+  value: number;
+  host?: Host;
+}) {
   return (
     <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm">
       <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -31,6 +65,7 @@ export function CpuTemperatureLine({ value }: { value: number }) {
         CPU temperature
       </span>
       <TemperatureValue value={value} />
+      {host && <HostLabel host={host} />}
     </div>
   );
 }
@@ -113,9 +148,11 @@ export function TemperatureSensors({
 export function CpuTemperatureDetails({
   temperature,
   sensors,
+  host,
 }: {
   temperature?: number;
   sensors: Sensor[];
+  host?: Host;
 }) {
   const readings = sensors.filter(
     (s) => s.name !== "Reported temperature" || s.celsius !== temperature,
@@ -133,11 +170,31 @@ export function CpuTemperatureDetails({
   if (temperature == null && !readings.length)
     return (
       <p className="text-muted-foreground">
-        No CPU temperature sensors were reported for this machine.
+        {host
+          ? "No current CPU temperature from the Proxmox host."
+          : "No CPU temperature sensors were reported for this machine."}
       </p>
     );
   return (
     <div className="space-y-4">
+      {host && (
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-muted-foreground">
+          <span>Physical cores on Proxmox host</span>
+          {host.id && host.name && (
+            <DashboardLink
+              href={"/dashboard?node=beszel." + encodeURIComponent(host.id)}
+              className="wrap-anywhere text-foreground underline underline-offset-4"
+            >
+              <bdi>{host.name}</bdi>
+            </DashboardLink>
+          )}
+          {host.sampledAt && (
+            <time dateTime={host.sampledAt} className="tabular-nums">
+              · {new Date(host.sampledAt).toLocaleTimeString()}
+            </time>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-4 @min-[24rem]:gap-x-8">
         {temperature != null && (
           <div>

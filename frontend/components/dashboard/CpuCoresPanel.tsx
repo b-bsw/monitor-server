@@ -1,6 +1,6 @@
 import { CpuTemperatureDetails, TemperatureValue } from "./CpuTemperature";
 import type { Machine } from "../machines/model";
-import { cpuReadings, validPercent } from "./hardware";
+import { cpuReadings, temperatureHost, validPercent } from "./hardware";
 import { DetailTabs, UsageMeter } from "./HardwareReadings";
 
 const labels = {
@@ -18,6 +18,7 @@ export function CpuCoresPanel({ node }: { node: Machine }) {
   const { usage, cores, details, load, times, sensors, temperature } =
     cpuReadings(node);
   const hasCores = cores?.some(validPercent);
+  const host = temperatureHost(node);
   const fields = {
     Model:
       node.Hardware?.cpu_details?.model_scope === "pve_host" && details?.model
@@ -25,7 +26,7 @@ export function CpuCoresPanel({ node }: { node: Machine }) {
         : details?.model,
     "CPU temperature":
       temperature != null ? (
-        <TemperatureValue value={temperature} />
+        <TemperatureValue value={temperature} host={host} />
       ) : undefined,
     Architecture: details?.arch,
     Sockets: details?.sockets,
@@ -110,7 +111,11 @@ export function CpuCoresPanel({ node }: { node: Machine }) {
           missing
         ),
         Temperature: (
-          <CpuTemperatureDetails temperature={temperature} sensors={sensors} />
+          <CpuTemperatureDetails
+            temperature={temperature}
+            sensors={sensors}
+            host={host}
+          />
         ),
       }}
     />
