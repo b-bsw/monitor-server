@@ -47,6 +47,7 @@ type Docker struct {
 	Containers    []Container `json:"containers"`
 }
 type System struct {
+	HardwareFields
 	UptimeSeconds *uint64   `json:"uptime_seconds"`
 	ID            string    `json:"id"`
 	Name          string    `json:"name"`
@@ -55,11 +56,13 @@ type System struct {
 	Sampled       time.Time `json:"sampled_at,omitzero"`
 	CPU           *float64  `json:"cpu_percent"`
 	RAM           struct {
+		MemoryDetails
 		Total   *float64 `json:"total_bytes"`
 		Used    *float64 `json:"used_bytes"`
 		Percent *float64 `json:"used_percent"`
 	} `json:"ram"`
 	Disk struct {
+		DiskDetails
 		Total   *float64 `json:"total_gib"`
 		Used    *float64 `json:"used_gib"`
 		Percent *float64 `json:"used_percent"`

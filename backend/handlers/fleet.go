@@ -22,6 +22,7 @@ var suffix = regexp.MustCompile(`(?i)-(Host|VM[0-9]+|CT[0-9]+)$`)
 var servicesChanged = make(chan struct{}, 1)
 
 type machine struct {
+	Hardware                      *beszel.Hardware `json:",omitempty"`
 	UptimeSeconds                 *uint64
 	Local                         *localMetrics `json:",omitempty"`
 	ID, Name, Kind, Status, State string
@@ -153,6 +154,7 @@ func machines(s beszel.Snapshot, now time.Time) []machine {
 			}
 		} else if n.Status == "up" {
 			n.UptimeSeconds = r.UptimeSeconds
+			n.Hardware = r.Details()
 			for k, v := range map[string]*float64{
 				"CPU": r.CPU,
 				"RAM": r.RAM.Percent, "RAM used bytes": r.RAM.Used, "RAM total bytes": r.RAM.Total,

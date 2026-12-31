@@ -10,7 +10,41 @@ export type Container = {
     tx_bytes_per_second: number | null;
   };
 };
+export type Capacity = {
+  total_bytes?: number;
+  used_bytes?: number;
+  free_bytes?: number;
+  used_percent?: number;
+};
+export type Filesystem = Capacity & {
+  path: string;
+  device?: string;
+  filesystem?: string;
+  inodes_total?: number;
+  inodes_free?: number;
+};
+export type Hardware = {
+  cpu_per_core_percent?: (number | null)[];
+  cpu_details?: {
+    model?: string;
+    arch?: string;
+    mhz?: number;
+    sockets?: number;
+    physical?: number;
+    logical?: number;
+    caches?: string[];
+  };
+  load_average?: { load1?: number; load5?: number; load15?: number };
+  ram?: {
+    free_bytes?: number;
+    speed?: { rates_mts?: number[]; rated?: boolean };
+  };
+  disk?: { free_gib?: number };
+  swap?: Capacity;
+  filesystems?: Filesystem[];
+};
 export type Machine = {
+  Hardware?: Hardware;
   Local?: MetricsResponse;
   ID: string;
   Name: string;
