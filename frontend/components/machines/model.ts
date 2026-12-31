@@ -1,4 +1,4 @@
-import type { MetricsResponse, HealthResult } from "@/types";
+import type { HostInfo, MetricsResponse, HealthResult } from "@/types";
 export type Container = {
   name: string;
   status: string;
@@ -84,6 +84,12 @@ export type Overview = {
 };
 export function vmid(n: Machine) {
   return n.Name.match(/-(?:CT|VM)(\d+)$/i)?.[1];
+}
+export function hostName(host: HostInfo) {
+  return host.container &&
+    /^(?:[0-9a-f]{12}|[0-9a-f]{64})$/i.test(host.hostname)
+    ? "Monitor Server"
+    : host.hostname;
 }
 export function machineName(n: Machine) {
   return n.Name.replace(/-(CT|VM)\d+$/i, "") || n.Name;

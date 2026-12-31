@@ -1,6 +1,7 @@
 "use client";
 import { UnavailablePanel } from "./PanelLabel";
-import type { MetricsResponse, HealthResult } from "@/types";
+import type { Machine } from "../machines/model";
+import type { HealthResult } from "@/types";
 import { LiveLayout } from "./LiveLayout";
 import { CpuPanel } from "@/components/dashboard/CpuPanel";
 import { RamPanel } from "@/components/dashboard/RamPanel";
@@ -14,16 +15,18 @@ import { ProcessesPanel } from "@/components/dashboard/ProcessesPanel";
 import { SystemHealthPanel } from "@/components/dashboard/SystemHealthPanel";
 
 export function LocalDashboard({
-  metrics,
+  node,
   score,
   health,
   tv,
 }: {
-  metrics: MetricsResponse;
+  node: Machine;
   score: number | null;
   health: HealthResult[];
   tv?: boolean;
 }) {
+  const metrics = node.Local;
+  if (!metrics) return null;
   const errors = metrics.errors ?? {};
   const processes = metrics.processes ?? [];
   return (
@@ -31,10 +34,7 @@ export function LocalDashboard({
       <h1 className="sr-only">Local · Live</h1>
       <LiveLayout
         tv={tv}
-        machineId="local"
-        cpuInfo={errors.cpu ? undefined : metrics.cpu}
-        cpuTemperature={metrics.cpu_temp}
-        perCore={errors.cores ? undefined : metrics.cpu.per_core}
+        node={node}
         cpu={
           errors.cpu ? (
             <UnavailablePanel panel="cpu" />
@@ -71,7 +71,6 @@ export function LocalDashboard({
             <NetPanel network={metrics.network ?? []} />
           )
         }
-        filesystems={metrics.disks}
         disk={
           errors.disk || !metrics.disks?.length ? (
             <UnavailablePanel panel="disk" />

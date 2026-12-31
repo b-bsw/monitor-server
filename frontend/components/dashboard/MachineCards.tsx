@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { LocalDashboard } from "./LocalDashboard";
+import { hasHardware } from "./hardware";
 import { LiveLayout } from "./LiveLayout";
 import { HealthPanel } from "./HealthPanel";
 import { PingPanel } from "./PingPanel";
@@ -51,7 +52,7 @@ export function MachineCards({ machine, tv }: Props) {
     const health = overview?.health ?? [];
     return (
       <LocalDashboard
-        metrics={machine.Local}
+        node={machine}
         health={health}
         score={healthScore(machine, health)}
         tv={tv}
@@ -188,21 +189,12 @@ function BeszelCards({ machine: n, tv }: Props) {
     const ram = key === "RAM";
     const total = ram ? v["RAM total bytes"] : undefined;
     const used = ram ? v["RAM used bytes"] : undefined;
-    if (v[key] == null && used == null && total == null) return;
+    if (!hasHardware(n, ram ? "memory" : "cpu")) return;
     const values = points(key);
     return (
-      <Link
-        data-panel-trigger=""
-        className="flex h-full flex-col justify-between"
-        href={history(
-          v[key] == null
-            ? used != null
-              ? "RAM used bytes"
-              : "RAM total bytes"
-            : key,
-        )}
-      >
+      <div className="flex h-full flex-col justify-between">
         <UsageReading
+          expandable
           panel={ram ? "memory" : "cpu"}
           percent={v[key]}
           history={values}
@@ -210,7 +202,7 @@ function BeszelCards({ machine: n, tv }: Props) {
           used={used != null ? formatBytes(used) : undefined}
         />
         <TrendStats values={values} period={period} />
-      </Link>
+      </div>
     );
   }
   return (
@@ -228,7 +220,7 @@ function BeszelCards({ machine: n, tv }: Props) {
         </p>
       )}
       <LiveLayout
-        machineId={n.ID}
+        node={n}
         tv={tv}
         machine={
           <Link
@@ -319,20 +311,8 @@ function BeszelCards({ machine: n, tv }: Props) {
           ) : undefined
         }
         disk={
-          v.Disk != null ||
-          v["Disk used GiB"] != null ||
-          v["Disk total GiB"] != null ? (
-            <Link
-              data-panel-trigger=""
-              className="flex h-full flex-col"
-              href={history(
-                v.Disk != null
-                  ? "Disk"
-                  : v["Disk used GiB"] != null
-                    ? "Disk used GiB"
-                    : "Disk total GiB",
-              )}
-            >
+          hasHardware(n, "disk") ? (
+            <div className="flex h-full flex-col">
               <PanelLabel panel="disk" className="mb-3" />
               <div className="grid flex-1 content-start gap-4 @min-[48rem]:grid-cols-[1fr_2fr] @min-[48rem]:gap-8">
                 <DiskUsage
@@ -356,7 +336,7 @@ function BeszelCards({ machine: n, tv }: Props) {
                   </div>
                 )}
               </div>
-            </Link>
+            </div>
           ) : undefined
         }
         temperature={

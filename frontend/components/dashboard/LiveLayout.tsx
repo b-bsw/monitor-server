@@ -1,18 +1,13 @@
 "use client";
-import {
-  useEffect,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
-import { Collapsible } from "radix-ui";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
+
 import { ChevronDown } from "lucide-react";
 import { NetworkDetails } from "./NetworkDetails";
 import { useData } from "@/hooks/useData";
 import { PowerDetails, PowerPanel, type PowerReading } from "./PowerPanel";
-import type { CPUInfo, CPUTempInfo, DiskInfo, NetworkInfo } from "@/types";
-import { DiskDetails } from "./DiskDetails";
-import { CpuCoresPanel } from "./CpuCoresPanel";
+import type { NetworkInfo } from "@/types";
+import type { Machine } from "../machines/model";
+import { HardwareDialog } from "./HardwareDialog";
 import {
   DndContext,
   DragOverlay,
@@ -41,10 +36,7 @@ import { useDashboardLayout } from "./useDashboardLayout";
 
 type Panels = {
   tv?: boolean;
-  machineId: string;
-  perCore?: number[];
-  cpuInfo?: CPUInfo;
-  cpuTemperature?: CPUTempInfo;
+  node: Machine;
   temperature?: ReactNode;
   cpu?: ReactNode;
   memory?: ReactNode;
@@ -53,7 +45,6 @@ type Panels = {
   network?: ReactNode;
   interfaces?: NetworkInfo[];
   disk?: ReactNode;
-  filesystems?: DiskInfo[];
   ping?: ReactNode;
   health?: ReactNode;
   containers?: ReactNode;
@@ -68,43 +59,17 @@ function powerInterval(data?: PowerResponse) {
 
 // Each grid row takes its height from its tallest card.
 export function LiveLayout(panels: Panels) {
-  const storageKey = "monitor:cpu-cores:" + panels.machineId;
-  const [expanded, setExpanded] = useState(false);
-  useEffect(() => {
-    try {
-      // Restore browser preferences only after hydration.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setExpanded(localStorage.getItem(storageKey) === "open");
-    } catch {
-      // Storage can be blocked in private browsing.
-    }
-  }, [storageKey]);
-
-  function toggle(open: boolean) {
-    setExpanded(open);
-    try {
-      localStorage.setItem(storageKey, open ? "open" : "closed");
-    } catch {
-      // The control still works for this visit.
-    }
-  }
-  const editor = useDashboardLayout(
-    panels.machineId,
-    panels.tv ? "tv" : "default",
-  );
+  const machineId = panels.node.ID;
+  const editor = useDashboardLayout(machineId, panels.tv ? "tv" : "default");
   const { draft } = editor;
   const [drag, setDrag] = useState<PanelId>();
   const size = useSyncExternalStore(subscribe, screen, () => "phone" as const);
   const cards =
     draft?.cards ??
-    cardsOf(
-      editor.live,
-      panels.tv ? "tv" : "default",
-      panels.machineId === "local",
-    );
+    cardsOf(editor.live, panels.tv ? "tv" : "default", machineId === "local");
   const showPower = cards.some((c) => c.id === "power" && !c.hidden);
   const { data: reading } = useData<PowerResponse>(
-    showPower ? "/api/power?node=" + encodeURIComponent(panels.machineId) : "",
+    showPower ? "/api/power?node=" + encodeURIComponent(machineId) : "",
     powerInterval,
   );
   const power =
@@ -124,14 +89,10 @@ export function LiveLayout(panels: Panels) {
     size,
   );
   const [openNetwork, setOpenNetwork] = useState<string>();
-  const netExpanded = openNetwork === panels.machineId;
+  const netExpanded = openNetwork === machineId;
   const netRow = grid.find((c) => c.id === "network")?.row;
-  const [openDisk, setOpenDisk] = useState<string>();
-  const diskExpanded = openDisk === panels.machineId;
-  const diskRow = grid.find((c) => c.id === "disk")?.row;
-  const cpuRow = grid.find((c) => c.id === "cpu")?.row;
   const [openPower, setOpenPower] = useState<string>();
-  const powerExpanded = openPower === panels.machineId;
+  const powerExpanded = openPower === machineId;
   const powerRow = grid.find((c) => c.id === "power")?.row;
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -152,7 +113,7 @@ export function LiveLayout(panels: Panels) {
       ) : (
         <LayoutEditor
           editor={editor}
-          machine={panels.machineId}
+          machine={machineId}
           available={available}
         />
       )}
@@ -176,120 +137,72 @@ export function LiveLayout(panels: Panels) {
         }}
       >
         <SortableContext items={grid.map((c) => c.id)}>
-          <Collapsible.Root
-            asChild
-            open={expanded && !draft}
-            onOpenChange={toggle}
+          <div
+            className={`grid grid-cols-12 items-stretch gap-y-4 sm:gap-x-4 ${
+              draft?.profile === "tv" || panels.tv ? "" : "monitor-compact"
+            }`}
           >
-            <div
-              className={`grid grid-cols-12 items-stretch gap-y-4 sm:gap-x-4 ${
-                draft?.profile === "tv" || panels.tv ? "" : "monitor-compact"
-              }`}
-            >
-              {grid.flatMap(({ id, span, row }, index) => {
-                const tile = (
-                  <LayoutTile key={id} id={id} span={span} editor={editor}>
-                    {content[id] ?? <UnavailablePanel panel={id} />}
-                    {id === "power" && !draft && power && (
+            {grid.flatMap(({ id, span, row }, index) => {
+              const tile = (
+                <LayoutTile key={id} id={id} span={span} editor={editor}>
+                  {content[id] ?? <UnavailablePanel panel={id} />}
+                  {id === "power" && !draft && power && (
+                    <DetailsButton
+                      label="Power details"
+                      target="power-details"
+                      expanded={powerExpanded}
+                      toggle={() =>
+                        setOpenPower(powerExpanded ? undefined : machineId)
+                      }
+                    />
+                  )}
+                  {!draft &&
+                    id === "network" &&
+                    !!panels.interfaces?.length && (
                       <DetailsButton
-                        label="Power details"
-                        target="power-details"
-                        expanded={powerExpanded}
+                        label="Network details"
+                        target="network-details"
+                        expanded={netExpanded}
                         toggle={() =>
-                          setOpenPower(
-                            powerExpanded ? undefined : panels.machineId,
-                          )
+                          setOpenNetwork(netExpanded ? undefined : machineId)
                         }
                       />
                     )}
-                    {!draft &&
-                      id === "network" &&
-                      !!panels.interfaces?.length && (
-                        <DetailsButton
-                          label="Network details"
-                          target="network-details"
-                          expanded={netExpanded}
-                          toggle={() =>
-                            setOpenNetwork(
-                              netExpanded ? undefined : panels.machineId,
-                            )
-                          }
-                        />
-                      )}
-                    {!draft &&
-                      id === "disk" &&
-                      !!panels.filesystems?.length && (
-                        <DetailsButton
-                          label="Disk details"
-                          target="disk-details"
-                          expanded={diskExpanded}
-                          toggle={() =>
-                            setOpenDisk(
-                              diskExpanded ? undefined : panels.machineId,
-                            )
-                          }
-                        />
-                      )}
-                    {id === "cpu" && panels.cpuInfo && !draft && (
-                      <Collapsible.Trigger
-                        data-panel-trigger=""
-                        aria-label="CPU cores"
-                        className="absolute -inset-4 rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                      >
-                        <ChevronDown
-                          aria-hidden="true"
-                          className={`absolute top-4 right-4 size-4 motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`}
-                        />
-                      </Collapsible.Trigger>
+                  {!draft &&
+                    (id === "cpu" || id === "memory" || id === "disk") && (
+                      <HardwareDialog
+                        key={machineId}
+                        node={panels.node}
+                        panel={id}
+                      />
                     )}
-                  </LayoutTile>
+                </LayoutTile>
+              );
+              const items = [tile];
+              if (grid[index + 1]?.row === row) return items;
+              if (
+                row === netRow &&
+                netExpanded &&
+                !draft &&
+                panels.interfaces?.length
+              )
+                items.push(
+                  <NetworkDetails
+                    key={"network-" + machineId}
+                    interfaces={panels.interfaces}
+                  />,
                 );
-                const items = [tile];
-                if (grid[index + 1]?.row === row) return items;
-                if (row === cpuRow && panels.cpuInfo)
-                  items.push(
-                    <CpuCoresPanel
-                      key={"cpu-details-" + panels.machineId}
-                      cpu={panels.cpuInfo}
-                      temperature={panels.cpuTemperature}
-                      values={
-                        Array.isArray(panels.perCore)
-                          ? panels.perCore
-                          : undefined
-                      }
-                    />,
-                  );
-                if (
-                  row === netRow &&
-                  netExpanded &&
-                  !draft &&
-                  panels.interfaces?.length
-                )
-                  items.push(
-                    <NetworkDetails
-                      key={"network-" + panels.machineId}
-                      interfaces={panels.interfaces}
-                    />,
-                  );
-                if (row === diskRow && diskExpanded && !draft)
-                  items.push(
-                    <DiskDetails
-                      key="disk-details"
-                      filesystems={panels.filesystems ?? []}
-                    />,
-                  );
-                if (row === powerRow && powerExpanded && !draft && power)
-                  items.push(
-                    <PowerDetails
-                      key={"power-" + panels.machineId}
-                      machine={panels.machineId}
-                      data={power}
-                    />,
-                  );
-                return items;
-              })}
-            </div>
-          </Collapsible.Root>
+              if (row === powerRow && powerExpanded && !draft && power)
+                items.push(
+                  <PowerDetails
+                    key={"power-" + machineId}
+                    machine={machineId}
+                    data={power}
+                  />,
+                );
+              return items;
+            })}
+          </div>
         </SortableContext>
         <DragOverlay dropAnimation={null}>
           {drag && (

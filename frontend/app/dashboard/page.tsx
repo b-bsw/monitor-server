@@ -325,9 +325,8 @@ function Fleet() {
                   node.UptimeSeconds == null &&
                   (node.State === "fresh" || node.State === "partial") &&
                   "Beszel did not report uptime for this machine. "}
-                Beszel reports the primary disk only. Per-core load, memory
-                speed, SMART, mounts, processes, ports, system services and
-                Podman are unavailable.
+                Open CPU, Memory or Disk on Live for details reported by Beszel.
+                SMART, processes, ports, system services and Podman are unavailable.
               </>
             )}
           </p>

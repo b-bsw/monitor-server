@@ -1,3 +1,4 @@
+import { hostName } from "../machines/model";
 import { MachineStrip } from "./MachineStrip";
 import { PanelLabel } from "./PanelLabel";
 import type { UptimeInfo, HostInfo } from "@/types";
@@ -16,11 +17,7 @@ export function UptimePanel({
           ? [
               {
                 label: host.container ? "Container" : "Host",
-                value:
-                  host.container &&
-                  /^(?:[0-9a-f]{12}|[0-9a-f]{64})$/i.test(host.hostname)
-                    ? "Monitor Server"
-                    : host.hostname,
+                value: hostName(host),
               },
               {
                 label: "OS",
