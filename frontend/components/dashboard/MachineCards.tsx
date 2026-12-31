@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { LocalDashboard } from "./LocalDashboard";
-import { hasHardware } from "./hardware";
+import { hasHardware, speedLabel } from "./hardware";
 import { LiveLayout } from "./LiveLayout";
 import { HealthPanel } from "./HealthPanel";
 import { PingPanel } from "./PingPanel";
 import { PanelLabel } from "./PanelLabel";
 import { MachineStrip } from "./MachineStrip";
+import { DiskRates } from "./DiskDetails";
 import { DiskUsage } from "./DiskPanel";
 import { UsageReading } from "./UsageReading";
 import { TrafficReadings } from "./NetPanel";
@@ -189,6 +190,8 @@ function BeszelCards({ machine: n, tv }: Props) {
     const ram = key === "RAM";
     const total = ram ? v["RAM total bytes"] : undefined;
     const used = ram ? v["RAM used bytes"] : undefined;
+    const temperature = n.Hardware?.cpu_details?.temperature_c;
+    const speed = n.Hardware?.ram?.speed;
     const cores =
       n.Hardware?.cpu_details?.logical ??
       n.Hardware?.cpu_per_core_percent?.length;
@@ -203,13 +206,27 @@ function BeszelCards({ machine: n, tv }: Props) {
           history={values}
           detail={
             !ram && cores
-              ? cores + (cores === 1 ? " core" : " cores")
+              ? cores + (cores === 1 ? " logical CPU" : " logical CPUs")
               : total != null
                 ? formatBytes(total)
                 : undefined
           }
           used={used != null ? formatBytes(used) : undefined}
         />
+        {ram && !!speed?.rates_mts?.length && (
+          <div className="mt-2 flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
+            <span>{speedLabel(speed)}</span>
+            <span className="tabular-nums">
+              {speed.rates_mts.join(" / ")} MT/s
+            </span>
+          </div>
+        )}
+        {!ram && temperature != null && (
+          <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+            <span>CPU temperature</span>
+            <span className="tabular-nums">{temperature.toFixed(1)} °C</span>
+          </div>
+        )}
         <TrendStats values={values} period={period} />
       </div>
     );
@@ -345,6 +362,7 @@ function BeszelCards({ machine: n, tv }: Props) {
                   </div>
                 )}
               </div>
+              <DiskRates node={n} />
             </div>
           ) : undefined
         }

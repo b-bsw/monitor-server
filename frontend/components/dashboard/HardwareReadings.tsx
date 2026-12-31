@@ -86,6 +86,19 @@ export function UsageMeter({
   );
 }
 
+export function ReadingGrid({ fields }: { fields: Record<string, ReactNode> }) {
+  return (
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {Object.entries(fields).map(([label, value]) => (
+        <div key={label}>
+          <dt className="mb-1 text-muted-foreground">{label}</dt>
+          <dd className="wrap-anywhere">{value ?? "—"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function CapacityReading({
   data,
   label,
@@ -95,17 +108,25 @@ export function CapacityReading({
   label: string;
   color?: string;
 }) {
+  const fields: Record<string, number | undefined> = {
+    Used: data.used_bytes,
+    ...(data.remaining_bytes != null
+      ? { Remaining: data.remaining_bytes }
+      : { Free: data.free_bytes }),
+    ...(data.available_bytes != null && { Available: data.available_bytes }),
+    Total: data.total_bytes,
+  };
   return (
     <div className="space-y-3">
       <UsageMeter label={label} value={data.used_percent} color={color} />
-      <dl className="grid grid-cols-3 gap-2">
-        {(
-          [
-            ["Used", data.used_bytes],
-            ["Free", data.free_bytes],
-            ["Total", data.total_bytes],
-          ] as const
-        ).map(([name, bytes]) => (
+      <dl
+        className={
+          data.available_bytes != null
+            ? "grid grid-cols-2 gap-2 sm:grid-cols-4"
+            : "grid grid-cols-3 gap-2"
+        }
+      >
+        {Object.entries(fields).map(([name, bytes]) => (
           <div key={name}>
             <dt className="mb-1 text-muted-foreground">{name}</dt>
             <dd className="text-sm">

@@ -8,6 +8,7 @@ function hardware(
   time: number,
   cpu: number,
   disk: number,
+  usedRAM: number,
 ): Hardware | undefined {
   // Keep the last guest on the aggregate-only API.
   if (i === 8) return undefined;
@@ -18,7 +19,21 @@ function hardware(
     };
   const logical = [6, 16, 1, 4, 64, 4, 2, 128][i];
   const swap = i === 2 ? 0 : GiB;
+  const scope = i === 7 ? "host" : i === 1 || i === 4 ? "vm" : "lxc";
+  const inodes = {
+    total: 3276800,
+    free: 2500000,
+    used: 776800,
+    used_percent: 23.71,
+  };
   return {
+    inventory: {
+      source: "pve",
+      scope,
+      state: "fresh",
+      sampled_at: new Date(Math.floor(time / 120) * 120000).toISOString(),
+      stale_after_seconds: 300,
+    },
     cpu_per_core_percent: Array.from(
       { length: logical },
       (_, k) =>
@@ -31,10 +46,23 @@ function hardware(
     cpu_details: {
       model: i === 7 ? "Demo Server CPU" : "Virtual CPU",
       arch: "x86_64",
+      model_scope: scope,
+      breakdown_percent: {
+        user: cpu * 0.7,
+        system: cpu * 0.3,
+        idle: 100 - cpu,
+        iowait: 0,
+        steal: 0,
+        irq: 0,
+        softirq: 0,
+        nice: 0,
+      },
       logical,
       ...(i === 7
         ? {
             physical: 64,
+            temperature_c: 47,
+            temperatures_c: { core_0: 44, core_1: 46, package: 47 },
             sockets: 2,
             mhz: 2650,
             caches: ["L1d 32 KiB", "L2 1 MiB"],
@@ -46,14 +74,30 @@ function hardware(
       load5: 0.36,
       load15: 0.35,
     },
-    ram: { free_bytes: GiB, speed: { rates_mts: [3200], rated: i === 1 } },
+    ram: {
+      remaining_bytes: 4 * GiB - usedRAM,
+      buffer_cache_bytes: GiB / 2,
+      zfs_arc_bytes: 0,
+      speed: {
+        rates_mts: [3200],
+        type: i === 1 ? "rated" : "configured",
+        scope: i === 7 ? "host" : "pve_host",
+      },
+    },
     swap: {
+      source: i === 2 ? "inventory" : "beszel",
       total_bytes: swap,
       used_bytes: swap / 8,
       free_bytes: (swap * 7) / 8,
-      used_percent: swap ? 12.5 : 0,
+      used_percent: swap ? 12.5 : undefined,
     },
-    disk: { free_gib: 50 - disk / 2 },
+    disk: {
+      device: "/dev/vda1",
+      filesystem: "ext4",
+      inodes,
+      read_bytes_per_second: Math.round(8192 + 4096 * sin(time / 3)),
+      write_bytes_per_second: Math.round(1536 + 1024 * sin(time / 2)),
+    },
     filesystems: [
       {
         path: "/",
@@ -63,8 +107,9 @@ function hardware(
         used_bytes: (disk / 2) * GiB,
         free_bytes: (50 - disk / 2) * GiB,
         used_percent: disk,
-        inodes_total: 3276800,
-        inodes_free: 2500000,
+        major_minor: "252:1",
+        available_bytes: (49 - disk / 2) * GiB,
+        inodes,
       },
       {
         path: "/srv/data",
@@ -99,21 +144,22 @@ export function sample(now: number): Machine[] {
     const count = [3, 11, 0, 0, 1, 2, 0, 0, 0][i];
     const pct = i === 1 ? 82 : 42;
     const cpu = (i === 1 ? 90 : 31) + 5 * sin(updated / 3 + i);
+    const ram = 59 + 0.5 * sin(updated / 4 + i);
+    const usedRAM = Math.round((ram / 100) * 4 * GiB);
     return {
       Name,
       ID: "beszel.demo" + i,
       Kind: i === 7 ? "Host" : i === 1 || i === 4 ? "VM" : "LXC",
       Status: "up",
       State: i === 3 ? "partial" : "fresh",
-      Hardware: hardware(i, updated, cpu, pct),
+      Hardware: hardware(i, updated, cpu, pct, usedRAM),
       Updated: updated,
       Source: snapshot ? "snapshot" : "live",
       UptimeSeconds: i === 8 ? null : updated - 1700000000 + i * 4156,
       Values: {
         CPU: cpu,
-        RAM: 59 + 0.5 * sin(updated / 4 + i),
-        "RAM used bytes":
-          ((59 + 0.5 * sin(updated / 4 + i)) / 100) * 4 * 2 ** 30,
+        RAM: ram,
+        "RAM used bytes": usedRAM,
         "RAM total bytes": 4 * 2 ** 30,
         Disk: pct,
         "Disk used GiB": pct / 2,

@@ -1,4 +1,10 @@
-import type { Capacity, Filesystem, Machine } from "../machines/model";
+import type {
+  Capacity,
+  Filesystem,
+  Machine,
+  Hardware,
+  MemorySpeed,
+} from "../machines/model";
 import { live } from "../fleet/inventory";
 
 export type HardwarePanel = "cpu" | "memory" | "disk";
@@ -55,6 +61,7 @@ export function cpuReadings(node: Machine) {
     const { cpu, cpu_temp: temp, errors } = local;
     return {
       usage: cpu.usage_percent,
+      temperature: temp?.available ? temp.celsius : undefined,
       cores: errors?.cores ? undefined : cpu.per_core,
       details: {
         ...cpu.details,
@@ -71,16 +78,32 @@ export function cpuReadings(node: Machine) {
     };
   }
   const h = node.Hardware;
+  const cpu = h?.cpu_details;
+  // Older feeds have only the system-wide temperature map. Keep non-CPU
+  // sensors on the machine temperature card.
+  const sensors = cpu?.temperatures_c
+    ? Object.entries(cpu.temperatures_c)
+    : h?.inventory
+      ? []
+      : Object.entries(node.Temperatures ?? {}).filter(([key]) =>
+          /cpu|core|package|tctl|tdie/i.test(key),
+        );
   return {
     usage: node.Values.CPU,
+    temperature: cpu?.temperature_c,
     cores: h?.cpu_per_core_percent,
     details: h?.cpu_details,
-    times: undefined,
+    times: cpu?.breakdown_percent,
     load: h?.load_average,
-    sensors: Object.entries(node.Temperatures ?? {}).map(([name, celsius]) => ({
-      name,
-      celsius,
-    })),
+    sensors: sensors
+      .filter(
+        ([name, value]) =>
+          !(name.toLowerCase() === "cpu" && value === cpu?.temperature_c),
+      )
+      .map(([name, celsius]) => ({
+        name,
+        celsius,
+      })),
   };
 }
 
@@ -103,7 +126,17 @@ function capacity({
   };
 }
 
-export function memoryReadings(node: Machine) {
+export function speedLabel(speed?: MemorySpeed) {
+  const type = speed?.type ?? (speed?.rated ? "rated" : undefined);
+  const scope = speed?.scope === "pve_host" ? "Proxmox host" : undefined;
+  return ["RAM speed", type, scope].filter(Boolean).join(" · ");
+}
+
+export function memoryReadings(node: Machine): {
+  ram: Capacity;
+  speed?: MemorySpeed;
+  swap?: Hardware["swap"];
+} {
   const local = node.Local;
   if (local)
     return {
@@ -118,6 +151,7 @@ export function memoryReadings(node: Machine) {
       total_bytes: node.Values["RAM total bytes"],
       used_bytes: node.Values["RAM used bytes"],
       free_bytes: node.Hardware?.ram?.free_bytes,
+      remaining_bytes: node.Hardware?.ram?.remaining_bytes,
     },
     speed: node.Hardware?.ram?.speed,
     swap: node.Hardware?.swap,

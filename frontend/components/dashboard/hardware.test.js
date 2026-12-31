@@ -69,6 +69,7 @@ test("Local uses its own samples and preserves free space, zero and distinct mou
   expect(cpuReadings(local)).toMatchObject({
     cores: [0, 100],
     times: { idle: 50 },
+    temperature: 0,
     sensors: [{ name: "Reported temperature", celsius: 0 }],
   });
   expect(memoryReadings(local)).toMatchObject({
@@ -212,4 +213,60 @@ test("hardware details render in the dashboard with a collapse control and match
       expect(html).not.toContain('role="dialog"');
     }
   }
+});
+
+test("Beszel 1.3 separates CPU readings from general sensors and includes the time breakdown", () => {
+  const node = nodes[7];
+  const { temperature, sensors, times, load } = cpuReadings(node);
+  expect(temperature).toBe(47);
+  expect(sensors).toContainEqual({ name: "core_1", celsius: 46 });
+  expect(sensors.some((s) => s.name === "nvme")).toBe(false);
+  expect(times.idle).toBe(100 - node.Values.CPU);
+  expect(times.steal).toBe(0);
+  expect(load.load15).toBe(0.35);
+  const cpu = render(CpuCoresPanel, {
+    ...node,
+    Hardware: { ...node.Hardware, cpu_per_core_percent: undefined },
+  });
+  expect(cpu).toContain("Demo Server CPU");
+  expect(cpu).toContain("47.0 °C");
+  expect(cpu).toContain("CPU time");
+});
+
+test("guest RAM shows the reported remainder, cache and the origin of DIMM speeds", () => {
+  const node = nodes[1];
+  const memory = render(MemoryDetails, node);
+  expect(memory).toContain("Remaining");
+  expect(memory).toContain("Buffer / cache");
+  expect(memory).toContain("512 MB");
+  expect(memory).toContain("ZFS ARC");
+  expect(memory).toContain("0 B");
+  expect(memory).toContain("rated · Proxmox host");
+  expect(memory).not.toContain(">Free<");
+  expect(render(MemoryDetails, nodes[7])).not.toContain("Proxmox host");
+  expect(memoryReadings(nodes[2]).swap.used_percent).toBeUndefined();
+});
+
+test("disk I/O is independent of root and per-mount inode and capacity readings", () => {
+  const node = nodes[0];
+  const disk = render(DiskDetails, {
+    ...node,
+    Hardware: {
+      ...node.Hardware,
+      disk: {
+        ...node.Hardware.disk,
+        read_bytes_per_second: 0,
+        write_bytes_per_second: 2048,
+      },
+    },
+  });
+  expect(disk).toContain("0 B/s");
+  expect(disk).toContain("2.0 KB/s");
+  expect(disk).toContain("/dev/vda1");
+  expect(disk).toContain("23.7%");
+  expect(filesystems(node)[0].available_bytes).toBeLessThan(
+    filesystems(node)[0].free_bytes,
+  );
+  expect(filesystems(node)[0].inodes.used).toBe(776800);
+  expect(primaryDisk(node).total_bytes).toBe(50 * 1024 ** 3);
 });

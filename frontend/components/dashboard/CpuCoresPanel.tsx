@@ -14,10 +14,16 @@ const labels = {
 };
 
 export function CpuCoresPanel({ node }: { node: Machine }) {
-  const { usage, cores, details, load, times, sensors } = cpuReadings(node);
+  const { usage, cores, details, load, times, sensors, temperature } =
+    cpuReadings(node);
   const hasCores = cores?.some(validPercent);
   const fields = {
-    Model: details?.model,
+    Model:
+      node.Hardware?.cpu_details?.model_scope === "pve_host" && details?.model
+        ? details.model + " · Proxmox host"
+        : details?.model,
+    "CPU temperature":
+      temperature != null ? temperature.toFixed(1) + " °C" : undefined,
     Architecture: details?.arch,
     Sockets: details?.sockets,
     "Physical cores": details?.physical,
@@ -100,27 +106,34 @@ export function CpuCoresPanel({ node }: { node: Machine }) {
         ) : (
           missing
         ),
-        Temperature: sensors.length ? (
-          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-            {sensors.map(({ name, celsius }, i) => (
-              <div
-                key={name + i}
-                className="flex justify-between gap-2 border-b py-2"
-              >
-                <dt className="wrap-anywhere text-muted-foreground">
-                  {name.replaceAll("_", " ")}
-                </dt>
-                <dd className="shrink-0">
-                  {celsius != null ? celsius.toFixed(1) + " °C" : "—"}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-muted-foreground">
-            No temperature sensors were reported for this machine.
-          </p>
-        ),
+        Temperature:
+          sensors.length || temperature != null ? (
+            <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              {!node.Local && temperature != null && (
+                <div className="flex justify-between gap-2 border-b py-2 sm:col-span-2">
+                  <dt className="text-muted-foreground">CPU temperature</dt>
+                  <dd>{temperature.toFixed(1)} °C</dd>
+                </div>
+              )}
+              {sensors.map(({ name, celsius }, i) => (
+                <div
+                  key={name + i}
+                  className="flex justify-between gap-2 border-b py-2"
+                >
+                  <dt className="wrap-anywhere text-muted-foreground">
+                    {name.replaceAll("_", " ")}
+                  </dt>
+                  <dd className="shrink-0">
+                    {celsius != null ? celsius.toFixed(1) + " °C" : "—"}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="text-muted-foreground">
+              No temperature sensors were reported for this machine.
+            </p>
+          ),
       }}
     />
   );

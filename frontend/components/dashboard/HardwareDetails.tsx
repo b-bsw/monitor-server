@@ -26,6 +26,7 @@ export function HardwareDetails({
   const title = names[panel] + " details";
   const host = node.Local?.host;
   const machine = host ? hostName(host) || node.Name : node.Name;
+  const inventoryTime = node.Hardware?.inventory?.sampled_at;
   const sampled = node.Updated ? new Date(node.Updated * 1000) : null;
 
   // Reveal the first readings when the card is near the bottom of the screen.
@@ -69,6 +70,11 @@ export function HardwareDetails({
           {sampled && (
             <time className="tabular-nums" dateTime={sampled.toISOString()}>
               · {sampled.toLocaleTimeString()}
+            </time>
+          )}
+          {inventoryTime && (
+            <time className="tabular-nums" dateTime={inventoryTime}>
+              · Inventory {new Date(inventoryTime).toLocaleTimeString()}
             </time>
           )}
         </div>
