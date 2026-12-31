@@ -130,3 +130,59 @@ func TestBeszel13Hardware(t *testing.T) {
 		t.Fatal("missing single RAM speed or independent swap sample")
 	}
 }
+
+func TestHostTemperatureProjection(t *testing.T) {
+	var s beszel.Snapshot
+	if err := json.Unmarshal([]byte(`{
+		"generated_at":"2027-01-01T00:00:02Z","stale_after_seconds":3,
+		"systems":[
+			{"id":"vm","name":"app-VM101","status":"up","sample_state":"fresh","sampled_at":"2027-01-01T00:00:02Z",
+			 "cpu":{"usage_percent":9,"per_core_percent":[5,13],"temperature_scope":"pve_host","temperature_host_id":"h",
+			 "temperature_c":54,"temperatures_c":{"core_0":53,"core_1":51,"core_2":53,"core_3":53,"core_4":53,"core_5":53}},
+			 "inventory":{"state":"stale","scope":"vm"}},
+			{"id":"ct","name":"db-CT103","status":"up","sample_state":"partial","sampled_at":"2027-01-01T00:00:02Z",
+			 "cpu":{"temperature_scope":"pve_host","temperature_host_id":"h","temperature_c":null,"temperatures_c":null}},
+			{"id":"h","name":"lab","status":"up","sample_state":"fresh","sampled_at":"2027-01-01T00:00:00Z",
+			 "cpu":{"temperature_scope":"host","temperature_host_id":"h","temperature_c":54}}
+		]}`), &s); err != nil {
+		t.Fatal(err)
+	}
+	now := s.Generated
+	for _, v := range []beszel.View{{Snapshot: s}, {Live: s}} {
+		nodes := mergedMachines(v, now)
+		vm := nodes[0]
+		cpu := vm.Hardware.CPUDetails
+		if cpu.TemperatureScope != "pve_host" || cpu.TemperatureHostID != "h" || cpu.TemperatureHostName != "lab" ||
+			!cpu.TemperatureSampled.Equal(s.Systems[2].Sampled) || *cpu.Temperature != 54 || len(cpu.Temperatures) != 6 ||
+			len(vm.Hardware.PerCore) != 2 || vm.Values["CPU"] != 9 || len(vm.Values) != 1 {
+			t.Fatalf("unexpected projected VM: %+v %+v", vm, cpu)
+		}
+		if ct := nodes[1].Hardware.CPUDetails; ct.Temperature != nil || ct.Temperatures != nil {
+			t.Fatal("filled missing guest temperatures")
+		}
+		if nodes[2].Hardware.CPUDetails.TemperatureScope != "host" {
+			t.Fatal("lost physical scope")
+		}
+	}
+	checkHidden := func(nodes []machine) {
+		t.Helper()
+		vm := nodes[0]
+		cpu := vm.Hardware.CPUDetails
+		if cpu.Temperature != nil || len(cpu.Temperatures) != 0 || !cpu.TemperatureSampled.IsZero() ||
+			vm.Values["CPU"] != 9 || len(vm.Hardware.PerCore) != 2 {
+			t.Fatalf("unavailable host affected guest CPU or retained temperature: %+v", cpu)
+		}
+	}
+	checkHidden(machines(s, now.Add(2*time.Second)))
+	missing := s
+	missing.Systems = missing.Systems[:2]
+	checkHidden(mergedMachines(beszel.View{Snapshot: s, Live: missing}, now))
+	host := s.Systems[2]
+	host.Status = "down"
+	checkHidden(mergedMachines(beszel.View{Snapshot: s, Live: beszel.Snapshot{
+		Generated: now, TTL: 3, Systems: []beszel.System{host},
+	}}, now))
+	if *s.Systems[0].Processor.Temperature != 54 || len(s.Systems[0].Processor.Temperatures) != 6 {
+		t.Fatal("modified cached Beszel sample")
+	}
+}

@@ -53,7 +53,23 @@ func mergedMachines(v beszel.View, now time.Time) []machine {
 		if found {
 			nodes[idx] = current
 		} else {
+			indices[current.ID] = len(nodes)
 			nodes = append(nodes, current)
+		}
+	}
+	// A newer host-down event also invalidates readings on snapshot-only guests.
+	for _, n := range nodes {
+		if n.Hardware == nil || n.Hardware.CPUDetails == nil {
+			continue
+		}
+		cpu := n.Hardware.CPUDetails
+		if cpu.TemperatureScope == "pve_host" && !cpu.TemperatureSampled.IsZero() {
+			if idx, ok := indices["beszel."+cpu.TemperatureHostID]; !ok || nodes[idx].Status != "up" {
+				cleared := *cpu
+				cleared.Temperature, cleared.Temperatures = nil, nil
+				cleared.TemperatureSampled = time.Time{}
+				n.Hardware.CPUDetails = &cleared
+			}
 		}
 	}
 	sort.Slice(nodes, func(i, j int) bool { return nodes[i].Name < nodes[j].Name })

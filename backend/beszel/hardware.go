@@ -2,14 +2,16 @@ package beszel
 
 import "time"
 
-// Processor matches the nested CPU sample in api-beszel 1.3.
+// Processor matches the nested CPU sample in api-beszel 1.3 and 1.4.
 type Processor struct {
-	Usage        *float64            `json:"usage_percent"`
-	PerCore      []*float64          `json:"per_core_percent"`
-	Breakdown    map[string]*float64 `json:"breakdown_percent"`
-	Temperature  *float64            `json:"temperature_c"`
-	Temperatures map[string]*float64 `json:"temperatures_c"`
-	Load         *struct {
+	Usage             *float64            `json:"usage_percent"`
+	PerCore           []*float64          `json:"per_core_percent"`
+	Breakdown         map[string]*float64 `json:"breakdown_percent"`
+	Temperature       *float64            `json:"temperature_c"`
+	Temperatures      map[string]*float64 `json:"temperatures_c"`
+	TemperatureScope  string              `json:"temperature_scope"`
+	TemperatureHostID string              `json:"temperature_host_id"`
+	Load              *struct {
 		One     *float64 `json:"m1"`
 		Five    *float64 `json:"m5"`
 		Fifteen *float64 `json:"m15"`
@@ -57,17 +59,21 @@ type HardwareFields struct {
 }
 
 type CPUDetails struct {
-	ModelScope   string              `json:"model_scope,omitempty"`
-	Temperature  *float64            `json:"temperature_c,omitempty"`
-	Temperatures map[string]*float64 `json:"temperatures_c,omitempty"`
-	Breakdown    map[string]*float64 `json:"breakdown_percent,omitempty"`
-	Model        string              `json:"model,omitempty"`
-	Arch         string              `json:"arch,omitempty"`
-	MHz          *float64            `json:"mhz,omitempty"`
-	Sockets      *int                `json:"sockets,omitempty"`
-	Physical     *int                `json:"physical,omitempty"`
-	Logical      *int                `json:"logical,omitempty"`
-	Caches       []string            `json:"caches,omitempty"`
+	ModelScope          string              `json:"model_scope,omitempty"`
+	Temperature         *float64            `json:"temperature_c,omitempty"`
+	Temperatures        map[string]*float64 `json:"temperatures_c,omitempty"`
+	TemperatureScope    string              `json:"temperature_scope,omitempty"`
+	TemperatureHostID   string              `json:"temperature_host_id,omitempty"`
+	TemperatureHostName string              `json:"temperature_host_name,omitempty"`
+	TemperatureSampled  time.Time           `json:"temperature_sampled_at,omitzero"`
+	Breakdown           map[string]*float64 `json:"breakdown_percent,omitempty"`
+	Model               string              `json:"model,omitempty"`
+	Arch                string              `json:"arch,omitempty"`
+	MHz                 *float64            `json:"mhz,omitempty"`
+	Sockets             *int                `json:"sockets,omitempty"`
+	Physical            *int                `json:"physical,omitempty"`
+	Logical             *int                `json:"logical,omitempty"`
+	Caches              []string            `json:"caches,omitempty"`
 }
 
 type LoadAverage struct {
@@ -150,12 +156,16 @@ func (s *System) Details(now time.Time) *Hardware {
 	current := s.Inventory.current(now)
 	if c := s.Processor; c != nil {
 		h.PerCore = c.PerCore
-		d := CPUDetails{Logical: c.Logical, Temperature: c.Temperature, Temperatures: c.Temperatures, Breakdown: c.Breakdown}
+		d := CPUDetails{
+			Logical: c.Logical, Breakdown: c.Breakdown,
+			Temperature: c.Temperature, Temperatures: c.Temperatures,
+			TemperatureScope: c.TemperatureScope, TemperatureHostID: c.TemperatureHostID,
+		}
 		if current {
 			d.Model, d.ModelScope, d.Arch, d.Physical, d.Sockets = c.Model, c.ModelScope, c.Arch, c.Physical, c.Sockets
 		}
 		if d.Model != "" || d.Arch != "" || d.Physical != nil || d.Sockets != nil || d.Logical != nil ||
-			d.Temperature != nil || len(d.Temperatures) > 0 || len(d.Breakdown) > 0 {
+			d.Temperature != nil || len(d.Temperatures) > 0 || d.TemperatureScope != "" || len(d.Breakdown) > 0 {
 			h.CPUDetails = &d
 		}
 		if l := c.Load; l != nil && (l.One != nil || l.Five != nil || l.Fifteen != nil) {
