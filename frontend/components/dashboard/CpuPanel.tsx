@@ -1,4 +1,5 @@
 "use client";
+import { CpuTemperatureLine } from "./CpuTemperature";
 import { UsageReading } from "./UsageReading";
 import { useSampleHistory, type SampleKey } from "@/hooks/useSampleHistory";
 import type { CPUInfo, LoadAvgInfo, CPUTempInfo } from "@/types";
@@ -15,13 +16,6 @@ export function CpuPanel({
   temp?: CPUTempInfo;
 }) {
   const history = useSampleHistory(sampleKey, cpu.usage_percent);
-  const tempColor =
-    temp && temp.celsius > 85
-      ? "text-red-400"
-      : temp && temp.celsius > 70
-        ? "text-yellow-400"
-        : "text-zinc-400";
-
   return (
     <div className="h-full flex flex-col justify-between">
       <UsageReading
@@ -33,36 +27,23 @@ export function CpuPanel({
       />
 
       {(load || temp?.available) && (
-        <div className="mt-3 pt-3 border-t border-white/[0.06] grid grid-cols-2 @max-[14rem]:grid-cols-1 gap-x-4 gap-y-1">
+        <div className="mt-3 pt-2 border-t border-white/[0.06]">
+          {temp?.available && <CpuTemperatureLine value={temp.celsius} />}
           {load && (
-            <>
-              <div className="flex flex-wrap justify-between">
-                <span className="text-xs text-zinc-400">Load 1m</span>
-                <span className="text-xs tabular-nums text-zinc-400">
-                  {load.load1.toFixed(2)}
-                </span>
-              </div>
-              <div className="flex flex-wrap justify-between">
-                <span className="text-xs text-zinc-400">Load 5m</span>
-                <span className="text-xs tabular-nums text-zinc-400">
-                  {load.load5.toFixed(2)}
-                </span>
-              </div>
-              <div className="flex flex-wrap justify-between">
-                <span className="text-xs text-zinc-400">Load 15m</span>
-                <span className="text-xs tabular-nums text-zinc-400">
-                  {load.load15.toFixed(2)}
-                </span>
-              </div>
-            </>
-          )}
-          {temp?.available && (
-            <div className="flex flex-wrap justify-between">
-              <span className="text-xs text-zinc-400">Temp</span>
-              <span className={`text-xs tabular-nums ${tempColor}`}>
-                {temp.celsius.toFixed(0)}°C
-              </span>
-            </div>
+            <dl className="mt-2 flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs text-zinc-400">
+              {(
+                [
+                  ["1m", load.load1],
+                  ["5m", load.load5],
+                  ["15m", load.load15],
+                ] as const
+              ).map(([period, value]) => (
+                <div key={period} className="flex gap-1.5">
+                  <dt>Load {period}</dt>
+                  <dd className="tabular-nums">{value.toFixed(2)}</dd>
+                </div>
+              ))}
+            </dl>
           )}
         </div>
       )}

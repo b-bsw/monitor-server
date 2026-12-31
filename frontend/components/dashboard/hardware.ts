@@ -55,6 +55,12 @@ export function validPercent(value?: number | null): value is number {
   return value != null && Number.isFinite(value) && value >= 0 && value <= 100;
 }
 
+export function isCpuSensor(name: string) {
+  return /^(cpu|coretemp|core[ _-]?\d|package|k10temp|zenpower|x86_pkg_temp|soc[_-]thermal|tctl|tdie)/i.test(
+    name,
+  );
+}
+
 export function cpuReadings(node: Machine) {
   const local = node.Local;
   if (local) {
@@ -86,7 +92,7 @@ export function cpuReadings(node: Machine) {
     : h?.inventory
       ? []
       : Object.entries(node.Temperatures ?? {}).filter(([key]) =>
-          /cpu|core|package|tctl|tdie/i.test(key),
+          isCpuSensor(key),
         );
   return {
     usage: node.Values.CPU,

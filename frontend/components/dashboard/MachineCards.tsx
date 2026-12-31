@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { CpuTemperatureLine, TemperatureSensors } from "./CpuTemperature";
 import { LocalDashboard } from "./LocalDashboard";
 import { hasHardware, speedLabel } from "./hardware";
 import { LiveLayout } from "./LiveLayout";
@@ -174,9 +175,9 @@ function BeszelCards({ machine: n, tv }: Props) {
     base + "&tab=History&metric=" + encodeURIComponent(key);
   const historyPoints = realtime ? (recent.get(n.ID) ?? []) : data;
   const points = (key: string) => series(n, historyPoints, key);
-  const sensors = Object.entries(n.Temperatures ?? {}).filter(
-    ([, x]) => x != null,
-  );
+  const sensors = Object.entries(n.Temperatures ?? {})
+    .filter(([, x]) => x != null)
+    .map(([name, celsius]) => ({ name, celsius }));
   const containers = n.Docker.containers;
   const primaryHere = primary === n.ID;
   const health = primaryHere ? (overview?.health ?? []) : [];
@@ -222,10 +223,7 @@ function BeszelCards({ machine: n, tv }: Props) {
           </div>
         )}
         {!ram && temperature != null && (
-          <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-            <span>CPU temperature</span>
-            <span className="tabular-nums">{temperature.toFixed(1)} °C</span>
-          </div>
+          <CpuTemperatureLine value={temperature} />
         )}
         <TrendStats values={values} period={period} />
       </div>
@@ -369,17 +367,8 @@ function BeszelCards({ machine: n, tv }: Props) {
         temperature={
           sensors.length ? (
             <div>
-              <PanelLabel panel="temperature" />
-              <dl className="mt-3 grid gap-x-6 gap-y-2 @md:grid-cols-2 text-xs">
-                {sensors.map(([key, t]) => (
-                  <div key={key} className="flex justify-between gap-2">
-                    <dt className="wrap-anywhere text-zinc-400">
-                      {key.replaceAll("_", " ")}
-                    </dt>
-                    <dd className="whitespace-nowrap tabular-nums">{t} °C</dd>
-                  </div>
-                ))}
-              </dl>
+              <PanelLabel panel="temperature" className="mb-3" />
+              <TemperatureSensors sensors={sensors} />
             </div>
           ) : undefined
         }
