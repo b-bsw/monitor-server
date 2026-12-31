@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { CpuTemperatureLine, TemperatureSensors } from "./CpuTemperature";
 import { LocalDashboard } from "./LocalDashboard";
+import { hasHardware, speedLabel } from "./hardware";
 import { LiveLayout } from "./LiveLayout";
 import { HealthPanel } from "./HealthPanel";
 import { PingPanel } from "./PingPanel";
 import { PanelLabel } from "./PanelLabel";
 import { MachineStrip } from "./MachineStrip";
+import { DiskRates } from "./DiskDetails";
 import { DiskUsage } from "./DiskPanel";
 import { UsageReading } from "./UsageReading";
 import { TrafficReadings } from "./NetPanel";
@@ -51,7 +54,7 @@ export function MachineCards({ machine, tv }: Props) {
     const health = overview?.health ?? [];
     return (
       <LocalDashboard
-        metrics={machine.Local}
+        node={machine}
         health={health}
         score={healthScore(machine, health)}
         tv={tv}
@@ -172,9 +175,9 @@ function BeszelCards({ machine: n, tv }: Props) {
     base + "&tab=History&metric=" + encodeURIComponent(key);
   const historyPoints = realtime ? (recent.get(n.ID) ?? []) : data;
   const points = (key: string) => series(n, historyPoints, key);
-  const sensors = Object.entries(n.Temperatures ?? {}).filter(
-    ([, x]) => x != null,
-  );
+  const sensors = Object.entries(n.Temperatures ?? {})
+    .filter(([, x]) => x != null)
+    .map(([name, celsius]) => ({ name, celsius }));
   const containers = n.Docker.containers;
   const primaryHere = primary === n.ID;
   const health = primaryHere ? (overview?.health ?? []) : [];
@@ -188,29 +191,42 @@ function BeszelCards({ machine: n, tv }: Props) {
     const ram = key === "RAM";
     const total = ram ? v["RAM total bytes"] : undefined;
     const used = ram ? v["RAM used bytes"] : undefined;
-    if (v[key] == null && used == null && total == null) return;
+    const temperature = n.Hardware?.cpu_details?.temperature_c;
+    const speed = n.Hardware?.ram?.speed;
+    const cores =
+      n.Hardware?.cpu_details?.logical ??
+      n.Hardware?.cpu_per_core_percent?.length;
+    if (!hasHardware(n, ram ? "memory" : "cpu")) return;
     const values = points(key);
     return (
-      <Link
-        data-panel-trigger=""
-        className="flex h-full flex-col justify-between"
-        href={history(
-          v[key] == null
-            ? used != null
-              ? "RAM used bytes"
-              : "RAM total bytes"
-            : key,
-        )}
-      >
+      <div className="flex h-full flex-col justify-between">
         <UsageReading
+          expandable
           panel={ram ? "memory" : "cpu"}
           percent={v[key]}
           history={values}
-          detail={total != null ? formatBytes(total) : undefined}
+          detail={
+            !ram && cores
+              ? cores + (cores === 1 ? " logical CPU" : " logical CPUs")
+              : total != null
+                ? formatBytes(total)
+                : undefined
+          }
           used={used != null ? formatBytes(used) : undefined}
         />
+        {ram && !!speed?.rates_mts?.length && (
+          <div className="mt-2 flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
+            <span>{speedLabel(speed)}</span>
+            <span className="tabular-nums">
+              {speed.rates_mts.join(" / ")} MT/s
+            </span>
+          </div>
+        )}
+        {!ram && temperature != null && (
+          <CpuTemperatureLine value={temperature} />
+        )}
         <TrendStats values={values} period={period} />
-      </Link>
+      </div>
     );
   }
   return (
@@ -228,7 +244,7 @@ function BeszelCards({ machine: n, tv }: Props) {
         </p>
       )}
       <LiveLayout
-        machineId={n.ID}
+        node={n}
         tv={tv}
         machine={
           <Link
@@ -319,20 +335,8 @@ function BeszelCards({ machine: n, tv }: Props) {
           ) : undefined
         }
         disk={
-          v.Disk != null ||
-          v["Disk used GiB"] != null ||
-          v["Disk total GiB"] != null ? (
-            <Link
-              data-panel-trigger=""
-              className="flex h-full flex-col"
-              href={history(
-                v.Disk != null
-                  ? "Disk"
-                  : v["Disk used GiB"] != null
-                    ? "Disk used GiB"
-                    : "Disk total GiB",
-              )}
-            >
+          hasHardware(n, "disk") ? (
+            <div className="flex h-full flex-col">
               <PanelLabel panel="disk" className="mb-3" />
               <div className="grid flex-1 content-start gap-4 @min-[48rem]:grid-cols-[1fr_2fr] @min-[48rem]:gap-8">
                 <DiskUsage
@@ -356,23 +360,15 @@ function BeszelCards({ machine: n, tv }: Props) {
                   </div>
                 )}
               </div>
-            </Link>
+              <DiskRates node={n} />
+            </div>
           ) : undefined
         }
         temperature={
           sensors.length ? (
             <div>
-              <PanelLabel panel="temperature" />
-              <dl className="mt-3 grid gap-x-6 gap-y-2 @md:grid-cols-2 text-xs">
-                {sensors.map(([key, t]) => (
-                  <div key={key} className="flex justify-between gap-2">
-                    <dt className="wrap-anywhere text-zinc-400">
-                      {key.replaceAll("_", " ")}
-                    </dt>
-                    <dd className="whitespace-nowrap tabular-nums">{t} °C</dd>
-                  </div>
-                ))}
-              </dl>
+              <PanelLabel panel="temperature" className="mb-3" />
+              <TemperatureSensors sensors={sensors} />
             </div>
           ) : undefined
         }

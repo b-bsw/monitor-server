@@ -20,6 +20,7 @@ export function RamPanel({
   return (
     <div className="h-full flex flex-col justify-between">
       <UsageReading
+        expandable
         panel="memory"
         percent={ram.used_percent}
         detail={formatBytes(ram.total)}

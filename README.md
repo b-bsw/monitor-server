@@ -15,7 +15,7 @@ Local shows uptime, CPU cores, memory, network interfaces, filesystems and proce
 
 **All machines** opens in card view. Select a card for Live, the bell for that machine’s active alerts, or the three-dot menu for Details, History and available Containers. Search by name or ID and filter by type or status. Switching between cards and the table keeps your filters.
 
-The default Live layout uses the same card order on Local, hosts, VMs and LXC guests. Beszel shows machine identity, uptime, data source and the latest sample time in the top row. Open CPU, Memory, Network or Disk for history and Docker for the container list. Health and Ping measure the Monitor backend and appear on the primary dashboard. Saved custom layouts keep their order. Use **Edit layout → Reset → Save** to restore the default layout.
+The default Live layout uses the same card order on Local, hosts, VMs and LXC guests. Beszel shows machine identity, uptime, data source and the latest sample time in the top row. Select **CPU**, **Memory** or **Disk** to expand live details below its row. Select the card again or use the up arrow to collapse it. Each panel opens independently and includes **History** for that machine and metric. [Beszel v1.3](backend/docs/beszel-hardware.md) also reports per-core readings, memory speed and cache, swap, mount details, inodes and disk read/write rates when available. VM and LXC memory speeds labelled **Proxmox host** come from the host. The Beszel Network card opens history and Docker opens the container list. Health and Ping measure the Monitor backend and appear on the primary dashboard. Saved custom layouts keep their order. Use **Edit layout → Reset → Save** to restore the default layout.
 
 To return to Local, turn off **Settings → Beszel** and click **Save**. This stops polling and retains the URL, token and primary machine in SQLite. A connection failure while Beszel is enabled keeps the dashboard in Beszel mode.
 
@@ -23,7 +23,7 @@ With Beszel enabled, the backend shares one `/v1/stream` connection across all v
 
 **Live** charts build up to 60 seconds of samples in the browser. **Snapshot** marks machines using the slower feed. Charts for those machines use hourly history. When a source expires, Monitor switches to a valid snapshot or marks the data stale. SQLite stores the first valid reading per machine per minute for seven days.
 
-**Uptime** shows the Local OS reading or the optional `systems[].uptime_seconds` from Beszel. The [v1.1.0 schema](https://api-beszel.b-bsw.com/openapi.json) currently omits that field. A dash means uptime was unavailable, expired or the machine was down. The demo uses simulated values.
+**Uptime** shows the Local OS reading or the optional `systems[].uptime_seconds` from Beszel. A dash means uptime was unavailable, expired or the machine was down. The demo uses simulated values.
 
 For a later release, run `docker compose pull` followed by `docker compose up -d`. Running containers do not update automatically. The alternative `backend/docker-compose.yml` supports `MONITOR_VERSION` and `GHCR_OWNER` for installations using that directory.
 

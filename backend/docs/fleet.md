@@ -47,3 +47,5 @@ For rollback, stop the new project. Restore the previous Compose files, override
 - Disk capacity is the primary filesystem in GiB. Use the reported percentage directly and avoid summing host and guest capacities. RAM uses bytes, Docker memory uses MiB and network rates use bytes per second.
 - History at `/api/nodes/:id/history?hours=24` accepts 1, 6, 24 or 168 hours. Store the first available reading per UTC minute and retain its source timestamp for seven days. The legacy metrics, services, Docker refresh, agent report, cluster, port and connection archive endpoints are retired.
 - See [settings](settings.md) and [notifications](notifications.md) for credentials, rate limits and alert rules.
+
+See [optional Beszel hardware readings](beszel-hardware.md) for the expandable Live panels.
