@@ -13,3 +13,8 @@ test("distinguish missing data, no containers and faults", () => {
   expect(diskIssue({ Values: { Disk: 75 } })).toBe(false);
   expect(diskIssue({ Values: { Disk: 75.01 } })).toBe(true);
 });
+
+test("unreported Docker state is neither an exit nor a failed health check", () => {
+  expect(problem({ status: "", health: "" })).toBe(false);
+  expect(problem({ status: "", health: "unhealthy" })).toBe(true);
+});

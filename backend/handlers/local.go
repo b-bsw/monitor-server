@@ -91,12 +91,15 @@ func (f *fleet) localLoop(ctx context.Context) {
 
 func localMachine(m *localMetrics, now time.Time) machine {
 	n := machine{
-		ID: "local", Name: "Local", Kind: "Linux", Status: "up", State: "fresh",
+		ID: "local", Source: "local", Name: "Local", Kind: "Linux", Status: "up", State: "fresh",
 		Updated: now.Unix(), Values: map[string]float64{}, Local: m,
 		Docker: beszel.Docker{State: "not_reported"},
 	}
 	if len(m.Errors) > 0 {
 		n.State = "partial"
+	}
+	if m.Errors["uptime"] == "" {
+		n.UptimeSeconds = &m.Uptime.Seconds
 	}
 	if m.Errors["cpu"] == "" {
 		n.Values["CPU"] = m.CPU.UsagePercent

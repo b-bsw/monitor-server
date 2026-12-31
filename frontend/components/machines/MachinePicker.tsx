@@ -28,6 +28,7 @@ import {
   machineName,
   kindLabel,
   vmid,
+  status,
   type Machine,
 } from "./model";
 
@@ -264,7 +265,7 @@ export function MachinePicker({
                           </Badge>
                         )}
                         <span className="w-[4.75rem] shrink-0 @max-[16rem]/options:w-auto">
-                          <Status status={n.Status} />
+                          <Status status={status(n)} />
                         </span>
                         <Check
                           className={cn(

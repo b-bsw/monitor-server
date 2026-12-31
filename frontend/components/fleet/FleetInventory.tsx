@@ -32,7 +32,13 @@ import {
 } from "@/components/ui/table";
 import { formatBps } from "@/lib/format";
 import { useMachines } from "../machines/MachineProvider";
-import { machineKeywords, status, type Machine } from "../machines/model";
+import {
+  machineKeywords,
+  status,
+  sourceLabel,
+  uptimeLabel,
+  type Machine,
+} from "../machines/model";
 import {
   alertsByMachine,
   coverage,
@@ -122,6 +128,7 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
       : [
           "Status",
           "Sample",
+          "Uptime",
           "CPU",
           "RAM",
           "Disk",
@@ -160,7 +167,7 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
           <li key={n.ID}>
             {name} ·{" "}
             {n.Status !== "up"
-              ? n.Status
+              ? status(n)
               : docker
                 ? n.Docker.state
                 : live(n)
@@ -208,13 +215,13 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
           continue;
         row(c.name, problem(c), [
           c.name,
-          c.status,
-          c.health === "none" ? "—" : c.health,
+          c.status || "—",
+          !c.health || c.health === "none" ? "—" : c.health,
           pct(c.cpu_percent),
           c.memory_mib == null ? "—" : c.memory_mib + " MiB",
           formatBps(c.network?.rx_bytes_per_second ?? NaN),
           formatBps(c.network?.tx_bytes_per_second ?? NaN),
-          n.Docker.state,
+          [n.Docker.source, n.Docker.state].filter(Boolean).join(" · "),
         ]);
       }
       continue;
@@ -243,8 +250,9 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
       storage
         ? [status(n), gib("Disk used GiB"), gib("Disk total GiB"), disk(n)]
         : [
-            n.Status,
-            n.State,
+            n.Status || "—",
+            sourceLabel(n) + " · " + n.State,
+            uptimeLabel(n),
             pct(v.CPU),
             pct(v.RAM),
             disk(n),
@@ -428,7 +436,7 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
               <div className="text-xs text-muted-foreground">
                 {results} results ·{" "}
                 {docker
-                  ? `Docker reports from ${counts.reporting} of ${source.length} machines`
+                  ? `Docker reports from ${counts.reporting} of ${source.length} machines · Status and health from Snapshot`
                   : "Primary disk per machine · Host and guest capacities overlap"}
               </div>
             </>

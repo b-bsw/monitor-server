@@ -47,13 +47,14 @@ type Docker struct {
 	Containers    []Container `json:"containers"`
 }
 type System struct {
-	ID      string    `json:"id"`
-	Name    string    `json:"name"`
-	Status  string    `json:"status"`
-	State   string    `json:"sample_state"`
-	Sampled time.Time `json:"sampled_at,omitzero"`
-	CPU     *float64  `json:"cpu_percent"`
-	RAM     struct {
+	UptimeSeconds *uint64   `json:"uptime_seconds"`
+	ID            string    `json:"id"`
+	Name          string    `json:"name"`
+	Status        string    `json:"status"`
+	State         string    `json:"sample_state"`
+	Sampled       time.Time `json:"sampled_at,omitzero"`
+	CPU           *float64  `json:"cpu_percent"`
+	RAM           struct {
 		Total   *float64 `json:"total_bytes"`
 		Used    *float64 `json:"used_bytes"`
 		Percent *float64 `json:"used_percent"`

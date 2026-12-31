@@ -59,3 +59,21 @@ func TestFetchTimeout(t *testing.T) {
 		t.Fatal("timeout reported success")
 	}
 }
+
+func TestOptionalUptimeSeconds(t *testing.T) {
+	for _, field := range []string{"", `,"uptime_seconds":null`, `,"uptime_seconds":0`, `,"uptime_seconds":55`} {
+		data := `{"generated_at":"2026-12-29T16:47:08Z","stale_after_seconds":3,"systems":[{"id":"a","name":"one"` + field + `}]}`
+		snap, err := decodeSnapshot([]byte(data), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := snap.Systems[0].UptimeSeconds
+		if field == "" || strings.HasSuffix(field, "null") {
+			if got != nil {
+				t.Fatal("missing uptime treated as measured")
+			}
+		} else if got == nil || strings.HasSuffix(field, "55") && *got != 55 || strings.HasSuffix(field, "0") && *got != 0 {
+			t.Fatal("bad uptime", got)
+		}
+	}
+}

@@ -30,6 +30,8 @@ const path = "/api/settings/beszel";
 export function MachineSettings() {
   const { data, error } = useData<Connection>(path, 6000);
   const { overview } = useMachines();
+  const transport = overview?.live_source;
+  const lastLive = overview?.live_last_success;
   const [draft, setDraft] = useState<{
     enabled: boolean;
     url: string;
@@ -47,7 +49,7 @@ export function MachineSettings() {
     token: "",
   };
   const choices =
-    (current.url === data?.url && data?.last_success && !current.token
+    (current.url === data?.url && data?.systems.length && !current.token
       ? data.systems
       : tested) ?? [];
   function change(patch: Partial<typeof current>) {
@@ -202,11 +204,41 @@ export function MachineSettings() {
           keeps the saved connection.
         </p>
       )}
+      {current.enabled && data?.enabled && overview?.configured && (
+        <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground tabular-nums">
+          <span
+            className={
+              transport === "stream" || transport === "live"
+                ? "text-emerald-400"
+                : "text-amber-400"
+            }
+          >
+            {transport === "stream"
+              ? "Live · SSE"
+              : transport === "live"
+                ? "Live · HTTP"
+                : transport === "snapshot"
+                  ? "Snapshot fallback"
+                  : "Waiting for Live"}
+            {!!lastLive &&
+              " · " + new Date(lastLive * 1000).toLocaleTimeString("en-GB")}
+          </span>
+          <span>
+            Snapshot ·{" "}
+            {overview.last_success
+              ? new Date(overview.last_success * 1000).toLocaleTimeString(
+                  "en-GB",
+                )
+              : "Waiting"}
+          </span>
+          {overview.live_error && (
+            <span className="text-amber-400">{overview.live_error}</span>
+          )}
+        </div>
+      )}
       <div className="text-xs text-zinc-400" role="status">
         {current.enabled && data?.enabled && data.url
-          ? data.last_success
-            ? `${data.systems.length} machines · Last success ${new Date(data.last_success * 1000).toLocaleString()}`
-            : "Waiting for first snapshot"
+          ? `${data.systems.length} machines`
           : data
             ? current.enabled
               ? message === "Saved"

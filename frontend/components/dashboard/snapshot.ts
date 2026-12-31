@@ -28,7 +28,9 @@ export function healthScore(n: Machine, health: HealthResult[]) {
   );
   const running = n.Local
     ? n.Local.containers?.map((c) => c.running)
-    : n.Docker.containers?.map((c) => !problem(c));
+    : n.Docker.containers
+        ?.filter((c) => c.status || c.health === "unhealthy")
+        .map((c) => !problem(c));
   if (running?.length)
     scores.push((100 * running.filter(Boolean).length) / running.length);
   if (health.length)

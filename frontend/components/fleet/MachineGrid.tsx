@@ -13,6 +13,7 @@ import {
   Info,
   MemoryStick,
   Network,
+  Timer,
   Thermometer,
   type LucideIcon,
 } from "lucide-react";
@@ -21,7 +22,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { formatBps } from "@/lib/format";
-import { status, type Machine, type Overview } from "../machines/model";
+import {
+  status,
+  sourceLabel,
+  uptimeLabel,
+  type Machine,
+  type Overview,
+} from "../machines/model";
 import { hottestSensor, problem, usageColor } from "./inventory";
 
 type Alerts = Overview["alerts"];
@@ -245,7 +252,10 @@ function MachineCard({
               </>
             )}
           </Reading>
-          <Reading icon={Clock3} label="Sample">
+          <Reading icon={Timer} label="Uptime">
+            {uptimeLabel(machine)}
+          </Reading>
+          <Reading icon={Clock3} label={sourceLabel(machine)}>
             {sampled ? (
               <time
                 dateTime={sampled.toISOString()}

@@ -18,11 +18,15 @@ export type Machine = {
   Status: string;
   State: string;
   Updated: number;
+  UptimeSeconds?: number | null;
+  Source?: "local" | "live" | "snapshot" | "stale";
   Values: Record<string, number>;
   Temperatures: Record<string, number | null> | null;
   Docker: {
     state: string;
     sampled_at?: string;
+    source?: "live" | "snapshot";
+    status_sampled_at?: string;
     containers: Container[] | null;
   };
 };
@@ -31,6 +35,9 @@ export type Overview = {
   primary: string;
   configured: boolean;
   last_success: number;
+  live_source?: "stream" | "live" | "snapshot" | "stale";
+  live_last_success?: number;
+  live_error?: string;
   error: string;
   health: HealthResult[] | null;
   alerts: {
@@ -69,5 +76,35 @@ export function status(n: Machine) {
     ? n.State === "fresh"
       ? "online"
       : n.State
-    : n.Status;
+    : n.Status || (n.State === "stale" ? "stale" : "missing");
+}
+
+export function sourceLabel(n: Machine) {
+  if (n.Source === "local" || n.Local) return "Local";
+  if (n.Source === "live") return "Live";
+  if (n.Source === "stale" || n.State === "stale") return "Stale";
+  return "Snapshot";
+}
+
+export function uptimeLabel(n: Machine) {
+  const seconds = n.UptimeSeconds;
+  if (
+    n.Status !== "up" ||
+    !["fresh", "partial"].includes(n.State) ||
+    seconds == null ||
+    !Number.isSafeInteger(seconds) ||
+    seconds < 0
+  )
+    return "—";
+  const days = Math.floor(seconds / 86400);
+  const pad = (part: number) => String(Math.floor(part)).padStart(2, "0");
+  return (
+    (days ? days + "d " : "") +
+    pad((seconds % 86400) / 3600) +
+    "h " +
+    pad((seconds % 3600) / 60) +
+    "m " +
+    pad(seconds % 60) +
+    "s"
+  );
 }

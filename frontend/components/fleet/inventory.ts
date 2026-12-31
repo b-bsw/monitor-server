@@ -1,7 +1,7 @@
 import type { Container, Machine, Overview } from "../machines/model";
 export const problem = (c: Container) =>
   c.health === "unhealthy" ||
-  !/^(up|running)\b/i.test(c.status) ||
+  (!!c.status && !/^(up|running)\b/i.test(c.status)) ||
   /\(paused\)/i.test(c.status);
 export function diskIssue(n: Machine) {
   return n.Values.Disk > 75;

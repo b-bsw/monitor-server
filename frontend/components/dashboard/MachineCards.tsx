@@ -17,6 +17,8 @@ import { live, problem } from "../fleet/inventory";
 import { useMachines } from "../machines/MachineProvider";
 import {
   displayID,
+  sourceLabel,
+  uptimeLabel,
   machineName,
   type Container,
   type Machine,
@@ -116,7 +118,7 @@ function ContainerList({
               <div key={c.name} className="contents">
                 <span className="flex min-w-0 items-center gap-2">
                   <span
-                    className={`size-1.5 shrink-0 rounded-full ${problem(c) ? "bg-red-500" : "bg-emerald-400"}`}
+                    className={`size-1.5 shrink-0 rounded-full ${problem(c) ? "bg-red-500" : c.status ? "bg-emerald-400" : "bg-zinc-500"}`}
                   />
                   <span
                     dir="auto"
@@ -136,13 +138,15 @@ function ContainerList({
                 </span>
                 <span
                   title={c.status}
-                  className={`truncate text-right ${problem(c) ? "text-red-400" : "text-emerald-400"}`}
+                  className={`truncate text-right ${problem(c) ? "text-red-400" : c.status ? "text-emerald-400" : "text-muted-foreground"}`}
                 >
                   {c.health === "unhealthy"
                     ? "unhealthy"
                     : problem(c)
                       ? c.status
-                      : "up"}
+                      : c.status
+                        ? "up"
+                        : "—"}
                 </span>
               </div>
             ))}
@@ -240,12 +244,11 @@ function BeszelCards({ machine: n, tv }: Props) {
                         ? "Down"
                         : n.Status,
                 },
+                { label: "Uptime", value: uptimeLabel(n) },
                 {
-                  label: "Sample",
-                  value: n.State.charAt(0).toUpperCase() + n.State.slice(1),
-                },
-                {
-                  label: "Last sample",
+                  label:
+                    sourceLabel(n) +
+                    (n.State === "partial" ? " · partial" : " · sample"),
                   value: n.Updated
                     ? new Date(n.Updated * 1000).toLocaleString()
                     : "—",

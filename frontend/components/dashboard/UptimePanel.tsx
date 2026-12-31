@@ -54,7 +54,11 @@ export function UptimePanel({
         <span className="text-2xl font-semibold text-white">
           {String(uptime.minutes).padStart(2, "0")}
         </span>
-        <span className="text-sm text-zinc-400">m</span>
+        <span className="text-sm text-zinc-400 mr-1">m</span>
+        <span className="text-2xl font-semibold text-white">
+          {String(uptime.seconds % 60).padStart(2, "0")}
+        </span>
+        <span className="text-sm text-zinc-400">s</span>
       </div>
     </MachineStrip>
   );

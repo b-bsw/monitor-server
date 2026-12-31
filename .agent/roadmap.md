@@ -3,7 +3,7 @@
 ## Beszel Live and uptime
 
 1. Completed — Shared SSE connection, independent /live fallback, per-endpoint quotas and machine and Docker merging. Race tests passed for the Beszel and handler packages.
-2. Pending — Uptime and source indicators.
+2. Completed — Nullable uptime and source labels across inventory, Live, Details, TV and settings. Targeted Go tests, 25 frontend tests, app and demo type checks and lint passed.
 3. Pending — Live charts, history, alerts, demo and documentation.
 
 ## All machines card grid — Completed

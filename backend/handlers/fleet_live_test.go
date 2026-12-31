@@ -39,3 +39,29 @@ func TestMergedMachines(t *testing.T) {
 		t.Fatal("expired health")
 	}
 }
+
+func TestUptimeAvailability(t *testing.T) {
+	now := time.Now()
+	zero := uint64(0)
+	sys := beszel.System{ID: "a", Name: "one", Status: "up", Sampled: now, State: "partial", UptimeSeconds: &zero}
+	snapshot := beszel.Snapshot{Generated: now, TTL: 3, Systems: []beszel.System{sys}}
+	if n := machines(snapshot, now)[0]; n.UptimeSeconds == nil || *n.UptimeSeconds != 0 {
+		t.Fatal("lost zero uptime")
+	}
+	if machines(snapshot, now.Add(4*time.Second))[0].UptimeSeconds != nil {
+		t.Fatal("stale uptime")
+	}
+	snapshot.Systems[0].Status = "down"
+	if machines(snapshot, now)[0].UptimeSeconds != nil {
+		t.Fatal("down uptime")
+	}
+	local := &localMetrics{}
+	local.Uptime.Seconds = 90001
+	if n := localMachine(local, now); n.UptimeSeconds == nil || *n.UptimeSeconds != 90001 {
+		t.Fatal(n)
+	}
+	local.Errors = map[string]string{"uptime": "unavailable"}
+	if localMachine(local, now).UptimeSeconds != nil {
+		t.Fatal("invented local uptime")
+	}
+}

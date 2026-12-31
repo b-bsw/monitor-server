@@ -27,7 +27,7 @@ import { useData } from "@/hooks/useData";
 import { refreshToken } from "@/lib/auth";
 import { formatBytes } from "@/lib/format";
 
-import { status } from "@/components/machines/model";
+import { status, sourceLabel, uptimeLabel } from "@/components/machines/model";
 type Point = {
   Time: number;
   Values: Record<string, { Avg: number; Min: number; Max: number }>;
@@ -235,9 +235,10 @@ function Fleet() {
       status={
         !all && node
           ? status(node)
-          : overview?.error
+          : overview?.live_source === "stale" ||
+              (overview?.error && !overview.live_last_success)
             ? "unavailable"
-            : overview?.last_success
+            : overview?.last_success || overview?.live_last_success
               ? "online"
               : undefined
       }
@@ -247,6 +248,14 @@ function Fleet() {
         <p role="alert" className="mb-3 text-xs text-amber-400">
           {error || overview?.error} · Last success{" "}
           {date(overview?.last_success ?? 0)}
+        </p>
+      )}
+      {overview?.live_error && (
+        <p role="status" className="mb-3 text-xs text-amber-400">
+          Live unavailable · {overview.live_error} ·{" "}
+          {overview.live_source === "snapshot"
+            ? "Using Snapshot"
+            : "Waiting for readings"}
         </p>
       )}
       {all || !node ? (
@@ -282,10 +291,15 @@ function Fleet() {
             {node.Name} · {node.Kind}
           </h1>
           <p className="text-xs text-muted-foreground">
-            {node.ID} · {node.Status} · {node.State} · {date(node.Updated)} ·
+            {node.ID} · {node.Status || "Unknown"} · {node.State} ·{" "}
+            {sourceLabel(node)} · {date(node.Updated)} ·
             {local ? "Local backend" : "Docker " + node.Docker.state}
           </p>
           <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="flex justify-between gap-2 border-b py-2 text-xs">
+              <dt className="text-muted-foreground">Uptime</dt>
+              <dd className="tabular-nums">{uptimeLabel(node)}</dd>
+            </div>
             {Object.entries(node.Values).map(([k, v]) => (
               <div
                 className="flex justify-between gap-3 border-b py-2 text-xs"
