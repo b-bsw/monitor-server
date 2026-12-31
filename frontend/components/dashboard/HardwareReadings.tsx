@@ -37,7 +37,7 @@ export function DetailTabs({
         <Tabs.Content
           key={name}
           value={name}
-          className="min-h-0 overflow-y-auto overscroll-contain rounded-sm text-xs tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
+          className="@container min-h-0 overflow-y-auto overscroll-contain rounded-sm text-xs tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
         >
           {body}
         </Tabs.Content>
@@ -50,9 +50,11 @@ export function UsageMeter({
   label,
   value,
   color = "bg-blue-500",
+  warn = true,
 }: {
   label: string;
   value?: number | null;
+  warn?: boolean;
   color?: string;
 }) {
   const valid = validPercent(value);
@@ -67,7 +69,11 @@ export function UsageMeter({
           value={value}
           className="h-1.5 bg-muted"
           indicatorClassName={
-            value > 90 ? "bg-red-500" : value > 75 ? "bg-yellow-500" : color
+            warn && value > 90
+              ? "bg-red-500"
+              : warn && value > 75
+                ? "bg-yellow-500"
+                : color
           }
         />
       ) : (

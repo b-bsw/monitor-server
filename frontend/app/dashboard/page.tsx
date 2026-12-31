@@ -85,11 +85,14 @@ function History({ id }: { id: string }) {
   const points = data?.filter((p) => p.Values[metric]) ?? [];
   const peak = Math.max(0, ...points.map((p) => p.Values[metric].Max));
   const display = (v: number) =>
-    /^(CPU$|RAM$|Swap$|Disk( |$))/.test(metric)
+    ["CPU", "RAM", "Swap", "Disk"].includes(metric) ||
+    metric.startsWith("Disk /")
       ? percent(v)
       : metric.endsWith(" bytes")
         ? formatBytes(Math.round(v))
-        : v.toLocaleString(undefined, { maximumFractionDigits: 2 });
+        : metric.endsWith(" GiB")
+          ? Number(v.toFixed(2)) + " GiB"
+          : v.toLocaleString(undefined, { maximumFractionDigits: 2 });
   const max = Math.max(1, peak);
   const first = points[0],
     last = points.at(-1);
@@ -326,7 +329,8 @@ function Fleet() {
                   (node.State === "fresh" || node.State === "partial") &&
                   "Beszel did not report uptime for this machine. "}
                 Open CPU, Memory or Disk on Live for details reported by Beszel.
-                SMART, processes, ports, system services and Podman are unavailable.
+                SMART, processes, ports, system services and Podman are
+                unavailable.
               </>
             )}
           </p>

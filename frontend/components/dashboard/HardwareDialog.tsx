@@ -4,6 +4,7 @@ import { Dialog } from "radix-ui";
 import { History, Maximize2, X } from "lucide-react";
 import { DashboardLink } from "@/components/DashboardLink";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { hostName, sourceLabel, status, type Machine } from "../machines/model";
 import { PanelLabel } from "./PanelLabel";
 import { names } from "./layoutModel";
@@ -20,6 +21,11 @@ export function HardwareDialog({
   panel: HardwarePanel;
 }) {
   if (!hasHardware(node, panel)) return null;
+  const wide =
+    panel === "cpu" &&
+    (node.Local?.cpu.per_core?.length ??
+      node.Hardware?.cpu_per_core_percent?.length ??
+      0) >= 32;
   const title = names[panel] + " details";
   const host = node.Local?.host;
   const machine = host ? hostName(host) || node.Name : node.Name;
@@ -34,7 +40,12 @@ export function HardwareDialog({
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[1010] bg-black/75" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-[1011] flex max-h-[92dvh] w-[min(94vw,46rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-hidden rounded-xl border border-white/15 bg-card p-4 text-foreground shadow-xl sm:p-6">
+        <Dialog.Content
+          className={cn(
+            "fixed top-1/2 left-1/2 z-[1011] flex max-h-[92dvh] w-[min(94vw,46rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-hidden rounded-xl border border-white/15 bg-card p-4 text-foreground shadow-xl sm:p-6",
+            wide && "lg:w-[min(94vw,68rem)]",
+          )}
+        >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <Dialog.Title>
@@ -46,7 +57,12 @@ export function HardwareDialog({
                 </PanelLabel>
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-xs text-muted-foreground">
-                <bdi className="wrap-anywhere text-foreground">{machine}</bdi>
+                <bdi
+                  className="inline-block max-w-full truncate align-bottom text-foreground"
+                  title={machine}
+                >
+                  {machine}
+                </bdi>
                 {" · "}
                 {status(node)}
                 {" · "}

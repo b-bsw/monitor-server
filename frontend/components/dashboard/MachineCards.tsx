@@ -189,6 +189,9 @@ function BeszelCards({ machine: n, tv }: Props) {
     const ram = key === "RAM";
     const total = ram ? v["RAM total bytes"] : undefined;
     const used = ram ? v["RAM used bytes"] : undefined;
+    const cores =
+      n.Hardware?.cpu_details?.logical ??
+      n.Hardware?.cpu_per_core_percent?.length;
     if (!hasHardware(n, ram ? "memory" : "cpu")) return;
     const values = points(key);
     return (
@@ -198,7 +201,13 @@ function BeszelCards({ machine: n, tv }: Props) {
           panel={ram ? "memory" : "cpu"}
           percent={v[key]}
           history={values}
-          detail={total != null ? formatBytes(total) : undefined}
+          detail={
+            !ram && cores
+              ? cores + (cores === 1 ? " core" : " cores")
+              : total != null
+                ? formatBytes(total)
+                : undefined
+          }
           used={used != null ? formatBytes(used) : undefined}
         />
         <TrendStats values={values} period={period} />

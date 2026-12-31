@@ -75,6 +75,7 @@ export function CpuCoresPanel({ node }: { node: Machine }) {
                       key={key}
                       label={label}
                       value={times[key]}
+                      warn={false}
                       color={key === "idle" ? "bg-zinc-500" : undefined}
                     />
                   ))}
@@ -89,7 +90,7 @@ export function CpuCoresPanel({ node }: { node: Machine }) {
             <div
               role="region"
               aria-label="Per-core CPU usage"
-              className="grid gap-x-6 gap-y-3 border-t pt-4 sm:grid-cols-2"
+              className="grid gap-x-6 gap-y-3 border-t pt-4 sm:grid-cols-2 @min-[54rem]:grid-cols-4"
             >
               {cores?.map((value, index) => (
                 <UsageMeter key={index} label={"CPU " + index} value={value} />
