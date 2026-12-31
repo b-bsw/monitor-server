@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MachineGrid } from "./MachineGrid";
+import { AlertList, MachineGrid } from "./MachineGrid";
 import { alertsByMachine } from "./inventory";
 
 const machine = {
@@ -80,4 +80,25 @@ test("a guest card identifies the CPU source and keeps other sensors separate", 
   expect(card).toContain("lab-Host");
   expect(card).toContain("90 °C");
   expect(card).not.toContain("Hot</span>");
+});
+
+test("the alert list formats temperature, legacy percent and status rules", () => {
+  const html = renderToStaticMarkup(
+    createElement(AlertList, {
+      alerts: [
+        {
+          Key: "h/cpu_temperature",
+          Label: "CPU temperature",
+          Value: 91,
+          Threshold: 85,
+          Unit: "°C",
+        },
+        { Key: "h/CPU", Label: "CPU", Value: 95, Threshold: 90 },
+        { Key: "h/down", Label: "Down", Flag: true },
+      ],
+    }),
+  );
+  expect(html).toContain("91.0°C / 85.0°C");
+  expect(html).toContain("95.0% / 90.0%");
+  expect(html).toContain("Down</p>");
 });

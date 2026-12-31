@@ -35,7 +35,11 @@ func TestSettingsPersistenceAndTokenSemantics(t *testing.T) {
 		t.Fatal(err)
 	}
 	s, _ := store.Snapshot()
+	if s.CPUTemperature != 0 {
+		t.Fatal("temperature alert should be opt-in")
+	}
 	s.Subscribe = "test-topic"
+	s.CPUTemperature = 85.5
 	token := "secret"
 	if err = store.Save(s, &token, nil); err != nil {
 		t.Fatal(err)
@@ -50,7 +54,7 @@ func TestSettingsPersistenceAndTokenSemantics(t *testing.T) {
 		t.Fatal(err)
 	}
 	saved, _ := reopened.Snapshot()
-	if saved.Token != token || saved.CPU != 80 {
+	if saved.Token != token || saved.CPU != 80 || saved.CPUTemperature != 85.5 {
 		t.Fatal("settings or token lost")
 	}
 	s.BaseURL = "https://other.example"
@@ -72,6 +76,10 @@ func TestSettingsPersistenceAndTokenSemantics(t *testing.T) {
 	saved, _ = store.Snapshot()
 	if saved.RAM == 101 {
 		t.Fatal("failed write changed state")
+	}
+	saved.CPUTemperature = -1
+	if store.Save(saved, nil, nil) == nil {
+		t.Fatal("accepted a negative CPU temperature limit")
 	}
 }
 

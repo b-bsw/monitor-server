@@ -120,6 +120,7 @@ export type Overview = {
     Label: string;
     Value: number;
     Flag: boolean;
+    Unit?: "%" | "°C";
     Threshold: number;
   }[];
 };

@@ -110,7 +110,7 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
   const active = docker || storage || alerts ? tab : "Machines";
   const machineView = active === "Machines";
   const cards = machineView && view === "cards";
-  const machineAlerts = alertsByMachine(overview?.alerts ?? []);
+  const machineAlerts = alertsByMachine(overview?.alerts ?? [], machines);
   const filtered = kind !== "all" || state !== "all";
   const search = query.trim().toLowerCase();
   const source = only ? [only] : machines;

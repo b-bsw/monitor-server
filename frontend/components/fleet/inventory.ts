@@ -19,13 +19,32 @@ export function hottestSensor(n: Machine) {
   );
   return readings.length ? Math.max(...readings) : null;
 }
-export function alertsByMachine(alerts: Overview["alerts"]) {
+export function alertsByMachine(
+  alerts: Overview["alerts"],
+  nodes: Machine[] = [],
+) {
   const result = new Map<string, Overview["alerts"]>();
   for (const alert of alerts) {
     const [id] = alert.Key.split("/", 1);
     const group = result.get(id);
     if (group) group.push(alert);
     else result.set(id, [alert]);
+  }
+  // Guest bells can show the same host incident without duplicating the fleet alert.
+  for (const n of nodes) {
+    const cpu = n.Hardware?.cpu_details;
+    if (
+      !live(n) ||
+      cpu?.temperature_scope !== "pve_host" ||
+      !cpu.temperature_host_id ||
+      cpu.temperature_c == null
+    )
+      continue;
+    const id = "beszel." + cpu.temperature_host_id;
+    const incident = result
+      .get(id)
+      ?.find((a) => a.Key === id + "/cpu_temperature");
+    if (incident) result.set(n.ID, [...(result.get(n.ID) ?? []), incident]);
   }
   return result;
 }

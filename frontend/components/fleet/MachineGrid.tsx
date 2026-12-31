@@ -41,7 +41,8 @@ export function AlertList({ alerts }: { alerts: Alerts }) {
   return alerts.map((a) => (
     <p key={a.Key} className="wrap-anywhere text-amber-400">
       {a.Label}
-      {!a.Flag && ` · ${a.Value.toFixed(1)}% / ${a.Threshold.toFixed(1)}%`}
+      {!a.Flag &&
+        ` · ${a.Value.toFixed(1)}${a.Unit ?? "%"} / ${a.Threshold.toFixed(1)}${a.Unit ?? "%"}`}
     </p>
   ));
 }

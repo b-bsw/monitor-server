@@ -10,6 +10,7 @@ type Observation struct {
 	Sample           time.Time     `json:"-"`
 	MaxGap           time.Duration `json:"-"`
 	Flag             bool
+	Unit             string `json:",omitempty"`
 	Key, Label       string
 	Value, Threshold float64
 }
@@ -69,6 +70,10 @@ func (e *Engine) Evaluate(now time.Time, s Settings, observations []Observation)
 			st.since = time.Time{}
 		}
 		st.lastSeen = sample
+		unit := o.Unit
+		if unit == "" {
+			unit = "%"
+		}
 		if o.Value >= o.Threshold {
 			if st.since.IsZero() {
 				st.since = sample
@@ -77,7 +82,7 @@ func (e *Engine) Evaluate(now time.Time, s Settings, observations []Observation)
 				if o.Flag {
 					warning.add(o.Key, o.Label+"\n")
 				} else {
-					warning.add(o.Key, fmt.Sprintf("%s: %.1f%% (limit %.1f%%)\n", o.Label, o.Value, o.Threshold))
+					warning.add(o.Key, fmt.Sprintf("%s: %.1f%s (limit %.1f%s)\n", o.Label, o.Value, unit, o.Threshold, unit))
 				}
 			}
 		} else if o.Value < o.Threshold*0.95 {
@@ -86,7 +91,7 @@ func (e *Engine) Evaluate(now time.Time, s Settings, observations []Observation)
 				if o.Flag {
 					recovery.add(o.Key, o.Label+" — resolved\n")
 				} else {
-					recovery.add(o.Key, fmt.Sprintf("%s: %.1f%% — back below threshold\n", o.Label, o.Value))
+					recovery.add(o.Key, fmt.Sprintf("%s: %.1f%s — back below threshold\n", o.Label, o.Value, unit))
 				}
 			} else {
 				delete(e.states, o.Key)
