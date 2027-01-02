@@ -335,7 +335,7 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
               ))}
             </div>
           )}
-          <nav aria-label="Inventory" className="flex flex-wrap gap-1">
+          <nav aria-label="Inventory" className="monitor-tabs w-fit">
             {tabs.map(([t, Icon]) => (
               <Button
                 key={t}
@@ -366,7 +366,7 @@ export function Inventory({ tab, only }: { tab: string; only?: Machine }) {
             <>
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="space-y-1.5">
-                  <h1 className="text-2xl font-semibold tracking-tight">
+                  <h1 className="monitor-heading">
                     All machines
                     <span
                       className="ml-2 text-sm font-normal tracking-normal text-muted-foreground"

@@ -175,7 +175,7 @@ function MachineCard({
   const issues = Docker.containers?.filter(problem).length ?? 0;
   const sampled = Updated ? new Date(Updated * 1000) : null;
   return (
-    <Card className="relative overflow-hidden bg-white/[0.025] p-0 motion-safe:transition-colors hover:border-white/20">
+    <Card className="relative overflow-hidden bg-white/[0.018] p-0 motion-safe:transition-colors hover:border-white/20">
       <DashboardLink
         href={href}
         aria-label={`${Name}, ${machine.Kind}, ${state}`}

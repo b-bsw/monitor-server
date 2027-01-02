@@ -2,14 +2,12 @@
 import { PanelLabel } from "./PanelLabel";
 import { chartColors } from "@/lib/chartColors";
 import { Button } from "@/components/ui/button";
-import { Sparkline, sparklineY } from "@/components/ui/Sparkline";
+import { Sparkline } from "@/components/ui/Sparkline";
 import { usePing } from "@/hooks/useMetrics";
 
 function ms(v: number | null) {
   return v === null ? "N/A" : `${v.toFixed(1)}ms`;
 }
-
-const SPARK_HEIGHT = 56;
 
 export function PingPanel() {
   const {
@@ -27,7 +25,7 @@ export function PingPanel() {
   const hasData = latencies.length > 0;
   const dataMax = hasData ? Math.max(...latencies) : 0;
   const yMax = Math.max(100, Math.ceil(dataMax / 100) * 100);
-  const yLabels = yMax === 100 ? [100, 0] : [yMax, yMax / 2, 0];
+
   const sparkColor =
     avg === null
       ? chartColors.muted
@@ -50,7 +48,10 @@ export function PingPanel() {
     <div className="h-full flex flex-col relative">
       <div className="flex flex-wrap items-center justify-between gap-y-1 pb-3 border-b border-white/5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <PanelLabel panel="ping" className={`text-sm font-medium ${currentColor}`}>
+          <PanelLabel
+            panel="ping"
+            className={`text-sm font-medium ${currentColor}`}
+          >
             Ping to server
           </PanelLabel>
           {running && (
@@ -104,30 +105,19 @@ export function PingPanel() {
         )}
         <div
           aria-hidden={showOverlay}
-          className="flex-1 flex items-stretch gap-10 @max-[14rem]:gap-2 py-3 w-full overflow-hidden"
+          className="flex flex-1 items-center gap-3 py-3"
         >
-          <div className="flex-1 min-w-0">
-            <Sparkline
-              data={latencies}
-              width={280}
-              height={SPARK_HEIGHT}
-              color={sparkColor}
-              maxOverride={yMax}
-            />
-          </div>
-          <div
-            className="relative w-16 text-xs text-zinc-400 tabular-nums leading-none shrink-0"
-            style={{ height: SPARK_HEIGHT }}
-          >
-            {yLabels.map((v) => (
-              <span
-                key={v}
-                className="absolute right-0 -translate-y-1/2"
-                style={{ top: sparklineY(v, yMax, SPARK_HEIGHT) }}
-              >
-                {v}ms
-              </span>
-            ))}
+          <Sparkline
+            data={latencies}
+            label="Ping"
+            unit=" ms"
+            className="h-20 flex-1"
+            color={sparkColor}
+            ceiling={yMax}
+          />
+          <div className="flex h-20 shrink-0 flex-col justify-between text-right text-xs text-muted-foreground tabular-nums">
+            <span>{yMax} ms</span>
+            <span>0 ms</span>
           </div>
         </div>
 

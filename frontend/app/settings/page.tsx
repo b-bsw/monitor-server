@@ -171,14 +171,33 @@ function SettingsContent() {
 
   return (
     <MonitorShell page="settings" active="Settings">
-      <h1 className="monitor-heading mb-4">Settings</h1>
+      <h1 className="monitor-heading mb-3">Settings</h1>
+      <nav aria-label="Settings sections" className="monitor-tabs mb-4 w-fit max-sm:[&>a]:flex-1 max-sm:[&>a]:basis-1/4 max-sm:[&>a]:px-1">
+        {[
+          ["beszel", "Beszel"],
+          ["health-checks", "Health API"],
+          ["power-settings", "Power"],
+          ["notifications-title", "Notifications"],
+          ["passkeys", "Passkey"],
+        ].map(([id, name]) => (
+          <Button
+            key={id}
+            asChild
+            size="sm"
+            variant="ghost"
+            className="text-xs pointer-coarse:min-h-11"
+          >
+            <a href={"#" + id}>{name}</a>
+          </Button>
+        ))}
+      </nav>
       <MachineSettings />
       <HealthSettings />
       <PowerSettings />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_clamp(300px,25vw,420px)] items-start">
         <NotificationSettings />
 
-        <Card id="passkeys" className="scroll-mt-4">
+        <Card id="passkeys" className="scroll-mt-24">
           <div className="flex items-center gap-2 mb-1">
             <Fingerprint size={16} />
             <h2 className="text-sm font-medium text-white">Passkey</h2>

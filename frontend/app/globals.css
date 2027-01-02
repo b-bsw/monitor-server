@@ -9,7 +9,7 @@
   --radius: 0.625rem;
   --background: #000000;
   --foreground: #fafafa;
-  --card: var(--background);
+  --card: #0c0d10;
   --card-foreground: var(--foreground);
   --popover: #18181b;
   --popover-foreground: var(--foreground);
@@ -69,8 +69,44 @@ body {
 }
 
 @layer components {
+  .monitor-tabs {
+    @apply flex flex-wrap items-center gap-1 rounded-xl border bg-card p-1;
+  }
+  .monitor-tabs > :is(a, button) {
+    @apply rounded-lg text-muted-foreground hover:text-foreground;
+  }
+  .monitor-tabs > :is([aria-current="page"], [aria-pressed="true"]) {
+    @apply bg-secondary text-foreground;
+  }
+  .monitor-tabs > [aria-current="page"] svg {
+    @apply text-blue-400;
+  }
+  [data-panel]:has([data-panel-trigger]) {
+    @apply motion-safe:transition-colors hover:border-white/25 focus-within:border-white/25;
+  }
+  [data-panel]:has([data-panel-trigger][aria-expanded=true]) {
+    @apply border-blue-400/50;
+  }
+  /* The trigger covers the whole card. Keep the plot above it for the cursor. */
+  [data-panel]:has(button[data-panel-trigger]) [data-slot=chart] {
+    @apply z-10 cursor-pointer;
+  }
+  .monitor-content :is([data-slot=select-trigger], [data-slot=input], [data-variant=outline]) {
+    @apply shadow-none;
+  }
+  .monitor-content [data-slot=card] h2 {
+    @apply tracking-tight;
+  }
+  :is([data-slot=card], .monitor-tabs) {
+    --border: rgb(255 255 255 / 11%);
+  }
+  @media (pointer: coarse) {
+    .monitor-content :is(.monitor-tabs > a,[data-slot=input],[data-variant=outline][data-size=default]) {
+      min-height: 44px;
+    }
+  }
   .monitor-heading {
-    @apply text-lg font-semibold leading-7 text-white;
+    @apply text-xl font-semibold tracking-tight leading-7 text-white;
   }
   .monitor-content {
     @apply w-full min-w-0 py-4;

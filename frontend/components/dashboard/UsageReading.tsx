@@ -1,3 +1,4 @@
+import type { Reading } from "@/lib/chartData";
 import { Ring } from "@/components/ui/Ring";
 import { Sparkline } from "@/components/ui/Sparkline";
 import { usageLineColor } from "@/lib/chartColors";
@@ -13,7 +14,7 @@ export function UsageReading({
 }: {
   panel: "cpu" | "memory";
   percent?: number;
-  history: number[];
+  history: number[] | Reading[];
   detail?: string;
   used?: string;
   expandable?: boolean;
@@ -35,7 +36,7 @@ export function UsageReading({
           {detail && <span className="text-xs text-zinc-400">{detail}</span>}
         </div>
         <div
-          className={`text-2xl @max-[7rem]:text-xl font-semibold tabular-nums leading-tight ${color}`}
+          className={`mt-1 flex flex-wrap items-baseline text-2xl tracking-tight @max-[7rem]:text-xl font-semibold tabular-nums leading-tight ${color}`}
         >
           {percent != null ? (
             <>
@@ -45,19 +46,20 @@ export function UsageReading({
           ) : (
             "—"
           )}
-        </div>
-        <div className="flex items-end justify-between gap-2 compact:block @max-[13rem]:flex-col @max-[13rem]:items-stretch">
-          {used && <span className="text-xs text-zinc-400">{used} used</span>}
-          {percent != null && (
-            <div className="min-w-0 flex-1 compact:[&>svg]:h-8 compact:[&>svg]:mt-1.5">
-              <Sparkline
-                data={history}
-                height={16}
-                color={usageLineColor(panel, percent)}
-              />
-            </div>
+          {used && (
+            <span className="ml-2 text-xs font-normal tracking-normal text-muted-foreground">
+              {used} used
+            </span>
           )}
         </div>
+        {percent != null && (
+          <Sparkline
+            data={history}
+            label={panel === "cpu" ? "CPU" : "Memory"}
+            className="mt-2 h-7 compact:h-16"
+            color={usageLineColor(panel, percent)}
+          />
+        )}
       </div>
     </div>
   );

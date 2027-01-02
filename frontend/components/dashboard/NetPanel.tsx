@@ -1,8 +1,8 @@
 "use client";
 import { PanelLabel } from "./PanelLabel";
-import { chartColors } from "@/lib/chartColors";
+import type { Reading } from "@/lib/chartData";
 import { useSampleHistory, type SampleKey } from "@/hooks/useSampleHistory";
-import { Sparkline } from "@/components/ui/Sparkline";
+import { TrafficChart } from "@/components/ui/TrendChart";
 import { formatBps, formatBytes } from "@/lib/format";
 import type { NetworkInfo } from "@/types";
 
@@ -67,8 +67,7 @@ function Traffic({
       <TrafficReadings
         send={total.send}
         recv={total.recv}
-        sendHist={sendHist}
-        recvHist={recvHist}
+        samples={sendHist.map((tx, x) => ({ x, tx, rx: recvHist[x] }))}
       />
       {network.length > 0 && (
         <div className="space-y-1 pt-2 border-t border-white/5">
@@ -98,40 +97,39 @@ function Traffic({
 export function TrafficReadings({
   send,
   recv,
-  sendHist,
-  recvHist,
+  samples,
+  timed,
 }: {
   send?: number;
   recv?: number;
-  sendHist: number[];
-  recvHist: number[];
+  samples: Reading[];
+  timed?: boolean;
 }) {
   return (
-    <div className="grid grid-cols-2 @max-[13rem]:grid-cols-1 gap-4 mb-3 compact:[&_svg]:h-[34px] compact:[&_svg]:mt-1.5">
-      <div>
-        <div className="text-xs text-zinc-400 mb-0.5">↑ Upload</div>
-        <div className="text-lg compact:text-base font-semibold text-white tabular-nums">
-          {send == null ? "—" : formatBps(send)}
+    <div className="mb-3">
+      <div className="grid grid-cols-2 @max-[13rem]:grid-cols-1 gap-2">
+        <div>
+          <div className="text-xs text-green-400 mb-0.5">↑ Upload</div>
+          <div className="text-base font-semibold tabular-nums">
+            {send == null ? "—" : formatBps(send)}
+          </div>
         </div>
-        <Sparkline
-          data={sendHist}
-          width={100}
-          height={18}
-          color={chartColors.green}
-        />
-      </div>
-      <div>
-        <div className="text-xs text-zinc-400 mb-0.5">↓ Download</div>
-        <div className="text-lg compact:text-base font-semibold text-white tabular-nums">
-          {recv == null ? "—" : formatBps(recv)}
+        <div>
+          <div className="text-xs text-blue-400 mb-0.5">↓ Download</div>
+          <div className="text-base font-semibold tabular-nums">
+            {recv == null ? "—" : formatBps(recv)}
+          </div>
         </div>
-        <Sparkline
-          data={recvHist}
-          width={100}
-          height={18}
-          color={chartColors.blue}
-        />
       </div>
+      <TrafficChart
+        timeLabel={
+          timed
+            ? (x) => new Date(x * 1000).toLocaleTimeString("en-GB")
+            : undefined
+        }
+        data={samples}
+        className="mt-2 h-8 compact:h-16"
+      />
     </div>
   );
 }

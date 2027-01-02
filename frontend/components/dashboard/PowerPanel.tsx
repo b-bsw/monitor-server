@@ -1,5 +1,7 @@
 "use client";
 
+import { TrendChart } from "@/components/ui/TrendChart";
+import { breakGaps } from "@/lib/chartData";
 import { PanelLabel } from "./PanelLabel";
 import { Card } from "@/components/ui/card";
 import { useData } from "@/hooks/useData";
@@ -52,71 +54,44 @@ function PowerGraph({
         Waiting for readings…
       </p>
     );
-  const peak = Math.max(1, ...points.map((p) => p.watts));
-  const height = day ? 140 : 40;
-  const path = points
-    .map((p, i) => {
-      const x = (1000 * (p.time - start)) / duration;
-      const y = height - 3 - ((height - 6) * p.watts) / peak;
-      const previous = points[i - 1];
-      const gap =
-        !previous || p.gap || p.time - previous.time > (day ? 60000 : 2500);
-      return (
-        (gap ? "M" : "L") +
-        x.toFixed(2) +
-        " " +
-        y.toFixed(2) +
-        (gap ? "h0.1" : "")
-      );
-    })
-    .join(" ");
+  const data = breakGaps(
+    points.map((p) => ({ x: p.time, watts: p.watts, gap: Number(!!p.gap) })),
+    day ? 60000 : 2500,
+    (row) => !!row.gap,
+  );
   return (
-    <div className="flex gap-2 text-xs text-muted-foreground">
-      <div className="min-w-0 flex-1">
-        <svg
-          role="img"
-          aria-label={
-            day
-              ? "Power over the last 24 hours"
-              : "Power over the last 60 seconds"
-          }
-          className="min-w-0 grow"
-          width="100%"
-          height={height}
-          viewBox={`0 0 1000 ${height}`}
-          preserveAspectRatio="none"
-        >
-          <path
-            d={path}
-            stroke="currentColor"
-            className="text-amber-400"
-            strokeWidth="2"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            fill="none"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        <div className="flex justify-between mt-1">
-          {day ? (
-            <>
-              <span>24h ago</span>
-              <span>18h</span>
-              <span>12h</span>
-              <span>6h</span>
-            </>
-          ) : (
-            <span>60s ago</span>
-          )}
-          <span>Now</span>
-        </div>
+    <div className="min-w-0 text-xs text-muted-foreground">
+      <TrendChart
+        data={data}
+        config={{ watts: { label: "Power", color: "#fbbf24" } }}
+        label={
+          day
+            ? "Power over the last 24 hours"
+            : "Power over the last 60 seconds"
+        }
+        domain={[start, series.time]}
+        format={(v) => v.toFixed(1) + " W"}
+        timeLabel={(x) =>
+          new Date(x).toLocaleTimeString("en-GB", { timeZone: "Asia/Bangkok" })
+        }
+        axes={day}
+        className={day ? "h-52" : "h-16"}
+      />
+      <div
+        className={
+          day ? "mt-1 flex justify-between pr-20" : "mt-1 flex justify-between"
+        }
+      >
+        <span>{day ? "24h ago" : "60s ago"}</span>
+        {day && (
+          <>
+            <span>18h</span>
+            <span>12h</span>
+            <span>6h</span>
+          </>
+        )}
+        <span>Now</span>
       </div>
-      {day && (
-        <div className="shrink-0 flex flex-col justify-between text-right pb-5">
-          <span>{peak.toFixed(1)} W</span>
-          <span>0 W</span>
-        </div>
-      )}
     </div>
   );
 }
@@ -132,7 +107,7 @@ export function PowerPanel({ data }: { data?: PowerReading }) {
             {data?.name && <span className="truncate">· {data.name}</span>}
           </div>
           <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-2xl font-semibold">
+            <span className="text-2xl font-semibold tracking-tight">
               {data?.watts?.toFixed(1) ?? "—"}{" "}
               <span className="text-sm text-zinc-400">W</span>
             </span>

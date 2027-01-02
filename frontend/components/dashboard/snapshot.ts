@@ -1,3 +1,4 @@
+import { breakGaps } from "@/lib/chartData";
 import { live, problem } from "../fleet/inventory";
 import type { Machine } from "../machines/model";
 import type { HealthResult } from "@/types";
@@ -40,18 +41,29 @@ export function liveWindow(
   return next;
 }
 
-// The same upstream sample can appear in both history and the live snapshot.
-export function series(n: Machine, points: HistoryPoint[], metric: string) {
+// Keep the timestamps for the plot. A missing measurement must leave a gap,
+// while 0 still contributes to the peak and average.
+export function metricSamples(
+  n: Machine,
+  points: HistoryPoint[],
+  metric: string,
+) {
   const current = n.Values[metric];
   if (current == null || !live(n)) return [];
-  return [
-    ...points.flatMap((p) =>
-      p.Time < n.Updated && p.Values[metric]?.Avg != null
-        ? [p.Values[metric].Avg]
-        : [],
-    ),
-    current,
-  ];
+  const rows = points
+    .filter((p) => p.Time < n.Updated)
+    .map((p) => ({
+      x: p.Time,
+      value: p.Values[metric]?.Avg ?? null,
+    }));
+  rows.push({ x: n.Updated, value: current });
+  return breakGaps(rows, n.Source === "live" ? 2 : 90);
+}
+
+export function series(n: Machine, points: HistoryPoint[], metric: string) {
+  return metricSamples(n, points, metric).flatMap((p) =>
+    p.value == null ? [] : [p.value],
+  );
 }
 
 export function healthScore(n: Machine, health: HealthResult[]) {
@@ -73,4 +85,22 @@ export function healthScore(n: Machine, health: HealthResult[]) {
     0,
     Math.min(100, scores.reduce((s, v) => s + v, 0) / scores.length),
   );
+}
+
+// Keep RX and TX on the same time axis even when the agent skips one direction.
+export function trafficSamples(node: Machine, points: HistoryPoint[]) {
+  if (!live(node)) return [];
+  const rows = points
+    .filter((p) => p.Time < node.Updated)
+    .map((p) => ({
+      x: p.Time,
+      rx: p.Values["RX B/s"]?.Avg ?? null,
+      tx: p.Values["TX B/s"]?.Avg ?? null,
+    }));
+  rows.push({
+    x: node.Updated,
+    rx: node.Values["RX B/s"] ?? null,
+    tx: node.Values["TX B/s"] ?? null,
+  });
+  return breakGaps(rows, node.Source === "live" ? 2 : 90);
 }

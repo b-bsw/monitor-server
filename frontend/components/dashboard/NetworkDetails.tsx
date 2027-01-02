@@ -1,6 +1,6 @@
 "use client";
 import { PanelLabel } from "./PanelLabel";
-import { chartColors } from "@/lib/chartColors";
+import { TrafficChart } from "@/components/ui/TrendChart";
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import {
@@ -34,7 +34,7 @@ function TrafficGraph({ link }: { link: NetworkInfo }) {
     });
   }, [sample_ms, rate_valid, send_rate_bps, recv_rate_bps]);
   const end = history.at(-1)?.time ?? 0;
-  const peak = Math.max(1, ...history.flatMap((s) => [s.rx, s.tx]));
+
   return (
     <div className="space-y-2 text-xs text-muted-foreground">
       <div className="flex flex-wrap gap-3">
@@ -49,30 +49,13 @@ function TrafficGraph({ link }: { link: NetworkInfo }) {
       {history.length < 2 ? (
         <p className="py-4">Waiting for traffic samples…</p>
       ) : (
-        <svg
-          viewBox="0 0 600 84"
-          preserveAspectRatio="none"
-          role="img"
-          aria-label="Network traffic over 60 seconds"
-          className="h-24 w-full border-b"
-        >
-          {(["rx", "tx"] as const).map((k) => (
-            <polyline
-              key={k}
-              fill="none"
-              stroke={k === "rx" ? chartColors.lightBlue : chartColors.green}
-              strokeWidth="2"
-              vectorEffect="non-scaling-stroke"
-              points={history
-                .map((s) =>
-                  [600 - (end - s.time) / 100, 82 - (80 * s[k]) / peak].join(
-                    ",",
-                  ),
-                )
-                .join(" ")}
-            />
-          ))}
-        </svg>
+        <TrafficChart
+          data={history.map(({ time, rx, tx }) => ({ x: time, rx, tx }))}
+          className="h-40"
+          axes
+          domain={[end - 60000, end]}
+          timeLabel={(x) => new Date(x).toLocaleTimeString("en-GB")}
+        />
       )}
     </div>
   );
