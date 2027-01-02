@@ -205,11 +205,13 @@ export function LayoutTile({
   id,
   span,
   editor: e,
+  onChartClick,
   children,
 }: {
   id: PanelId;
   span: Span;
   editor: Editor;
+  onChartClick?: () => void;
   children: ReactNode;
 }) {
   const { draft: d, busy } = e;
@@ -231,7 +233,6 @@ export function LayoutTile({
       className={cn(
         "relative flex flex-col compact:shadow-none",
         widths[span],
-        "hover:has-[[data-panel-trigger]]:border-white/20",
         isDragging && "opacity-40",
         isOver && !isDragging && "border-ring",
       )}
@@ -285,6 +286,16 @@ export function LayoutTile({
       <div
         className="@container relative flex-1 min-w-0 grid grid-cols-1"
         inert={!!d}
+        onClick={
+          onChartClick &&
+          ((event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest('[data-slot="chart"]')
+            )
+              onChartClick();
+          })
+        }
       >
         {children}
       </div>

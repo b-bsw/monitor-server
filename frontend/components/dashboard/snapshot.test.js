@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { healthScore, series, liveWindow } from "./snapshot";
+import {
+  healthScore,
+  series,
+  liveWindow,
+  metricSamples,
+  trafficSamples,
+} from "./snapshot";
 
 const guest = {
   Updated: 600,
@@ -77,4 +83,30 @@ test("live graphs keep 60 seconds per ID and start over on reboot or fallback", 
   expect(liveWindow(window, [{ ...n, Source: "snapshot" }]).size).toBe(0);
   expect(liveWindow(window, [{ ...n, State: "stale" }]).size).toBe(0);
   expect(liveWindow(window, [{ ...n, Updated: 745 }]).get("a")).toHaveLength(1);
+});
+
+test("live plots keep timestamps and do not align missing RX with the wrong TX", () => {
+  const node = {
+    ...guest,
+    Source: "live",
+    Values: { CPU: 0, "TX B/s": 30, "RX B/s": 5 },
+  };
+  const points = [
+    { Time: 595, Values: { "RX B/s": { Avg: 0 }, CPU: { Avg: 2 } } },
+    { Time: 596, Values: { "TX B/s": { Avg: 20 } } },
+    { Time: 600, Values: { CPU: { Avg: 20 } } },
+  ];
+  expect(trafficSamples(node, points)).toEqual([
+    { x: 595, rx: 0, tx: null },
+    { x: 596, tx: 20, rx: null },
+    { x: 598 },
+    { x: 600, rx: 5, tx: 30 },
+  ]);
+  expect(metricSamples(node, points, "CPU")).toEqual([
+    { x: 595, value: 2 },
+    { x: 596, value: null },
+    { x: 598 },
+    { x: 600, value: 0 },
+  ]);
+  expect(trafficSamples({ ...node, State: "stale" }, points)).toEqual([]);
 });

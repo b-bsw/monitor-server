@@ -58,7 +58,7 @@ export function DiskUsage({
         <Progress
           aria-label={name}
           value={Math.max(0, Math.min(percent, 100))}
-          className="h-1 bg-muted"
+          className="h-1.5 bg-muted"
           indicatorClassName={color}
         />
       )}

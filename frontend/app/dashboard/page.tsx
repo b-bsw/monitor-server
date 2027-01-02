@@ -1,6 +1,6 @@
 "use client";
 import { Inventory } from "@/components/fleet/FleetInventory";
-import { chartColors } from "@/lib/chartColors";
+import { HistoryChart, shortDate } from "@/components/dashboard/HistoryChart";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +11,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { memo, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { TVMode } from "@/components/dashboard/TVMode";
 import {
@@ -25,7 +25,7 @@ import {
 import { MonitorShell } from "@/components/MonitorShell";
 import { useData } from "@/hooks/useData";
 import { refreshToken } from "@/lib/auth";
-import { formatBytes } from "@/lib/format";
+import { formatMetric } from "@/lib/chartData";
 
 import { status, sourceLabel, uptimeLabel } from "@/components/machines/model";
 type Point = {
@@ -33,14 +33,6 @@ type Point = {
   Values: Record<string, { Avg: number; Min: number; Max: number }>;
 };
 const date = (t: number) => (t ? new Date(t * 1000).toLocaleString() : "—");
-const shortDate = (seconds: number) =>
-  new Date(seconds * 1000).toLocaleString("en-GB", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-const percent = (v?: number) => (v == null ? "—" : v.toFixed(1) + "%");
 function Tabs({
   names,
   current,
@@ -52,8 +44,8 @@ function Tabs({
 }) {
   return (
     <nav
-      aria-label="Sections"
-      className="flex flex-wrap gap-2 border-y border-white/10 py-1.5"
+      aria-label="Time range"
+      className="monitor-tabs max-sm:w-full max-sm:[&>button]:flex-1"
     >
       {names.map((name) => (
         <Button
@@ -62,7 +54,7 @@ function Tabs({
           key={name}
           aria-pressed={name === current}
           onClick={() => change(name)}
-          className="text-xs aria-pressed:bg-secondary pointer-coarse:min-h-11"
+          className="text-xs px-2.5 pointer-coarse:min-h-11"
         >
           {name}
         </Button>
@@ -70,7 +62,7 @@ function Tabs({
     </nav>
   );
 }
-function History({ id }: { id: string }) {
+const History = memo(function History({ id }: { id: string }) {
   const params = useSearchParams();
   const [hours, setHours] = useState("24h"),
     [metric, select] = useState(params.get("metric") || "CPU");
@@ -84,16 +76,7 @@ function History({ id }: { id: string }) {
   const keys = [...new Set(data?.flatMap((p) => Object.keys(p.Values)))];
   const points = data?.filter((p) => p.Values[metric]) ?? [];
   const peak = Math.max(0, ...points.map((p) => p.Values[metric].Max));
-  const display = (v: number) =>
-    ["CPU", "RAM", "Swap", "Disk"].includes(metric) ||
-    metric.startsWith("Disk /")
-      ? percent(v)
-      : metric.endsWith(" bytes")
-        ? formatBytes(Math.round(v))
-        : metric.endsWith(" GiB")
-          ? Number(v.toFixed(2)) + " GiB"
-          : v.toLocaleString(undefined, { maximumFractionDigits: 2 });
-  const max = Math.max(1, peak);
+  const display = (v: number) => formatMetric(metric, v);
   const first = points[0],
     last = points.at(-1);
   const span = Math.max(60, (last?.Time ?? 0) - (first?.Time ?? 0));
@@ -103,7 +86,7 @@ function History({ id }: { id: string }) {
       : 0;
   return (
     <Card className="p-4 space-y-4">
-      <div className="flex flex-wrap justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Select value={metric} onValueChange={select}>
           <SelectTrigger aria-label="Metric" className="sm:w-52">
             <SelectValue />
@@ -134,55 +117,30 @@ function History({ id }: { id: string }) {
           </p>
         ) : (
           <>
-            <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-zinc-400">
-              <span>Latest minute · {shortDate(last.Time)}</span>
-              {(["Avg", "Min", "Max"] as const).map((k) => (
-                <span key={k}>
-                  {k}{" "}
-                  <strong className="font-medium text-zinc-100">
-                    {display(last.Values[metric][k])}
-                  </strong>
-                </span>
+            <div className="grid grid-cols-2 gap-y-4 border-y py-4 tabular-nums sm:grid-cols-4">
+              {(["Avg", "Min", "Max", "peak"] as const).map((k) => (
+                <div
+                  key={k}
+                  className="px-3 first:pl-0 even:border-l sm:not-first:border-l max-sm:nth-[3]:pl-0"
+                >
+                  <div className="text-xs text-muted-foreground">
+                    {k === "peak"
+                      ? hours + " peak"
+                      : "Latest " + k.toLowerCase()}
+                  </div>
+                  <div className="mt-1 text-lg font-semibold tracking-tight sm:text-2xl">
+                    {display(k === "peak" ? peak : last.Values[metric][k])}
+                  </div>
+                </div>
               ))}
-              <span className="sm:ml-auto">
-                {hours} peak {display(peak)}
-              </span>
             </div>
-            <svg
-              viewBox="0 0 900 180"
-              preserveAspectRatio="none"
-              className="w-full h-52"
-              role="img"
-              aria-label={metric + " trend"}
-            >
-              {[0, 45, 90, 135, 180].map((y) => (
-                <path
-                  key={y}
-                  d={"M0 " + y + "H900"}
-                  stroke={chartColors.grid}
-                />
-              ))}
-              {(["Max", "Avg", "Min"] as const).map((key) => (
-                <path
-                  key={key}
-                  d={points
-                    .map(
-                      (p, i) =>
-                        (!i || p.Time - points[i - 1].Time > 90 ? "M" : "L") +
-                        (((p.Time - first.Time) * 894) / span + 3) +
-                        " " +
-                        (176 - (p.Values[metric][key] * 170) / max),
-                    )
-                    .join(" ")}
-                  stroke={key === "Avg" ? chartColors.blue : chartColors.muted}
-                  strokeWidth={key === "Avg" ? 2 : 1}
-                  fill="none"
-                />
-              ))}
-            </svg>
-            <div className="flex justify-between text-xs text-zinc-400">
+            <HistoryChart
+              metric={metric}
+              points={points.map((p) => ({ x: p.Time, ...p.Values[metric] }))}
+            />
+            <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
               <span>{shortDate(first.Time)}</span>
-              <span>{shortDate(last.Time)}</span>
+              <span>Latest minute · {shortDate(last.Time)}</span>
             </div>
             {metric === "Disk" &&
               span >= 21600 &&
@@ -201,7 +159,7 @@ function History({ id }: { id: string }) {
         ))}
     </Card>
   );
-}
+});
 function Fleet() {
   const params = useSearchParams();
   const { machines, overview, primary, error, loading } = useMachines();
@@ -290,7 +248,7 @@ function Fleet() {
         <History key={id + params.get("metric")} id={node.ID} />
       ) : (
         <Card className="space-y-4 p-4 text-sm">
-          <h1>
+          <h1 className="monitor-heading">
             {node.Name} · {node.Kind}
           </h1>
           <p className="text-xs text-muted-foreground">
@@ -309,13 +267,7 @@ function Fleet() {
                 key={k}
               >
                 <dt className="text-muted-foreground wrap-anywhere">{k}</dt>
-                <dd className="tabular-nums">
-                  {["CPU", "RAM", "Disk"].includes(k) || k.startsWith("Disk /")
-                    ? percent(v)
-                    : k.endsWith(" bytes")
-                      ? formatBytes(v)
-                      : v.toLocaleString()}
-                </dd>
+                <dd className="tabular-nums">{formatMetric(k, v)}</dd>
               </div>
             ))}
           </dl>

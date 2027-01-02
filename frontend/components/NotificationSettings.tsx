@@ -181,7 +181,7 @@ export function NotificationSettings() {
           <div>
             <h2
               id="notifications-title"
-              className="scroll-mt-8 text-sm font-medium text-white"
+              className="scroll-mt-24 text-sm font-medium text-white"
             >
               Notifications
             </h2>

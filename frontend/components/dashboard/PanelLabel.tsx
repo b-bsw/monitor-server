@@ -48,7 +48,7 @@ export function PanelLabel({
   return (
     <span
       className={cn(
-        "flex min-w-0 items-center gap-1.5 text-xs text-zinc-400",
+        "flex min-w-0 items-center gap-2 text-[13px] font-medium text-zinc-300",
         className,
       )}
     >
@@ -56,7 +56,7 @@ export function PanelLabel({
         aria-hidden="true"
         data-slot="panel-icon"
         className={cn(
-          "size-3.5 shrink-0",
+          "size-4 shrink-0 text-muted-foreground",
           panel === "power" && "text-amber-400",
         )}
       />

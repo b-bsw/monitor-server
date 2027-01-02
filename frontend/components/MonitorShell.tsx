@@ -1,4 +1,13 @@
 "use client";
+import {
+  Activity,
+  Bell,
+  Boxes,
+  History,
+  Info,
+  LayoutGrid,
+  type LucideIcon,
+} from "lucide-react";
 import { CommandPalette } from "./CommandPalette";
 import { Button } from "@/components/ui/button";
 import { MachinePicker } from "./machines/MachinePicker";
@@ -14,6 +23,14 @@ type ShellProps = ComponentProps<typeof Header> & {
   children: ReactNode;
 };
 
+const sectionIcons: Record<string, LucideIcon> = {
+  Live: Activity,
+  Details: Info,
+  History,
+  Containers: Boxes,
+  "All machines": LayoutGrid,
+  Alerts: Bell,
+};
 function MachineBar({ id, active }: { id: string; active: string }) {
   const navigate = useMonitorNavigation();
   const { machines, error, primary, overview } = useMachines();
@@ -47,11 +64,11 @@ function MachineBar({ id, active }: { id: string; active: string }) {
   ];
   return (
     <nav aria-label="Machines" className="w-full shrink-0 pt-4">
-      <div className="flex flex-wrap items-center gap-2 lg:gap-3">
+      <div className="flex flex-wrap items-center gap-2 xl:gap-3">
         {overview?.configured && (
           <MachinePicker
             label="Select machine"
-            className="max-md:flex-1 md:w-56 lg:w-64"
+            className="h-[42px] rounded-xl max-md:flex-1 md:w-56 xl:w-64"
             value={
               ["Settings", "All machines", "Alerts"].includes(active)
                 ? ""
@@ -67,24 +84,33 @@ function MachineBar({ id, active }: { id: string; active: string }) {
           />
         )}
         <div
-          className={`flex min-w-0 flex-wrap items-center gap-2 lg:flex-1 lg:basis-80 ${overview?.configured ? "max-lg:order-last max-lg:basis-full" : ""}`}
+          className={`monitor-tabs min-w-0 max-sm:[&>a]:flex-1 ${overview?.configured ? "max-lg:order-last max-lg:basis-full max-sm:[&>a]:basis-1/4" : "max-sm:flex-1"}`}
         >
-          {links.map(([name, href]) => (
-            <Button
-              asChild
-              variant={active === name ? "secondary" : "ghost"}
-              size="sm"
-              className="text-xs max-sm:px-2 pointer-coarse:min-h-11"
-              key={name}
-            >
-              <DashboardLink
-                aria-current={active === name ? "page" : undefined}
-                href={href}
+          {links.map(([name, href]) => {
+            const Icon = sectionIcons[name];
+            return (
+              <Button
+                asChild
+                variant={active === name ? "secondary" : "ghost"}
+                size="sm"
+                className="text-[13px] max-sm:px-1 max-sm:has-[>svg]:px-1 max-sm:text-xs pointer-coarse:min-h-11 lg:max-xl:px-2"
+                key={name}
               >
-                {name}
-              </DashboardLink>
-            </Button>
-          ))}
+                <DashboardLink
+                  aria-current={active === name ? "page" : undefined}
+                  href={href}
+                >
+                  {Icon && (
+                    <Icon
+                      aria-hidden
+                      className="max-sm:hidden lg:max-xl:hidden"
+                    />
+                  )}
+                  {name}
+                </DashboardLink>
+              </Button>
+            );
+          })}
         </div>
         <CommandPalette id={current?.ID ?? ""} />
       </div>

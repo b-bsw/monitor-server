@@ -38,7 +38,7 @@ function Row({
       <span
         dir="auto"
         title={value}
-        className={`text-xs text-zinc-400 text-right compact:@min-[58rem]:text-left compact:@min-[58rem]:text-sm compact:@min-[58rem]:text-foreground min-w-0 wrap-anywhere ${truncate ? "truncate" : ""}`}
+        className={`text-xs text-foreground text-right compact:@min-[58rem]:text-left compact:@min-[58rem]:text-sm compact:@min-[58rem]:text-foreground min-w-0 wrap-anywhere ${truncate ? "truncate" : ""}`}
       >
         {value || "—"}
       </span>

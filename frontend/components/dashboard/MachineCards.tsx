@@ -15,7 +15,13 @@ import { DiskUsage } from "./DiskPanel";
 import { UsageReading } from "./UsageReading";
 import { TrafficReadings } from "./NetPanel";
 import { SystemHealthPanel } from "./SystemHealthPanel";
-import { healthScore, series, type HistoryPoint } from "./snapshot";
+import {
+  healthScore,
+  series,
+  metricSamples,
+  trafficSamples,
+  type HistoryPoint,
+} from "./snapshot";
 import { live, problem } from "../fleet/inventory";
 import { useMachines } from "../machines/MachineProvider";
 import {
@@ -204,7 +210,7 @@ function BeszelCards({ machine: n, tv }: Props) {
           expandable
           panel={ram ? "memory" : "cpu"}
           percent={v[key]}
-          history={values}
+          history={metricSamples(n, historyPoints, key)}
           detail={
             !ram && cores
               ? cores + (cores === 1 ? " logical CPU" : " logical CPUs")
@@ -313,8 +319,8 @@ function BeszelCards({ machine: n, tv }: Props) {
               <TrafficReadings
                 send={tx}
                 recv={rx}
-                sendHist={uploads}
-                recvHist={downloads}
+                samples={trafficSamples(n, historyPoints)}
+                timed
               />
               {(uploads.length > 1 || downloads.length > 1) && (
                 <div className="mt-auto flex flex-wrap justify-between gap-1 border-t border-white/[0.06] pt-3 text-xs tabular-nums text-zinc-400">
@@ -348,10 +354,11 @@ function BeszelCards({ machine: n, tv }: Props) {
                 {diskHistory.length > 1 && (
                   <div className="min-w-0">
                     <Sparkline
-                      data={diskHistory}
+                      data={metricSamples(n, historyPoints, "Disk")}
                       color={chartColors.blue}
-                      height={44}
-                      maxOverride={100}
+                      label="Disk"
+                      className="h-16"
+                      ceiling={100}
                     />
                     <div className="mt-1 flex justify-between text-xs text-muted-foreground">
                       <span>{realtime ? "Last 60s" : "Last hour"}</span>

@@ -176,7 +176,13 @@ export function LiveLayout(panels: Panels) {
           >
             {grid.flatMap(({ id, span, row }, index) => {
               const tile = (
-                <LayoutTile key={id} id={id} span={span} editor={editor}>
+                <LayoutTile
+                  key={id}
+                  id={id}
+                  span={span}
+                  editor={editor}
+                  onChartClick={details[id] ? () => toggle(id) : undefined}
+                >
                   {content[id] ?? <UnavailablePanel panel={id} />}
                   {details[id] && (
                     <DetailsButton
